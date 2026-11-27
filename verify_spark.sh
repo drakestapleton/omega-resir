@@ -2,20 +2,42 @@
 set -eu
 
 PIN_SPARK_OMC="85b84c6de85083e4d9d2368015c1ddcab3d863aada922be0e63d774dddf23134"
-WORKDIR="$HOME/work/omega-resir"
-CANON="$HOME/canon/omega-mv"
-OMC="/tmp/omc-resir-pin"
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ -z "${OMEGA_MV:-}" ]; then
+    if [ -d "$HOME/canon/omega-mv" ]; then
+        OMEGA_MV="$HOME/canon/omega-mv"
+    else
+        OMEGA_MV="$ROOT/../omega-mv"
+    fi
+fi
+CANON="$OMEGA_MV"
+OMEGA_MV_GIT="${OMEGA_MV_GIT:-$HOME/git/omega-mv.git}"
 
-mkdir -p "$WORKDIR/bin" "$WORKDIR/build" "$WORKDIR/receipts"
-cd "$WORKDIR"
+mkdir -p "$ROOT/bin" "$ROOT/build" "$ROOT/receipts"
+cd "$ROOT"
 
-git -C "$HOME/git/omega-mv.git" show main:seed/out/omc > "$OMC"
-chmod +x "$OMC"
+if [ -z "${OMC:-}" ]; then
+    if [ -x "$CANON/seed/out/omc" ] && [ "$(sha256sum "$CANON/seed/out/omc" | awk '{print $1}')" = "$PIN_SPARK_OMC" ]; then
+        OMC="$CANON/seed/out/omc"
+    else
+        OMC="$ROOT/build/omc-resir-pin"
+        git -C "$OMEGA_MV_GIT" show main:seed/out/omc > "$OMC"
+        chmod +x "$OMC"
+    fi
+fi
 actual_sha=$(sha256sum "$OMC" | awk '{print $1}')
 if [ "$actual_sha" != "$PIN_SPARK_OMC" ]; then
     echo "FAIL spark omc sha256 mismatch: $actual_sha" >&2
     exit 1
 fi
+
+compose_resir_cc() {
+    for mod in resir_cc.om resir_ores3.om resir_rv64.om resir_xe.om resir_sm121.om; do
+        if [ -f "$mod" ]; then
+            cat "$mod"
+        fi
+    done
+}
 
 if [ -f "$CANON/seed/ng/target/chips.tsv" ]; then
     cmp -s chips.tsv "$CANON/seed/ng/target/chips.tsv" || {
@@ -51,7 +73,8 @@ sample_hwmon "BEFORE" > receipts/spark_hwmon_telemetry.txt
 # Build 100% pure seeded-OM-2 tools & checkers (zero Node/Python/C)
 {
     printf 'om2\n'
-    cat "$CANON/seed/ng/sha256.om" "$CANON/seed/ng/target/target_desc.om" "$CANON/om/encoder/bw_enc_sm121.om" resir_cc.om
+    cat "$CANON/seed/ng/sha256.om" "$CANON/seed/ng/target/target_desc.om" "$CANON/om/encoder/bw_enc_sm121.om"
+    compose_resir_cc
 } > build/resir_cc_spark.om
 "$OMC" < build/resir_cc_spark.om > bin/resir_cc.tmp
 chmod +x bin/resir_cc.tmp && mv -f bin/resir_cc.tmp bin/resir_cc
@@ -74,6 +97,29 @@ chmod +x bin/monk_check.tmp && mv -f bin/monk_check.tmp bin/monk_check
 
 "$OMC" < "$CANON/gpu/intel/xe/isa.om" > bin/intel_xe_isa.tmp
 chmod +x bin/intel_xe_isa.tmp && mv -f bin/intel_xe_isa.tmp bin/intel_xe_isa
+
+# Cross-compile portability checks: target a64macos (Apple Silicon Mach-O), x86linux timer, + @ng a64 macho for resir_hud.om
+{ printf 'target a64macos\nom2\n'; cat "$CANON/seed/ng/sha256.om" "$CANON/seed/ng/target/target_desc.om" "$CANON/om/encoder/bw_enc_sm121.om"; compose_resir_cc; } | "$OMC" > build/resir_cc.a64macos
+{ printf 'target a64macos\nom2\n'; cat "$CANON/seed/ng/sha256.om" resir_tool.om; } | "$OMC" > build/resir_tool.a64macos
+{ printf 'target a64macos\nom2\n'; cat "$CANON/seed/ng/sha256.om" resir_capsule.om; } | "$OMC" > build/resir_capsule.a64macos
+{ printf 'target x86linux\nom2\n'; cat resir_timer.om; } | "$OMC" > build/resir_timer.x64.elf
+file build/resir_cc.a64macos | grep -q "Mach-O 64-bit arm64"
+file build/resir_tool.a64macos | grep -q "Mach-O 64-bit arm64"
+file build/resir_capsule.a64macos | grep -q "Mach-O 64-bit arm64"
+file build/resir_timer.x64.elf | grep -q "ELF 64-bit.*x86-64"
+
+if [ -f "$CANON/seed/ng/src/ir.om" ] && [ -f "$CANON/seed/ng/src/main.om" ]; then
+    cat "$CANON/seed/ng/src/ir.om" "$CANON/seed/ng/src/front.om" "$CANON/seed/ng/src/opt.om" "$CANON/seed/ng/src/a64.om" "$CANON/seed/ng/src/main.om" | "$OMC" > build/ng.tmp
+    chmod +x build/ng.tmp && mv -f build/ng.tmp build/ng
+    { printf '@ng front-ir\n'; cat resir_hud.om; } | ./build/ng > build/resir_hud.ir
+    { printf '@ng opt\n'; cat build/resir_hud.ir; } | ./build/ng > build/resir_hud.opt
+    { printf '@ng a64 macho\n'; cat build/resir_hud.opt; } | ./build/ng > build/resir_hud.macho
+    file build/resir_hud.macho | grep -q "Mach-O 64-bit arm64 executable"
+    printf 'RESIR_HUD_MACHO_BUILD PASS bytes=%s sha256=%s\n%s\n' \
+        "$(wc -c < build/resir_hud.macho | tr -d ' ')" \
+        "$(sha256sum build/resir_hud.macho | awk '{print $1}')" \
+        "$(file build/resir_hud.macho)" > receipts/spark_hud_macho_build.txt
+fi
 
 QEMU_RV64=$(command -v qemu-riscv64)
 
@@ -267,6 +313,9 @@ set -e
     bin/brain_x64 receipts/brain_rv64.elf receipts/intel_xe_from_ores.bin \
     receipts/sm121_from_ores.sass receipts/sm121_from_ores.hxp1 > receipts/spark_capsule_inspect.txt
 ./bin/resir_capsule inspect receipts/sovereign_brain.omcaps >> receipts/spark_capsule_inspect.txt
+./bin/resir_capsule extract receipts/sovereign_brain.omcaps X64E build/cap_brain_x64 > /dev/null
+cmp -s bin/brain_x64 build/cap_brain_x64
+file build/cap_brain_x64 | grep -q "ELF 64-bit"
 
 ./bin/resir_capsule pack receipts/qwen_layer_resident.omcaps \
     programs/qwen_layer_resident.ores chips.tsv build/qwen_apple_m.macho bin/qwen_grace \

@@ -1,13 +1,28 @@
 #!/bin/sh
 set -eu
 
-ROOT=/Users/drakestapleton/workspace/omega-resir
-MV=/Users/drakestapleton/workspace/omega-mv
-OMC="$HOME/.local/bin/omc"
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ -z "${OMEGA_MV:-}" ]; then
+    if [ -d "$ROOT/../omega-mv" ]; then
+        OMEGA_MV="$ROOT/../omega-mv"
+    else
+        OMEGA_MV="$HOME/workspace/omega-mv"
+    fi
+fi
+MV="$OMEGA_MV"
+OMC="${OMC:-$HOME/.local/bin/omc}"
 PIN_MAC_OMC="68a590c37dfb1ec37a183f0032e02db1570db299266f574f65556edfc70feb9c"
 
 cd "$ROOT"
 mkdir -p bin build receipts assets docs/evidence
+
+compose_resir_cc() {
+    for mod in resir_cc.om resir_ores3.om resir_rv64.om resir_xe.om resir_sm121.om; do
+        if [ -f "$mod" ]; then
+            cat "$mod"
+        fi
+    done
+}
 
 actual_omc=$(shasum -a 256 "$OMC" | awk '{print $1}')
 if [ "$actual_omc" != "$PIN_MAC_OMC" ]; then
@@ -28,7 +43,8 @@ fi
 # Build 100% pure seeded-OM-2 tools & checkers (Apple Silicon Mach-O, zero Node/Python/C)
 {
     printf 'target a64macos\nom2\n'
-    cat "$MV/seed/ng/sha256.om" "$MV/seed/ng/target/target_desc.om" "$MV/om/encoder/bw_enc_sm121.om" resir_cc.om
+    cat "$MV/seed/ng/sha256.om" "$MV/seed/ng/target/target_desc.om" "$MV/om/encoder/bw_enc_sm121.om"
+    compose_resir_cc
 } > build/resir_cc_mac.om
 "$OMC" < build/resir_cc_mac.om > bin/resir_cc.unsigned
 cp bin/resir_cc.unsigned bin/resir_cc
@@ -72,7 +88,7 @@ chmod 755 bin/intel_xe_isa
 codesign -s - -f bin/intel_xe_isa >/dev/null 2>&1
 
 # Compile-check Linux AArch64 ELF builds of our pure-OM-2 tools + Linux-only resir_timer
-{ printf 'om2\n'; cat "$MV/seed/ng/sha256.om" "$MV/seed/ng/target/target_desc.om" "$MV/om/encoder/bw_enc_sm121.om" resir_cc.om; } | "$OMC" > build/resir_cc.a64.elf
+{ printf 'om2\n'; cat "$MV/seed/ng/sha256.om" "$MV/seed/ng/target/target_desc.om" "$MV/om/encoder/bw_enc_sm121.om"; compose_resir_cc; } | "$OMC" > build/resir_cc.a64.elf
 { printf 'om2\n'; cat "$MV/seed/ng/sha256.om" resir_tool.om; } | "$OMC" > build/resir_tool.a64.elf
 { printf 'om2\n'; cat "$MV/seed/ng/sha256.om" resir_capsule.om; } | "$OMC" > build/resir_capsule.a64.elf
 { printf 'om2\n'; cat resir_timer.om; } | "$OMC" > build/resir_timer.a64.elf
@@ -105,6 +121,8 @@ echo "PASS mac_sovereign_brain_8_of_8_5_trials"
 ./bin/resir_cc emit grace-x925 programs/sovereign_brain.ores build/brain_grace.om
 "$OMC" < build/brain_grace.om > build/brain_grace.elf
 ./bin/resir_cc emit intel-x64 programs/sovereign_brain.ores build/brain_x64.om
+"$OMC" < build/brain_x64.om > build/brain_x64.elf
+file build/brain_x64.elf | grep -q "ELF 64-bit"
 ./bin/resir_cc emit intel-xe2 programs/sovereign_brain.ores receipts/intel_xe_from_ores.bin > receipts/mac_emit_xe2.txt
 ./bin/intel_xe_isa check receipts/intel_xe_from_ores.bin
 printf 'INTEL_XE_ISA_CHECK PASS bytes=%s loop_lsc_loads=0 gpu_silicon=NOT_RUN\n' \
@@ -180,9 +198,12 @@ echo "PASS oressd01_sub_4kb_seed_compile_on_arrival_and_tamper_exit=74"
 # 5. OMCAPS01 Self-Unpacking Universal Capsule (ORES01 + ORES02) + tamper exit 75
 ./bin/resir_capsule pack receipts/sovereign_brain.omcaps \
     programs/sovereign_brain.ores chips.tsv bin/brain_apple_m build/brain_grace.elf \
-    build/brain_x64.om receipts/brain_rv64.elf receipts/intel_xe_from_ores.bin \
+    build/brain_x64.elf receipts/brain_rv64.elf receipts/intel_xe_from_ores.bin \
     receipts/sm121_from_ores.sass receipts/sm121_from_ores.hxp1 > receipts/mac_capsule_inspect.txt
 ./bin/resir_capsule inspect receipts/sovereign_brain.omcaps >> receipts/mac_capsule_inspect.txt
+./bin/resir_capsule extract receipts/sovereign_brain.omcaps X64E build/cap_brain_x64 > /dev/null
+cmp -s build/brain_x64.elf build/cap_brain_x64
+file build/cap_brain_x64 | grep -q "ELF 64-bit"
 
 ./bin/resir_capsule pack receipts/qwen_layer_resident.omcaps \
     programs/qwen_layer_resident.ores chips.tsv bin/qwen_apple_m build/qwen_grace.elf \
@@ -379,6 +400,9 @@ echo "PASS rv64_mutant_elFs_generated_pure_om2"
 # 6.11 Native pure-OM-2 AppKit HUD check (when Spark-built Mach-O binary is installed)
 if [ -x ./bin/resir_hud ]; then
     RESIR_HUD_CHECK=1 ./bin/resir_hud > receipts/mac_hud_check.txt
+    grep -q "seed_sha256=1" receipts/mac_hud_check.txt
+    grep -q "caps_sha256=1" receipts/mac_hud_check.txt
+    grep -q "gpu_silicon=NOT_RUN" receipts/mac_hud_check.txt
     grep -q "RESIR_HUD_CHECK PASS" receipts/mac_hud_check.txt
     echo "PASS mac_native_appkit_hud_check"
 fi
