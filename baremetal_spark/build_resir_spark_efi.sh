@@ -59,9 +59,10 @@ grep -q "MONK PASS .* hazards=0" "$STAGE/monk_ores01.log"
 "$WORK/monk_check" "$REPO_ROOT/receipts/qwen_sm121.sass" "$REPO_ROOT/receipts/qwen_sm121.sass" "$REPO_ROOT/receipts/qwen_sm121.hxp1" | tee "$STAGE/monk_ores02.log"
 grep -q "MONK PASS .* hazards=0" "$STAGE/monk_ores02.log"
 
-# Negative control: mismatching SASS against HXP1 certificate must fail closed with exit 12
+# Negative control: same-length 1-byte tampered SASS against HXP1 certificate must fail closed with exit 12
+"$WORK/resir_silicon_sass_emit" "$WORK/resir_silicon_tamper.sass" "$WORK/resir_silicon_tamper.hxp1" tamper >/dev/null
 set +e
-"$WORK/monk_check" "$STAGE/resir_silicon.sass" "$REPO_ROOT/receipts/sm121_from_ores.sass" "$STAGE/resir_silicon.hxp1" > "$STAGE/monk_neg_tamper.log" 2>&1
+"$WORK/monk_check" "$STAGE/resir_silicon.sass" "$WORK/resir_silicon_tamper.sass" "$STAGE/resir_silicon.hxp1" > "$STAGE/monk_neg_tamper.log" 2>&1
 rc_mneg=$?
 set -e
 [ "$rc_mneg" = "12" ] || { echo "FAIL: monk_check negative tamper expected exit 12 got $rc_mneg" >&2; exit 1; }
@@ -139,7 +140,7 @@ grep -q '\[SPARK QEMU\] stage 2 SMMUv3 streams live' "$STAGE/qemu_resir_e2e.log"
 grep -q '\[SPARK QEMU\] stage 3 bundle verified' "$STAGE/qemu_resir_e2e.log"
 grep -q '\[RESIR SASS\] ores01_bytes=896 sha256=d1d6ed99a59765f8ad88d2001f9bd29c19a6305889b9ef37ae69f3ba82cf80cc MATCH' "$STAGE/qemu_resir_e2e.log"
 grep -q '\[RESIR SASS\] ores02_bytes=2048 sha256=3f32d4120243da9d60685287c7dc04392d848a39f039a88af12c51d52ebacfa5 MATCH' "$STAGE/qemu_resir_e2e.log"
-grep -q '\[RESIR SASS\] silicon_kernel_bytes=896 membar_sc_sys=1 sha256=fed0f5b936ea2108b7fdddd2ecf0ff4ec1bb365720e223339f44c533e2e0c790 MATCH' "$STAGE/qemu_resir_e2e.log"
+grep -q '\[RESIR SASS\] silicon_kernel_bytes=1024 membar_all_sys=1 sha256=09ace164820f81eac100f15d4b3150a6791cccf0b01331f29d8e8df1bfedd50e MATCH' "$STAGE/qemu_resir_e2e.log"
 grep -q 'RESIR_SPARK_QEMU_E2E_PASS ' "$STAGE/qemu_resir_e2e.log"
 echo "PASS qemu_resir_qemu_efi (Stages 1-3 + embedded RESIR SASS/SHA-256 self-check)"
 

@@ -90,7 +90,7 @@ text spk_s1 "\n[RESIR-SPARK 1/5] UEFI->EL1h MMU GICv3+ITS 20-core SMP\n"
 text spk_s2 "[RESIR-SPARK 2/5] PCIe MCFG/ECAM(Bus 0..1) SMMUv3 A/B/C BAR0-MMIO(mode=1) irqbm(iqmode=2)\n"
 text spk_s3 "[RESIR-SPARK 3/5] RO-NVMe GPT ext4 80MiB OMFWBND1(TOC+SHA256) RTL8127\n"
 text spk_s4 "[RESIR-SPARK 4/5] GB20B GSP-FMC(EC-thermal/DPM-defaults) GMMU(VA==PA)+bsetpd rmchan(0xca6f/0xcec0)\n"
-text spk_s5 "[RESIR-SPARK 5/5] omega-resir sm_121 SASS(bw_enc_sm121+SHA256+MEMBAR.SC.SYS) -> bare-metal rmchan dispatch\n"
+text spk_s5 "[RESIR-SPARK 5/5] omega-resir sm_121 SASS(bw_enc_sm121+SHA256+MEMBAR.ALL.SYS) -> bare-metal rmchan dispatch\n"
 text spk_el1 "EL1_ALIVE current_el="
 text spk_mair " mair=0x"
 text spk_sctlr " sctlr=0x"
@@ -115,14 +115,14 @@ text rsm_q_pass "RESIR_SPARK_QEMU_E2E_PASS real=stage1,stage2(pcie+smmuv3+stream
 note Expected FIPS 180-4 SHA-256 digests of the 3 Monk-verified sm_121 SASS kernels (hazards=0)
 text rsm_sha_ores1 "d1d6ed99a59765f8ad88d2001f9bd29c19a6305889b9ef37ae69f3ba82cf80cc"
 text rsm_sha_ores2 "3f32d4120243da9d60685287c7dc04392d848a39f039a88af12c51d52ebacfa5"
-text rsm_sha_sil "fed0f5b936ea2108b7fdddd2ecf0ff4ec1bb365720e223339f44c533e2e0c790"
+text rsm_sha_sil "09ace164820f81eac100f15d4b3150a6791cccf0b01331f29d8e8df1bfedd50e"
 
 text rsm_t_k1 "[RESIR SASS] ores01_bytes="
 text rsm_t_k2 "[RESIR SASS] ores02_bytes="
 text rsm_t_k3 "[RESIR SASS] silicon_kernel_bytes="
 text rsm_t_sha " sha256="
 text rsm_t_ok " MATCH\n"
-text rsm_t_mbar " membar_sc_sys=1 sha256="
+text rsm_t_mbar " membar_all_sys=1 sha256="
 
 text rsm_rc1 "\nRESIR_SPARK_SILICON_RECEIPT status=PASS driver=ZERO_LINUX_ZERO_NVIDIA_KO\n"
 text rsm_rc2 "  gpu_boot0=0x"
@@ -134,7 +134,7 @@ text rsm_rc7 "\n  thermal_dpm=GSP_COMPILED_IN_DEFAULTS_EC_AUTONOMOUS rpc73_omitt
 text rsm_rc8 "  smp_online="
 text rsm_rc9 " nvme_bundle_sha256=VERIFIED code_pa=0x"
 text rsm_rc10 " marker_va=0x"
-text rsm_rc11 "\n  ores01_bytes=896 ores02_bytes=2048 silicon_kernel_bytes=896 membar_sc_sys=1 reg_decl=64 smem_bytes=4096\n"
+text rsm_rc11 "\n  ores01_bytes=896 ores02_bytes=2048 silicon_kernel_bytes=1024 membar_all_sys=1 reg_decl=64 smem_bytes=4096\n"
 text rsm_rc12 "  pb_words="
 text rsm_rc13 " qmd_sem="
 text rsm_rc14 " marker_seq="
@@ -1442,12 +1442,20 @@ rsm_emit 57 16 0 255 0 rsm_qcw 2 0 1 0 1
 rsm_emit 57 20 2 255 0 rsm_qcw 2 1 1 0 1
 rsm_emit 2 12 255 255 0 c_alu
 rsm_emit 2 13 255 255 iters c_alu
+if load_sent
+rsm_emit 2 15 255 255 1 c_alu
+end
 rsm_emit 2 6 255 255 0 c_alu
 rsm_emit 2 28 255 255 0x3f400000 c_alu
 rsm_emit 2 29 255 255 0x3f800000 c_alu
 rsm_emit 2 30 255 255 eps_imm c_alu
 rsm_emit 2 31 255 255 0x3fb8aa3b c_alu
 rsm_emit 2 40 255 255 0 c_alu
+if load_sent
+rsm_emit 2 41 255 255 0 c_alu
+rsm_emit 2 42 255 255 0 c_alu
+rsm_emit 2 43 255 255 0 c_alu
+end
 rsm_emit 0 255 255 255 0 c_wall
 end
 
@@ -1495,7 +1503,7 @@ rsm_emit 0 255 255 255 0 c_wall
 end
 end
 
-fn rsm_ores1_body to void
+fn rsm_ores1_body silicon_loop bool to void
 loop_hdr = get rsm_st 0
 c_alu = rsm_qcw 6 7 7 0 0
 c_hmma = rsm_qcw 15 7 7 0 0
@@ -1516,11 +1524,20 @@ rsm_emit 17 34 26 255 13 c_alu
 rsm_emit 17 35 27 255 17 c_alu
 rsm_lop3 20 20 34 16 150 c_alu
 rsm_lop3 21 21 35 17 234 c_alu
+if silicon_loop
+put rsm_st 2 12
+rsm_core 8 12 15 255 1 c_alu
+rsm_emit 28 255 12 13 0 c_cmp
+bra_pc = get rsm_st 0
+put rsm_st 1 2
+rsm_emit 46 255 255 255 and sub loop_hdr bra_pc 4294967295 c_alu
+else
 rsm_emit 8 12 12 255 1 c_alu
 rsm_emit 28 255 12 13 0 c_cmp
 bra_pc = get rsm_st 0
 put rsm_st 1 1
 rsm_emit 46 255 255 255 and sub loop_hdr bra_pc 4294967295 c_alu
+end
 end
 
 fn rsm_ores2_stages_ab to void
@@ -1636,7 +1653,7 @@ put rsm_st 1 0
 put rsm_st 2 255
 put rsm_st 6 0
 rsm_prologue 16 150 false
-rsm_ores1_body
+rsm_ores1_body false
 rsm_epilogue_std
 if ne get rsm_st 6 0
 ret 0
@@ -1678,7 +1695,7 @@ put rsm_st 1 0
 put rsm_st 2 255
 put rsm_st 6 0
 rsm_prologue 16 150 true
-rsm_ores1_body
+rsm_ores1_body true
 rsm_epilogue_silicon
 if ne get rsm_st 6 0
 ret 0
@@ -1734,7 +1751,7 @@ rsm_uart_putsha
 uart_puts rsm_t_ok
 
 nb3 = rsm_emit_silicon_exact
-if or ne nb3 896 not rsm_hash_matches nb3 rsm_sha_sil
+if or ne nb3 1024 not rsm_hash_matches nb3 rsm_sha_sil
 ret false
 end
 put rsm_st 5 nb3
@@ -1885,7 +1902,10 @@ hb = long get spk_st 0
 put rsm_tel 10 bmmio_r32 hb GB20B_OFF_BOOT0
 put rsm_tel 11 bmmio_r32 hb GB20B_OFF_BOOT42
 put rsm_tel 12 gsprd GCPUCTL
-if or ne qsem ulong Q3SEMDONE or ne mseq 1 ne sent ulong RSM_SENTINEL
+if or ne qsem ulong Q3SEMDONE ne mseq 1
+ret false
+end
+if or ne sent ulong RSM_SENTINEL eq get rsm_tel 5 0x3f000000
 ret false
 end
 ret true

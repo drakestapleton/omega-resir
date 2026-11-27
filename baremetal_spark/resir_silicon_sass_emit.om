@@ -16,7 +16,7 @@ global rs_path uchar 4096
 text rs_hexd "0123456789abcdef"
 text rs_msg1 "RESIR_SILICON_SASS_EMIT PASS insns="
 text rs_msg2 " bytes="
-text rs_msg3 " membar_sc_sys=1 loop_ldg=0 gpu_silicon=NOT_RUN sha256="
+text rs_msg3 " membar_all_sys=1 loop_ldg=0 gpu_silicon=NOT_RUN sha256="
 text rs_nl "\n"
 
 fn rs_qcw st ulong wb ulong rbar ulong wt ulong yld ulong to ulong
@@ -133,12 +133,16 @@ rs_emit 57 16 0 255 0 rs_qcw 2 0 1 0 1
 rs_emit 57 20 2 255 0 rs_qcw 2 1 1 0 1
 rs_emit 2 12 255 255 0 c_alu
 rs_emit 2 13 255 255 16 c_alu
+rs_emit 2 15 255 255 1 c_alu
 rs_emit 2 6 255 255 0 c_alu
 rs_emit 2 28 255 255 0x3f400000 c_alu
 rs_emit 2 29 255 255 0x3f800000 c_alu
 rs_emit 2 30 255 255 150 c_alu
 rs_emit 2 31 255 255 0x3fb8aa3b c_alu
 rs_emit 2 40 255 255 0 c_alu
+rs_emit 2 41 255 255 0 c_alu
+rs_emit 2 42 255 255 0 c_alu
+rs_emit 2 43 255 255 0 c_alu
 rs_emit 0 255 255 255 0 c_wall
 
 note Resident loop (loop_ldg=0, ORES01 ops: BF16 pack, HMMA.16816, warp sum, FMA, FMIN/FMAX, LOP3/SHF)
@@ -159,10 +163,12 @@ rs_emit 17 34 26 255 13 c_alu
 rs_emit 17 35 27 255 17 c_alu
 rs_lop3 20 20 34 16 150 c_alu
 rs_lop3 21 21 35 17 234 c_alu
-rs_emit 8 12 12 255 1 c_alu
+note Loop increment: IMAD R12, R15(=1), 1, R12 -> R12 = R12 + 1; exit when R12 >= 16 via @!P0 BRA loop_hdr
+put rs_st 2 12
+rs_core 8 12 15 255 1 c_alu
 rs_emit 28 255 12 13 0 c_cmp
 bra_pc = get rs_st 0
-put rs_st 1 1
+put rs_st 1 2
 rs_emit 46 255 255 255 and sub loop_hdr bra_pc 4294967295 c_alu
 
 note Silicon-hardened Epilogue (GB10 Trap #4):
@@ -271,6 +277,9 @@ end
 clen = add 72 mul nins 4
 
 fd_s = rs_open_out 1
+if ge argcnt 4
+put rs_code 0 xor get rs_code 0 uchar 1
+end
 rs_wr_buf fd_s false nbytes
 z1 = fclose fd_s
 
