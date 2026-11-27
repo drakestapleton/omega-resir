@@ -1,0 +1,2 @@
+isa: invalid Xe3 EU kernel binary
+INTEL_XE_ZERO_SWSB_MUTANT_EXIT=1

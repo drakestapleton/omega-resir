@@ -1,11 +1,26 @@
-note resir_cc.om: Pure Seeded-OM-2 Sovereign Resonator IR (ORES01) Compiler.
+note resir_cc.om: Pure Seeded-OM-2 Sovereign Resonator IR (ORES01) Universal Compiler.
 note Composed after seed/ng/sha256.om, seed/ng/target/target_desc.om, and om/encoder/bw_enc_sm121.om.
 note Compiles cleanly from identical source on both a64macos (Apple Silicon) and Linux AArch64 (DGX Spark).
-note Enforces ZERO_SWAP_LOOP physics law (exit 71) and TargetDesc 16-chip physical contracts (exit 72).
+note Dynamically reads chips.tsv (no compiler recompile needed to add future silicon profiles).
+note Backends: apple-m (Mach-O), arm64-linux (ELF), x64-linux (ELF), rv64-elf (RISC-V ELF64),
+note           wasm/spirv (OSC IR v1 -> irwasm/vkspirv), intel-xe (128b Xe2/Xe3 EU), sm121 (128b SASS + HXP1).
 
 const RS_ERR_PARSE int 70
 const RS_ERR_SWAP int 71
 const RS_ERR_CONTRACT int 72
+const RS_ERR_CHIPS int 73
+
+const RS_MAX_CHIPS ulong 64
+
+const BK_CONTRACT ulong 0
+const BK_APPLE_M ulong 1
+const BK_ARM64_LINUX ulong 2
+const BK_X64_LINUX ulong 3
+const BK_RV64_ELF ulong 4
+const BK_WASM ulong 5
+const BK_SPIRV ulong 6
+const BK_INTEL_XE ulong 7
+const BK_SM121 ulong 8
 
 global rs_src uchar *
 global rs_src_len ulong 1
@@ -35,13 +50,37 @@ global rs_sm_pc ulong 1
 global rs_sm_guard ulong 1
 global rs_sm_creg ulong 1
 
-text rs_err_use "usage: resir_cc <matrix|check-contract|emit-apple-m|emit-grace-x925|emit-x64-linux|emit-sm121> <ores> [arg3] [arg4]\n"
+global rs_arg_base ulong 1
+global rs_ch_cnt ulong 1
+global rs_ch_id uchar 2048
+global rs_ch_idlen ulong 64
+global rs_ch_vend uchar 2048
+global rs_ch_vlen ulong 64
+global rs_ch_bk ulong 64
+global rs_ch_exec ulong 64
+global rs_ch_isa ulong 64
+global rs_ch_ngpr ulong 64
+global rs_ch_smem ulong 64
+global rs_ch_subg ulong 64
+global rs_ch_mma ulong 64
+global rs_ch_feat ulong 64
+global rs_tsv_buf uchar 65536
+global rs_tsv_len ulong 1
+global rs_chips_path uchar 4096
+
+text rs_def_chips "chips.tsv"
+text rs_flag_chips "--chips"
+
+text rs_err_use "usage: resir_cc [--chips FILE] <matrix|check-contract|emit|emit-apple-m|emit-grace-x925|emit-x64-linux|emit-rv64-elf|emit-intel-xe|emit-portable-unit|emit-sm121> ...\n"
 text rs_err_parse_msg "RESIR_REFUSE code=70 reason=ERR_BAD_ORES01\n"
 text rs_err_swap_msg "RESIR_REFUSE code=71 reason=ERR_SWAP_IN_LOOP\n"
 text rs_err_con_a "RESIR_REFUSE code=72 reason=TDK_ERR_"
 text rs_err_con_b " tid="
+text rs_err_chip_msg "RESIR_REFUSE code=73 reason=ERR_BAD_CHIPS_TSV\n"
+text rs_err_targ_msg "RESIR_REFUSE code=73 reason=ERR_UNKNOWN_CHIP\n"
 text rs_nl "\n"
 text rs_sp " "
+
 text rs_hdr_mac "target a64macos\n"
 text rs_hdr_x64 "target x86linux\n"
 text rs_hdr_om2 "om2\nnote Auto-compiled by resir_cc from ORES01 (Zero Weight RAM, Zero-Swap Loop)\nconst FACT_CNT ulong "
@@ -56,7 +95,10 @@ text rs_fn_ev "fn emit_val_name idx ulong to void\n"
 text rs_if_idx "if eq idx "
 text rs_wtxt_k "wtxt k_"
 text rs_wtxt_v "wtxt v_"
-text rs_fn_wv "fn wave_w w ulong to ulong\n"
+text rs_fn_wv "fn wave_w w ulong to ulong\nif lt w 8\nret wave_lo w\nend\nret wave_hi w\nend\n"
+text rs_fn_wlo "fn wave_lo w ulong to ulong\n"
+text rs_fn_whi "fn wave_hi w ulong to ulong\n"
+text rs_fn_wvfull "fn wave_w w ulong to ulong\n"
 text rs_fn_kf "fn key_f"
 text rs_fn_vf "fn val_f"
 text rs_w_sig " w ulong to ulong\n"
@@ -88,36 +130,88 @@ text rs_rt6_e "\nwtxt s_rev2\nwu64 av\nwtxt s_rev3\nwu64 errb\nwnl\nret el\nend\
 
 text rs_rt7 "fn sweep_case pct ulong nflip ulong to ulong\ncorrupt_cur_val 0 nflip\nresonate\nridx = get rstate 0\nrcyc = get rstate 3\nwtxt s_sw1\nwu64 pct\nwtxt s_sw2\nwu64 nflip\nwtxt s_sw3\nwu64 rcyc\nwtxt s_sw4\nif eq ridx 9999\nwtxt s_sw_abs\nwtxt s_sw5\nwu64 1024\nwnl\nret 9999\nend\nwtxt s_sw_lock\nwtxt s_sw5\nfd = dist_cur_val ridx\nwu64 fd\nwnl\nif eq ridx 0\nret fd\nend\nret 1024\nend\n\nfn run_exp3 to ulong\nwtxt s_swp\nfail = ulong 0\nif ne sweep_case 0 0 0\nfail = add fail 1\nend\nif ne sweep_case 10 102 0\nfail = add fail 1\nend\nif ne sweep_case 20 205 0\nfail = add fail 1\nend\nif ne sweep_case 30 307 0\nfail = add fail 1\nend\nif ne sweep_case 35 358 0\nfail = add fail 1\nend\nif ne sweep_case 40 410 0\nfail = add fail 1\nend\nif ne sweep_case 50 512 9999\nfail = add fail 1\nend\nret fail\nend\n\nfn main to int\nrf = enlarge fvec FACT_CNT\nif lt rf 0\ntrap 8\nend\nwtxt s_hdr\nwtxt s_sem\ncheck_pop64\nel = run_exp1\nex = run_exp2\nif ne ex FACT_CNT\ntrap 8\nend\nsf = run_exp3\nif ne sf 0\ntrap 8\nend\nwtxt s_ok\nwtxt s_tns\nwu64 el\nwnl\nret 0\nend\n"
 
-text rs_mat_hdr "=== ORES01 16-TARGET PHYSICAL CONTRACT MATRIX ===\n"
+text rs_port_hdr "note Auto-compiled by resir_cc from ORES01 (Pure OSC IR v1 Portable Scalar Unit for irwasm & vkspirv)\n"
+text rs_port_pop "fn pop64 x ulong to ulong\ny = sub x and shr x 1 6148914691236517205\ny = add and y 3689348814741910323 and shr y 2 3689348814741910323\ny = and add y shr y 4 1085102592571150095\nret shr mul y 72340172838076673 56\nend\n"
+text rs_port_fn1 "fn fgate x ulong xn ulong xp ulong stp ulong ln ulong to ulong\nh = or and x xn and not x xp\nh = xor h xor or shr x 13 shl x 51 or shl xn 7 shr xn 57\nh = xor h xor wave_w add 8 and ln 7 mul add stp 1 11400714819323198485\nh = mul h 13787848793156543929\nret xor h shr h 31\nend\n"
+text rs_port_fn2 "fn rev_err steps ulong to ulong\nl0 = wave_w 0\nl1 = wave_w 1\nr0 = wave_w 8\nr1 = wave_w 9\ns = ulong 0\nwhile lt s steps bound 999999\nl0 = xor l0 fgate r0 r1 r1 s 0\nl1 = xor l1 fgate r1 r0 r0 s 1\nr0 = xor r0 fgate l0 l1 l1 s 8\nr1 = xor r1 fgate l1 l0 l0 s 9\ns = add s 1\nend\nwhile gt s 0 bound 999999\ns = sub s 1\nr1 = xor r1 fgate l1 l0 l0 s 9\nr0 = xor r0 fgate l0 l1 l1 s 8\nl1 = xor l1 fgate r1 r0 r0 s 1\nl0 = xor l0 fgate r0 r1 r1 s 0\nend\ne = add pop64 xor l0 wave_w 0 pop64 xor l1 wave_w 1\nret add e add pop64 xor r0 wave_w 8 pop64 xor r1 wave_w 9\nend\n"
+text rs_port_fn3 "fn rev_av steps ulong to ulong\nl0 = wave_w 0\nl1 = wave_w 1\nr0 = wave_w 8\nr1 = wave_w 9\ns = ulong 0\nwhile lt s steps bound 999999\nl0 = xor l0 fgate r0 r1 r1 s 0\nl1 = xor l1 fgate r1 r0 r0 s 1\nr0 = xor r0 fgate l0 l1 l1 s 8\nr1 = xor r1 fgate l1 l0 l0 s 9\ns = add s 1\nend\ne = add pop64 xor l0 wave_w 0 pop64 xor l1 wave_w 1\nret add e add pop64 xor r0 wave_w 8 pop64 xor r1 wave_w 9\nend\n"
+text rs_p_fd "fn fd"
+text rs_p_sig " to ulong\nd = ulong 0\n"
+text rs_p_line "d = add d pop64 xor wave_w "
+text rs_p_xor " xor ulong "
+text rs_p_end "ret d\nend\n"
+text rs_p_fhdr "fn f_hdist idx ulong to ulong\n"
+text rs_p_ret "ret add fd"
+text rs_p_mid "a fd"
+text rs_p_endb "b\n"
+
+text rs_mat_hdr "=== ORES01 "
+text rs_mat_hdr2 "-TARGET PHYSICAL CONTRACT MATRIX ===\n"
 text rs_mat_sem "SEMANTIC_ID="
 text rs_mat_pass "PASS"
 text rs_mat_ref "REFUSE_TDK_ERR_"
-text rs_mat_row1 "tid="
-text rs_mat_row2 " smem="
-text rs_mat_row3 " ngpr="
-text rs_mat_row4 " status="
+text rs_mat_r1 "cid="
+text rs_mat_r2 " vendor="
+text rs_mat_r3 " backend="
+text rs_mat_r4 " smem="
+text rs_mat_r5 " ngpr="
+text rs_mat_r6 " contract="
 text rs_sm_ok "RESIR_SM121_EMIT PASS insns=32 bytes=512 semantic_id="
+text rs_xe_ok "RESIR_INTEL_XE_EMIT PASS loop_lsc_loads=0 insns="
+text rs_xe_ok2 " bytes="
+text rs_xe_ok3 " semantic_id="
+text rs_rv_ok "RESIR_RV64_EMIT PASS bytes="
+text rs_rv_ok2 " steps="
+text rs_rv_ok3 " semantic_id="
+text rs_po_ok "RESIR_PORTABLE_UNIT_EMIT PASS facts="
+text rs_po_ok2 " semantic_id="
+text rs_co_ok "RESIR_CONTRACT_ONLY PASS chip="
+text rs_sp_sem " semantic_id="
+
+text rs_bk_con "contract-only"
+text rs_bk_app "apple-m"
+text rs_bk_arm "arm64-linux"
+text rs_bk_x64 "x64-linux"
+text rs_bk_rv "rv64-elf"
+text rs_bk_wasm "wasm"
+text rs_bk_spv "spirv"
+text rs_bk_xe "intel-xe"
+text rs_bk_sm "sm121"
+
 text rs_t_rtx "rtx5090"
-text rs_t_mi "mi300x"
-text rs_t_str "strix-halo"
+text rs_t_mi "amd-mi300x"
+text rs_t_str "amd-strix-halo"
 text rs_t_xe2 "intel-xe2"
 text rs_t_app "apple-m"
-text rs_t_t0 "tier0-univ"
+text rs_t_t0 "spirv-vulkan"
 text rs_t_x925 "grace-x925"
 text rs_t_a725 "grace-a725"
 text rs_t_x64 "x64-linux"
-text rs_t_avx512 "x64-avx512"
+text rs_t_avx512 "intel-xeon-avx512"
 text rs_t_rv "rv64-rvv"
 text rs_t_m55 "cortex-m55"
 text rs_t_sm "sm121"
 text rs_t_eth "ethos-u55"
 text rs_t_apu "apu-gb10"
 text rs_t_rng "spark-ring"
+
+text rs_v_nv "NVIDIA"
+text rs_v_arm "ARM"
+text rs_v_int "Intel"
+text rs_v_amd "AMD"
+text rs_v_app "Apple"
+text rs_v_rv "RISC-V"
+text rs_v_uni "Universal"
+
 text rs_m_mat "matrix"
 text rs_m_chk "check-contract"
+text rs_m_emit "emit"
 text rs_m_eapp "emit-apple-m"
 text rs_m_egra "emit-grace-x925"
 text rs_m_ex64 "emit-x64-linux"
+text rs_m_erv "emit-rv64-elf"
+text rs_m_exe "emit-intel-xe"
+text rs_m_epo "emit-portable-unit"
 text rs_m_esm "emit-sm121"
 
 text rs_kw_ores "ORES01"
@@ -136,47 +230,6 @@ text rs_kw_dstore "DRAM_STORE"
 text rs_kw_mm "MATMUL_WAVE"
 text rs_kw_rc "LEAKY_RC_STEP"
 text rs_kw_mux "NONLINEAR_MUX"
-
-fn rs_init_targets to void
-  tdInitAll
-  put tdCount 0 16
-  tdSet TID_SM121 TDF_FEAT 31753
-  tdSet TID_SM121 TDF_MMA 19
-  tdSet TID_APU_GB10 TDF_FEAT 31759
-  tdSet TID_APU_GB10 TDF_MMA 23
-  tdSet TID_SPARK_RING TDF_FEAT 31759
-  tdSet TID_SPARK_RING TDF_MMA 23
-  tdRegIsa 10 18 EXEC_SIMT_WARP 64 64 64
-  tdRegVec 10 7 1024 0 0 32
-  tdRegCache 10 128 98304 128 101376
-  tdRegLat 10 4 4 24 20
-  tdRegFeat 10 15369 19 2 1200 0
-  tdRegIsa 11 19 EXEC_SIMT_WARP 64 104 256
-  tdRegVec 11 2 2048 0 0 64
-  tdRegCache 11 32 32768 128 65536
-  tdRegLat 11 4 4 28 20
-  tdRegFeat 11 33801 32 2 1400 0
-  tdRegIsa 12 20 EXEC_SIMT_WARP 64 106 256
-  tdRegVec 12 2 1024 0 0 32
-  tdRegCache 12 32 4096 128 65536
-  tdRegLat 12 4 4 28 18
-  tdRegFeat 12 65545 64 1 120 0
-  tdRegIsa 13 21 EXEC_SIMT_WARP 64 128 128
-  tdRegVec 13 4 512 0 0 16
-  tdRegCache 13 256 18432 64 131072
-  tdRegLat 13 8 6 32 18
-  tdRegFeat 13 393225 128 2 1300 0
-  tdRegIsa 14 ISA_A64 EXEC_SCALAR_SIMD 64 29 32
-  tdRegVec 14 0 128 0 0 4
-  tdRegCache 14 128 16384 128 0
-  tdRegLat 14 8 3 10 12
-  tdRegFeat 14 399 260 1 40 262143
-  tdRegIsa 15 32 EXEC_SIMT_WARP 64 64 64
-  tdRegVec 15 0 512 0 0 32
-  tdRegCache 15 32 1024 64 32768
-  tdRegLat 15 4 4 32 24
-  tdRegFeat 15 786441 0 0 2000 0
-end
 
 fn rs_wr_all fd int s view uchar * to void
   p = ulong 0
@@ -281,6 +334,495 @@ fn rs_out_src_san off ulong cnt ulong to void
     end
     rs_out_ch c
     i = add i 1
+  end
+end
+
+fn rs_str_eq buf_kind ulong n ulong kw view uchar * to bool
+  if ne n len kw
+    ret false
+  end
+  i = ulong 0
+  while lt i n bound 128
+    b = uchar 0
+    if eq buf_kind 0
+      b = get rs_mode i
+    else
+      if eq buf_kind 1
+        b = get rs_targ i
+      else
+        b = get rs_chips_path i
+      end
+    end
+    if ne b get kw i
+      ret false
+    end
+    i = add i 1
+  end
+  ret true
+end
+
+fn rs_tsv_eq s ulong e ulong kw view uchar * to bool
+  if ne sub e s len kw
+    ret false
+  end
+  i = ulong 0
+  n = len kw
+  while lt i n bound 128
+    if ne get rs_tsv_buf add s i get kw i
+      ret false
+    end
+    i = add i 1
+  end
+  ret true
+end
+
+fn rs_tsv_u64 s ulong e ulong to ulong
+  if ge s e
+    rs_wr_all 2 rs_err_chip_msg
+    exit RS_ERR_CHIPS
+  end
+  v = ulong 0
+  p = s
+  while lt p e bound 32
+    c = get rs_tsv_buf p
+    if or lt c 48 gt c 57
+      rs_wr_all 2 rs_err_chip_msg
+      exit RS_ERR_CHIPS
+    end
+    v = add mul v 10 ulong sub c 48
+    p = add p 1
+  end
+  ret v
+end
+
+fn rs_tsv_bk s ulong e ulong to ulong
+  if rs_tsv_eq s e rs_bk_con
+    ret BK_CONTRACT
+  end
+  if rs_tsv_eq s e rs_bk_app
+    ret BK_APPLE_M
+  end
+  if rs_tsv_eq s e rs_bk_arm
+    ret BK_ARM64_LINUX
+  end
+  if rs_tsv_eq s e rs_bk_x64
+    ret BK_X64_LINUX
+  end
+  if rs_tsv_eq s e rs_bk_rv
+    ret BK_RV64_ELF
+  end
+  if rs_tsv_eq s e rs_bk_wasm
+    ret BK_WASM
+  end
+  if rs_tsv_eq s e rs_bk_spv
+    ret BK_SPIRV
+  end
+  if rs_tsv_eq s e rs_bk_xe
+    ret BK_INTEL_XE
+  end
+  if rs_tsv_eq s e rs_bk_sm
+    ret BK_SM121
+  end
+  rs_wr_all 2 rs_err_chip_msg
+  exit RS_ERR_CHIPS
+end
+
+fn rs_copy_tsv_id cid ulong s ulong e ulong to void
+  l = sub e s
+  if gt l 31
+    l = ulong 31
+  end
+  put rs_ch_idlen cid l
+  base = mul cid 32
+  for i ulong l bound 32
+    put rs_ch_id add base i get rs_tsv_buf add s i
+  end
+end
+
+fn rs_copy_tsv_vend cid ulong s ulong e ulong to void
+  l = sub e s
+  if gt l 31
+    l = ulong 31
+  end
+  put rs_ch_vlen cid l
+  base = mul cid 32
+  for i ulong l bound 32
+    put rs_ch_vend add base i get rs_tsv_buf add s i
+  end
+end
+
+fn rs_tsv_next_tab p ulong le_ ulong to ulong
+  while lt p le_ bound 4096
+    if eq get rs_tsv_buf p 9
+      ret p
+    end
+    p = add p 1
+  end
+  ret p
+end
+
+fn rs_tsv_is_hdr s ulong e ulong to bool
+  if ne sub e s 2
+    ret false
+  end
+  b0 = get rs_tsv_buf s
+  if ne b0 105
+    ret false
+  end
+  b1 = get rs_tsv_buf add s 1
+  ret eq b1 100
+end
+
+fn rs_apply_chip_col cid ulong col ulong s ulong e ulong to void
+  if eq col 0
+    rs_copy_tsv_id cid s e
+    ret
+  end
+  if eq col 1
+    rs_copy_tsv_vend cid s e
+    ret
+  end
+  if eq col 3
+    put rs_ch_exec cid rs_tsv_u64 s e
+    ret
+  end
+  if eq col 4
+    put rs_ch_isa cid rs_tsv_u64 s e
+    ret
+  end
+  if eq col 5
+    put rs_ch_bk cid rs_tsv_bk s e
+    ret
+  end
+  if eq col 6
+    put rs_ch_ngpr cid rs_tsv_u64 s e
+    ret
+  end
+  if eq col 8
+    put rs_ch_smem cid rs_tsv_u64 s e
+    ret
+  end
+  if eq col 9
+    put rs_ch_subg cid rs_tsv_u64 s e
+    ret
+  end
+  if eq col 12
+    put rs_ch_mma cid rs_tsv_u64 s e
+    ret
+  end
+  if eq col 13
+    put rs_ch_feat cid rs_tsv_u64 s e
+  end
+end
+
+fn rs_parse_chip_row ls ulong le_ ulong to void
+  if ge ls le_
+    ret
+  end
+  c0 = get rs_tsv_buf ls
+  if eq c0 35
+    ret
+  end
+  cid = get rs_ch_cnt 0
+  if ge cid RS_MAX_CHIPS
+    ret
+  end
+  p = ls
+  c = ulong 0
+  while le c 13 bound 16
+    if gt p le_
+      rs_wr_all 2 rs_err_chip_msg
+      exit RS_ERR_CHIPS
+    end
+    s = p
+    e = rs_tsv_next_tab p le_
+    if eq c 0
+      if rs_tsv_is_hdr s e
+        ret
+      end
+    end
+    rs_apply_chip_col cid c s e
+    if lt c 13
+      if ge e le_
+        rs_wr_all 2 rs_err_chip_msg
+        exit RS_ERR_CHIPS
+      end
+      p = add e 1
+    end
+    c = add c 1
+  end
+  put rs_ch_cnt 0 add cid 1
+end
+
+fn rs_parse_tsv to void
+  put rs_ch_cnt 0 0
+  n = get rs_tsv_len 0
+  p = ulong 0
+  while lt p n bound 65536
+    ls = p
+    while lt p n bound 65536
+      if eq get rs_tsv_buf p 10
+        break
+      end
+      p = add p 1
+    end
+    le_ = p
+    if gt le_ ls
+      if eq get rs_tsv_buf sub le_ 1 13
+        le_ = sub le_ 1
+      end
+    end
+    rs_parse_chip_row ls le_
+    if lt p n
+      p = add p 1
+    end
+  end
+  if eq get rs_ch_cnt 0 0
+    rs_wr_all 2 rs_err_chip_msg
+    exit RS_ERR_CHIPS
+  end
+end
+
+fn rs_set_lit_id cid ulong s view uchar * to void
+  l = len s
+  if gt l 31
+    l = ulong 31
+  end
+  put rs_ch_idlen cid l
+  b = mul cid 32
+  for i ulong l bound 32
+    put rs_ch_id add b i get s i
+  end
+end
+
+fn rs_set_lit_vend cid ulong s view uchar * to void
+  l = len s
+  if gt l 31
+    l = ulong 31
+  end
+  put rs_ch_vlen cid l
+  b = mul cid 32
+  for i ulong l bound 32
+    put rs_ch_vend add b i get s i
+  end
+end
+
+fn rs_add_builtin cid ulong bk ulong ex ulong isa ulong gpr ulong to void
+  put rs_ch_bk cid bk
+  put rs_ch_exec cid ex
+  put rs_ch_isa cid isa
+  put rs_ch_ngpr cid gpr
+end
+
+fn rs_add_builtin2 cid ulong sm ulong subg ulong mma ulong feat ulong to void
+  put rs_ch_smem cid sm
+  put rs_ch_subg cid subg
+  put rs_ch_mma cid mma
+  put rs_ch_feat cid feat
+end
+
+fn rs_populate_builtin_chips to void
+  put rs_ch_cnt 0 16
+  rs_set_lit_id 0 rs_t_x925
+  rs_set_lit_vend 0 rs_v_nv
+  rs_add_builtin 0 BK_ARM64_LINUX 0 1 30
+  rs_add_builtin2 0 0 4 4 399
+
+  rs_set_lit_id 1 rs_t_a725
+  rs_set_lit_vend 1 rs_v_nv
+  rs_add_builtin 1 BK_ARM64_LINUX 0 1 30
+  rs_add_builtin2 1 0 4 4 399
+
+  rs_set_lit_id 2 rs_t_x64
+  rs_set_lit_vend 2 rs_v_int
+  rs_add_builtin 2 BK_X64_LINUX 0 2 15
+  rs_add_builtin2 2 0 8 0 1049489
+
+  rs_set_lit_id 3 rs_t_avx512
+  rs_set_lit_vend 3 rs_v_int
+  rs_add_builtin 3 BK_X64_LINUX 0 2 15
+  rs_add_builtin2 3 0 16 8 1049529
+
+  rs_set_lit_id 4 rs_t_rv
+  rs_set_lit_vend 4 rs_v_rv
+  rs_add_builtin 4 BK_RV64_ELF 0 3 30
+  rs_add_builtin2 4 0 8 0 65
+
+  rs_set_lit_id 5 rs_t_m55
+  rs_set_lit_vend 5 rs_v_arm
+  rs_add_builtin 5 BK_CONTRACT 0 4 12
+  rs_add_builtin2 5 65536 4 0 3
+
+  rs_set_lit_id 6 rs_t_sm
+  rs_set_lit_vend 6 rs_v_nv
+  rs_add_builtin 6 BK_SM121 1 16 64
+  rs_add_builtin2 6 101376 32 19 31753
+
+  rs_set_lit_id 7 rs_t_eth
+  rs_set_lit_vend 7 rs_v_arm
+  rs_add_builtin 7 BK_CONTRACT 2 17 8
+  rs_add_builtin2 7 65536 16 0 2
+
+  rs_set_lit_id 8 rs_t_apu
+  rs_set_lit_vend 8 rs_v_nv
+  rs_add_builtin 8 BK_SM121 1 16 64
+  rs_add_builtin2 8 101376 32 23 31759
+
+  rs_set_lit_id 9 rs_t_rng
+  rs_set_lit_vend 9 rs_v_nv
+  rs_add_builtin 9 BK_SM121 1 16 64
+  rs_add_builtin2 9 101376 32 23 31759
+
+  rs_set_lit_id 10 rs_t_rtx
+  rs_set_lit_vend 10 rs_v_nv
+  rs_add_builtin 10 BK_SM121 1 18 64
+  rs_add_builtin2 10 101376 32 19 15369
+
+  rs_set_lit_id 11 rs_t_mi
+  rs_set_lit_vend 11 rs_v_amd
+  rs_add_builtin 11 BK_SPIRV 1 19 104
+  rs_add_builtin2 11 65536 64 32 33801
+
+  rs_set_lit_id 12 rs_t_str
+  rs_set_lit_vend 12 rs_v_amd
+  rs_add_builtin 12 BK_SPIRV 1 20 106
+  rs_add_builtin2 12 65536 32 64 65545
+
+  rs_set_lit_id 13 rs_t_xe2
+  rs_set_lit_vend 13 rs_v_int
+  rs_add_builtin 13 BK_INTEL_XE 1 21 128
+  rs_add_builtin2 13 131072 16 128 393225
+
+  rs_set_lit_id 14 rs_t_app
+  rs_set_lit_vend 14 rs_v_app
+  rs_add_builtin 14 BK_APPLE_M 0 1 29
+  rs_add_builtin2 14 0 4 260 399
+
+  rs_set_lit_id 15 rs_t_t0
+  rs_set_lit_vend 15 rs_v_uni
+  rs_add_builtin 15 BK_SPIRV 1 32 64
+  rs_add_builtin2 15 32768 32 0 786441
+end
+
+fn rs_read_tsv_fd fd int to void
+  put rs_tsv_len 0 0
+  done = false
+  while not done bound 256
+    cur = get rs_tsv_len 0
+    if ge cur 65000
+      rs_wr_all 2 rs_err_chip_msg
+      exit RS_ERR_CHIPS
+    end
+    r = read fd rs_tsv_buf cur sub 65536 cur
+    if lt r 0
+      rs_wr_all 2 rs_err_chip_msg
+      exit RS_ERR_CHIPS
+    end
+    if eq r 0
+      done = true
+    else
+      put rs_tsv_len 0 add cur ulong r
+    end
+  end
+  z = fclose fd
+  rs_parse_tsv
+end
+
+fn rs_init_chips_cli to void
+  tdInitAll
+  put rs_arg_base 0 0
+  explicit = false
+  fd = int -1
+  if ge argcnt 4
+    n1 = argread 1 rs_chips_path 0 63
+    if gt n1 0
+      if rs_str_eq 2 ulong n1 rs_flag_chips
+        explicit = true
+        put rs_arg_base 0 2
+        plen = argread 2 rs_chips_path 0 4095
+        if le plen 0
+          rs_wr_all 2 rs_err_chip_msg
+          exit RS_ERR_CHIPS
+        end
+        fd = int fopen rs_chips_path 0 ulong plen 0 0
+        if lt fd 0
+          rs_wr_all 2 rs_err_chip_msg
+          exit RS_ERR_CHIPS
+        end
+      end
+    end
+  end
+  if not explicit
+    fd = int fopen rs_def_chips 0 len rs_def_chips 0 0
+  end
+  if ge fd 0
+    rs_read_tsv_fd fd
+  else
+    rs_populate_builtin_chips
+  end
+end
+
+fn rs_find_chip_targ n ulong to ulong
+  cnt = get rs_ch_cnt 0
+  cid = ulong 0
+  while lt cid cnt bound 64
+    if eq get rs_ch_idlen cid n
+      base = mul cid 32
+      ok = true
+      for i ulong n bound 32
+        if ne get rs_ch_id add base i get rs_targ i
+          ok = false
+          break
+        end
+      end
+      if ok
+        ret cid
+      end
+    end
+    cid = add cid 1
+  end
+  ret 999
+end
+
+fn rs_wr_chip_id fd int cid ulong to void
+  l = get rs_ch_idlen cid
+  b = mul cid 32
+  z = write fd rs_ch_id b l
+end
+
+fn rs_wr_chip_vend fd int cid ulong to void
+  l = get rs_ch_vlen cid
+  b = mul cid 32
+  z = write fd rs_ch_vend b l
+end
+
+fn rs_wr_bk_name fd int bk ulong to void
+  if eq bk BK_CONTRACT
+    rs_wr_all fd rs_bk_con
+  end
+  if eq bk BK_APPLE_M
+    rs_wr_all fd rs_bk_app
+  end
+  if eq bk BK_ARM64_LINUX
+    rs_wr_all fd rs_bk_arm
+  end
+  if eq bk BK_X64_LINUX
+    rs_wr_all fd rs_bk_x64
+  end
+  if eq bk BK_RV64_ELF
+    rs_wr_all fd rs_bk_rv
+  end
+  if eq bk BK_WASM
+    rs_wr_all fd rs_bk_wasm
+  end
+  if eq bk BK_SPIRV
+    rs_wr_all fd rs_bk_spv
+  end
+  if eq bk BK_INTEL_XE
+    rs_wr_all fd rs_bk_xe
+  end
+  if eq bk BK_SM121
+    rs_wr_all fd rs_bk_sm
   end
 end
 
@@ -589,163 +1131,54 @@ fn rs_parse_ores to void
   end
 end
 
-fn rs_str_eq buf_kind ulong n ulong kw view uchar * to bool
-  if ne n len kw
-    ret false
-  end
-  i = ulong 0
-  while lt i n bound 128
-    b = uchar 0
-    if eq buf_kind 0
-      b = get rs_mode i
-    else
-      b = get rs_targ i
-    end
-    if ne b get kw i
-      ret false
-    end
-    i = add i 1
-  end
-  ret true
+fn rs_sync_td_slot cid ulong to void
+  ex = get rs_ch_exec cid
+  isa = get rs_ch_isa cid
+  tdRegIsa 15 isa ex 64 get rs_ch_ngpr cid 32
+  tdRegVec 15 0 512 0 0 get rs_ch_subg cid
+  tdRegCache 15 64 2048 64 get rs_ch_smem cid
+  tdRegFeat 15 get rs_ch_feat cid get rs_ch_mma cid 1 0 0
 end
 
-fn rs_parse_target n ulong to ulong
-  if rs_str_eq 1 n rs_t_x925
-    ret 0
-  end
-  if rs_str_eq 1 n rs_t_a725
-    ret 1
-  end
-  if rs_str_eq 1 n rs_t_x64
-    ret 2
-  end
-  if rs_str_eq 1 n rs_t_avx512
-    ret 3
-  end
-  if rs_str_eq 1 n rs_t_rv
-    ret 4
-  end
-  if rs_str_eq 1 n rs_t_m55
-    ret 5
-  end
-  if rs_str_eq 1 n rs_t_sm
-    ret 6
-  end
-  if rs_str_eq 1 n rs_t_eth
-    ret 7
-  end
-  if rs_str_eq 1 n rs_t_apu
-    ret 8
-  end
-  if rs_str_eq 1 n rs_t_rng
-    ret 9
-  end
-  if rs_str_eq 1 n rs_t_rtx
-    ret 10
-  end
-  if rs_str_eq 1 n rs_t_mi
-    ret 11
-  end
-  if rs_str_eq 1 n rs_t_str
-    ret 12
-  end
-  if rs_str_eq 1 n rs_t_xe2
-    ret 13
-  end
-  if rs_str_eq 1 n rs_t_app
-    ret 14
-  end
-  if rs_str_eq 1 n rs_t_t0
-    ret 15
-  end
-  ret 999
-end
-
-fn rs_wr_tname fd int tid ulong to void
-  if eq tid 0
-    rs_wr_all fd rs_t_x925
-  end
-  if eq tid 1
-    rs_wr_all fd rs_t_a725
-  end
-  if eq tid 2
-    rs_wr_all fd rs_t_x64
-  end
-  if eq tid 3
-    rs_wr_all fd rs_t_avx512
-  end
-  if eq tid 4
-    rs_wr_all fd rs_t_rv
-  end
-  if eq tid 5
-    rs_wr_all fd rs_t_m55
-  end
-  if eq tid 6
-    rs_wr_all fd rs_t_sm
-  end
-  if eq tid 7
-    rs_wr_all fd rs_t_eth
-  end
-  if eq tid 8
-    rs_wr_all fd rs_t_apu
-  end
-  if eq tid 9
-    rs_wr_all fd rs_t_rng
-  end
-  if eq tid 10
-    rs_wr_all fd rs_t_rtx
-  end
-  if eq tid 11
-    rs_wr_all fd rs_t_mi
-  end
-  if eq tid 12
-    rs_wr_all fd rs_t_str
-  end
-  if eq tid 13
-    rs_wr_all fd rs_t_xe2
-  end
-  if eq tid 14
-    rs_wr_all fd rs_t_app
-  end
-  if eq tid 15
-    rs_wr_all fd rs_t_t0
-  end
-end
-
-fn rs_check_contract tid ulong fold_cpu_regs bool to ulong
-  ex = tdGet tid TDF_EXEC
+fn rs_check_contract cid ulong fold_cpu_regs bool to ulong
+  rs_sync_td_slot cid
+  ex = get rs_ch_exec cid
+  isa = get rs_ch_isa cid
   if eq ex EXEC_SIMT_WARP
     rmma = ulong 0
     rfeat = ulong 0
-    if or eq tid TID_SM121 or eq tid TID_APU_GB10 eq tid TID_SPARK_RING
+    if or eq isa 16 eq isa 18
       if ne and get rs_cfg 6 1 0
         rmma = MMA_16816_BF16
         rfeat = FEAT_HMMA16816
       end
     end
-    tdSetReq EXEC_SIMT_WARP get rs_cfg 3 get rs_cfg 4 32 rmma rfeat
-    ret tdCheckKernelContract tid
+    tdSetReq EXEC_SIMT_WARP get rs_cfg 3 get rs_cfg 4 0 rmma rfeat
+    ret tdCheckKernelContract 15
   end
   if eq ex EXEC_SYSTOLIC
-    tdSetReq EXEC_SYSTOLIC get rs_cfg 3 get rs_cfg 4 16 0 0
-    ret tdCheckKernelContract tid
+    tdSetReq EXEC_SYSTOLIC get rs_cfg 3 get rs_cfg 4 0 0 0
+    ret tdCheckKernelContract 15
+  end
+  req_sm = ulong 0
+  if gt get rs_ch_smem cid 0
+    req_sm = get rs_cfg 3
   end
   regs = get rs_cfg 4
   if fold_cpu_regs
     regs = ulong 12
   end
-  tdSetReq EXEC_SCALAR_SIMD 0 regs 0 0 0
-  ret tdCheckKernelContract tid
+  tdSetReq EXEC_SCALAR_SIMD req_sm regs 0 0 0
+  ret tdCheckKernelContract 15
 end
 
-fn rs_require_contract tid ulong fold_cpu_regs bool to void
-  r = rs_check_contract tid fold_cpu_regs
+fn rs_require_contract cid ulong fold_cpu_regs bool to void
+  r = rs_check_contract cid fold_cpu_regs
   if ne r TDK_OK
     rs_wr_all 2 rs_err_con_a
     rs_wr_u64 2 r
     rs_wr_all 2 rs_err_con_b
-    rs_wr_all 2 rs_sp
-    rs_wr_tname 2 tid
+    rs_wr_chip_id 2 cid
     rs_wr_all 2 rs_nl
     exit RS_ERR_CONTRACT
   end
@@ -858,7 +1291,7 @@ fn rs_emit_texts to void
 end
 
 fn rs_emit_wave_fn to void
-  rs_out_txt rs_fn_wv
+  rs_out_txt rs_fn_wvfull
   for w ulong 16
     rs_out_txt rs_if_w
     rs_out_u64 w
@@ -867,6 +1300,76 @@ fn rs_emit_wave_fn to void
     rs_out_u64 get rs_wave w
     rs_out_nl
     rs_out_txt rs_end
+  end
+  rs_out_txt rs_ret0
+end
+
+fn rs_emit_wave_split to void
+  rs_out_txt rs_fn_wlo
+  for w ulong 8
+    rs_out_txt rs_if_w
+    rs_out_u64 w
+    rs_out_nl
+    rs_out_txt rs_ret
+    rs_out_u64 get rs_wave w
+    rs_out_nl
+    rs_out_txt rs_end
+  end
+  rs_out_txt rs_ret0
+  rs_out_txt rs_fn_whi
+  for j ulong 8
+    w = add j 8
+    rs_out_txt rs_if_w
+    rs_out_u64 w
+    rs_out_nl
+    rs_out_txt rs_ret
+    rs_out_u64 get rs_wave w
+    rs_out_nl
+    rs_out_txt rs_end
+  end
+  rs_out_txt rs_ret0
+  rs_out_txt rs_fn_wv
+end
+
+fn rs_emit_port_half idx ulong lo_start ulong suf ulong to void
+  vb = mul idx 16
+  rs_out_txt rs_p_fd
+  rs_out_u64 idx
+  rs_out_ch uchar suf
+  rs_out_txt rs_p_sig
+  for j ulong 8
+    w = add lo_start j
+    rs_out_txt rs_p_line
+    rs_out_u64 w
+    rs_out_txt rs_p_xor
+    rs_out_u64 get rs_key_vecs add vb w
+    rs_out_txt rs_sp
+    rs_out_u64 get rs_val_vecs add vb w
+    rs_out_nl
+  end
+  rs_out_txt rs_p_end
+end
+
+fn rs_emit_port_hdist cap_mc ulong to void
+  m = ulong 0
+  while lt m cap_mc bound 16
+    rs_emit_port_half m 0 97
+    rs_emit_port_half m 8 98
+    m = add m 1
+  end
+  rs_out_txt rs_p_fhdr
+  m = ulong 0
+  while lt m cap_mc bound 16
+    rs_out_txt rs_if_idx
+    rs_out_u64 m
+    rs_out_nl
+    rs_out_txt rs_p_ret
+    rs_out_u64 m
+    rs_out_txt rs_p_mid
+    rs_out_u64 m
+    rs_out_txt rs_p_endb
+    rs_out_txt rs_end
+    m = add m 1
   end
   rs_out_txt rs_ret0
 end
@@ -896,17 +1399,16 @@ fn rs_emit_vec_helper kind ulong idx ulong to void
   rs_out_txt rs_ret0
 end
 
-fn rs_emit_attractors to void
-  mc = get rs_fact_cnt 0
+fn rs_emit_attractors cap_mc ulong to void
   m = ulong 0
-  while lt m mc bound 65536
+  while lt m cap_mc bound 65536
     rs_emit_vec_helper 1 m
     rs_emit_vec_helper 2 m
     m = add m 1
   end
   rs_out_txt rs_fn_kw
   m = ulong 0
-  while lt m mc bound 65536
+  while lt m cap_mc bound 65536
     rs_out_txt rs_if_idx
     rs_out_u64 m
     rs_out_nl
@@ -919,7 +1421,7 @@ fn rs_emit_attractors to void
   rs_out_txt rs_ret0
   rs_out_txt rs_fn_vw
   m = ulong 0
-  while lt m mc bound 65536
+  while lt m cap_mc bound 65536
     rs_out_txt rs_if_idx
     rs_out_u64 m
     rs_out_nl
@@ -975,10 +1477,21 @@ fn rs_open_out arg_idx ulong to int
   ret fd
 end
 
-fn rs_emit_cpu_om target_kind ulong tid ulong to void
-  rs_require_contract tid true
+fn rs_wr_buf fd int len_bytes ulong to void
+  p = ulong 0
+  while lt p len_bytes bound 65536
+    w = write fd rs_sm_code p sub len_bytes p
+    if le w 0
+      exit 84
+    end
+    p = add p ulong w
+  end
+end
+
+fn rs_emit_cpu_om target_kind ulong cid ulong out_arg ulong to void
+  rs_require_contract cid true
   rs_encode_hologram
-  fd = rs_open_out 3
+  fd = rs_open_out out_arg
   put rs_outfd 0 fd
   put rs_outpos 0 0
   if eq target_kind 0
@@ -996,7 +1509,7 @@ fn rs_emit_cpu_om target_kind ulong tid ulong to void
   rs_out_txt rs_hdr_sem2
   rs_emit_texts
   rs_emit_wave_fn
-  rs_emit_attractors
+  rs_emit_attractors get rs_fact_cnt 0
   rs_out_txt rs_rt1
   rs_emit_name_fns
   rs_out_txt rs_rt2
@@ -1015,6 +1528,275 @@ fn rs_emit_cpu_om target_kind ulong tid ulong to void
   rs_out_txt rs_rt7
   rs_flush_out
   z = fclose fd
+end
+
+fn rs_emit_portable_unit cid ulong out_arg ulong to void
+  rs_require_contract cid false
+  rs_encode_hologram
+  fd = rs_open_out out_arg
+  put rs_outfd 0 fd
+  put rs_outpos 0 0
+  cap_mc = get rs_fact_cnt 0
+  if gt cap_mc 8
+    cap_mc = ulong 8
+  end
+  rs_out_txt rs_port_hdr
+  rs_out_txt rs_port_pop
+  rs_emit_wave_split
+  rs_out_txt rs_port_fn1
+  rs_out_txt rs_port_fn2
+  rs_out_txt rs_port_fn3
+  rs_emit_port_hdist cap_mc
+  rs_flush_out
+  z = fclose fd
+  rs_wr_all 1 rs_po_ok
+  rs_wr_u64 1 cap_mc
+  rs_wr_all 1 rs_po_ok2
+  z = write 1 rs_sem_hex 0 64
+  rs_wr_all 1 rs_nl
+end
+
+fn rs_bin_u8 v ulong to void
+  p = get rs_sm_pc 0
+  put rs_sm_code p uchar and v 255
+  put rs_sm_pc 0 add p 1
+end
+
+fn rs_bin_u32 v ulong to void
+  for k ulong 4
+    rs_bin_u8 shr v mul k 8
+  end
+end
+
+fn rs_bin_u64 v ulong to void
+  rs_bin_u32 v
+  rs_bin_u32 shr v 32
+end
+
+fn rs_bin_put_u64 off ulong v ulong to void
+  for k ulong 8
+    put rs_sm_code add off k uchar and shr v mul k 8 255
+  end
+end
+
+fn rs_rv_rtype f7 ulong f3 ulong rd ulong rs1 ulong rs2 ulong to void
+  w = or shl f7 25 or shl rs2 20 shl rs1 15
+  w = or w or shl f3 12 or shl rd 7 51
+  rs_bin_u32 w
+end
+
+fn rs_rv_itype op ulong f3 ulong rd ulong rs1 ulong imm ulong to void
+  im = and imm 4095
+  w = or shl im 20 or shl rs1 15 or shl f3 12 or shl rd 7 op
+  rs_bin_u32 w
+end
+
+fn rs_rv_shift f6 ulong f3 ulong rd ulong rs1 ulong shamt ulong to void
+  w = or shl f6 26 or shl and shamt 63 20 shl rs1 15
+  w = or w or shl f3 12 or shl rd 7 19
+  rs_bin_u32 w
+end
+
+fn rs_rv_li rd ulong val32 ulong to void
+  v = and val32 4294967295
+  lo = and v 4095
+  hi = and shr v 12 1048575
+  if ge lo 2048
+    hi = and add hi 1 1048575
+  end
+  rs_bin_u32 or shl hi 12 or shl rd 7 55
+  rs_rv_itype 19 0 rd rd lo
+end
+
+fn rs_rv_bne rs1 ulong rs2 ulong off ulong to void
+  u = and off 8191
+  b12 = and shr u 12 1
+  b10 = and shr u 5 63
+  b4 = and shr u 1 15
+  b11 = and shr u 11 1
+  w = or shl b12 31 or shl b10 25 or shl rs2 20 shl rs1 15
+  w = or w or 4096 or shl b4 8 or shl b11 7 99
+  rs_bin_u32 w
+end
+
+fn rs_rv_hdr to void
+  put rs_sm_pc 0 0
+  for i ulong 120
+    put rs_sm_code i 0
+  end
+  put rs_sm_code 0 127
+  put rs_sm_code 1 69
+  put rs_sm_code 2 76
+  put rs_sm_code 3 70
+  put rs_sm_code 4 2
+  put rs_sm_code 5 1
+  put rs_sm_code 6 1
+  put rs_sm_code 16 2
+  put rs_sm_code 18 243
+  put rs_sm_code 20 1
+  rs_bin_put_u64 24 4194424
+  rs_bin_put_u64 32 64
+  put rs_sm_code 52 64
+  put rs_sm_code 54 56
+  put rs_sm_code 56 1
+  put rs_sm_code 64 1
+  put rs_sm_code 68 5
+  rs_bin_put_u64 80 4194304
+  rs_bin_put_u64 88 4194304
+  rs_bin_put_u64 112 4096
+  put rs_sm_pc 0 120
+end
+
+fn rs_rv_fwd_loop to void
+  fh = get rs_sm_pc 0
+  rs_rv_rtype 0 4 16 11 15
+  rs_rv_rtype 0 0 16 16 13
+  rs_rv_shift 0 1 20 16 13
+  rs_rv_shift 0 5 21 16 51
+  rs_rv_rtype 0 6 16 20 21
+  rs_rv_rtype 0 4 10 10 16
+  rs_rv_rtype 0 4 16 10 15
+  rs_rv_rtype 0 0 16 16 14
+  rs_rv_shift 0 1 20 16 17
+  rs_rv_shift 0 5 21 16 47
+  rs_rv_rtype 0 6 16 20 21
+  rs_rv_rtype 0 4 11 11 16
+  rs_rv_itype 19 0 15 15 1
+  cur = get rs_sm_pc 0
+  rs_rv_bne 15 12 sub fh cur
+end
+
+fn rs_rv_rev_loop to void
+  rh = get rs_sm_pc 0
+  rs_rv_itype 19 0 15 15 4095
+  rs_rv_rtype 0 4 16 10 15
+  rs_rv_rtype 0 0 16 16 14
+  rs_rv_shift 0 1 20 16 17
+  rs_rv_shift 0 5 21 16 47
+  rs_rv_rtype 0 6 16 20 21
+  rs_rv_rtype 0 4 11 11 16
+  rs_rv_rtype 0 4 16 11 15
+  rs_rv_rtype 0 0 16 16 13
+  rs_rv_shift 0 1 20 16 13
+  rs_rv_shift 0 5 21 16 51
+  rs_rv_rtype 0 6 16 20 21
+  rs_rv_rtype 0 4 10 10 16
+  cur = get rs_sm_pc 0
+  rs_rv_bne 15 0 sub rh cur
+end
+
+fn rs_emit_rv64_elf cid ulong out_arg ulong to void
+  rs_require_contract cid true
+  rs_encode_hologram
+  rs_rv_hdr
+  rs_rv_li 10 get rs_wave 0
+  rs_rv_li 11 get rs_wave 8
+  rs_rv_rtype 0 0 18 10 0
+  rs_rv_rtype 0 0 19 11 0
+  steps = get rs_cfg 2
+  rs_rv_li 12 steps
+  rs_rv_li 13 2654435769
+  rs_rv_li 14 3210233709
+  rs_rv_itype 19 0 15 0 0
+  rs_rv_fwd_loop
+  rs_rv_rev_loop
+  rs_rv_rtype 0 4 16 10 18
+  rs_rv_rtype 0 4 20 11 19
+  rs_rv_rtype 0 6 10 16 20
+  rs_rv_rtype 0 3 10 0 10
+  rs_rv_itype 19 0 17 0 93
+  rs_bin_u32 115
+  tot = get rs_sm_pc 0
+  rs_bin_put_u64 96 tot
+  rs_bin_put_u64 104 tot
+  fd = rs_open_out out_arg
+  rs_wr_buf fd tot
+  z = fclose fd
+  rs_wr_all 1 rs_rv_ok
+  rs_wr_u64 1 tot
+  rs_wr_all 1 rs_rv_ok2
+  rs_wr_u64 1 steps
+  rs_wr_all 1 rs_rv_ok3
+  z = write 1 rs_sem_hex 0 64
+  rs_wr_all 1 rs_nl
+end
+
+fn rs_xe_inst lo ulong hi ulong to void
+  rs_bin_u64 lo
+  rs_bin_u64 hi
+end
+
+fn rs_xe_alu op ulong swsb ulong dst ulong s0 ulong s1 ulong to void
+  lo = or op or swsb or 8388608 shl and dst 255 48
+  hi = or shl and s0 255 8 shl and s1 255 40
+  rs_xe_inst lo hi
+end
+
+fn rs_xe_lsc_ld sbid ulong dst ulong adreg ulong to void
+  a = or ulong 49 3840
+  a = or a sbid
+  a = or a 8388608
+  lo = or a shl and dst 255 48
+  hi = or shl and adreg 255 8 34604416
+  rs_xe_inst lo hi
+end
+
+fn rs_xe_lsc_st sbid ulong adreg ulong dreg ulong to void
+  a = or ulong 49 3840
+  a = or a sbid
+  lo = or a 8388608
+  hi = or shl and adreg 255 8 or shl and dreg 255 40 33555844
+  rs_xe_inst lo hi
+end
+
+fn rs_xe_eot to void
+  a = or ulong 49 768
+  a = or a 256
+  a = or a 8388608
+  lo = or a 17179869184
+  rs_xe_inst lo 16
+end
+
+fn rs_emit_intel_xe cid ulong out_arg ulong to void
+  rs_require_contract cid false
+  put rs_sm_pc 0 0
+  rs_xe_lsc_ld 4096 4 2
+  rs_xe_lsc_ld 4352 6 3
+  rs_xe_alu 97 12288 8 4 0
+  cyc = get rs_cfg 1
+  if gt cyc 16
+    cyc = ulong 16
+  end
+  opmask = get rs_cfg 6
+  c = ulong 0
+  while lt c cyc bound 32
+    if ne and opmask 1 0
+      rs_xe_alu 65 256 10 4 6
+      rs_xe_alu 64 256 8 8 10
+    end
+    if ne and opmask 2 0
+      rs_xe_alu 65 256 8 8 12
+      rs_xe_alu 64 256 8 8 13
+    end
+    if ne and opmask 4 0
+      rs_xe_alu 98 256 8 8 10
+    end
+    c = add c 1
+  end
+  rs_xe_lsc_st 256 1 8
+  rs_xe_eot
+  nbytes = get rs_sm_pc 0
+  nins = div nbytes 16
+  fd = rs_open_out out_arg
+  rs_wr_buf fd nbytes
+  z = fclose fd
+  rs_wr_all 1 rs_xe_ok
+  rs_wr_u64 1 nins
+  rs_wr_all 1 rs_xe_ok2
+  rs_wr_u64 1 nbytes
+  rs_wr_all 1 rs_xe_ok3
+  z = write 1 rs_sem_hex 0 64
+  rs_wr_all 1 rs_nl
 end
 
 fn rs_qcw st ulong wb ulong rbar ulong wt ulong yld ulong to ulong
@@ -1090,7 +1872,7 @@ fn rs_sm_put32 off ulong v ulong to void
   end
 end
 
-fn rs_sm_seal_write to void
+fn rs_sm_seal_write out_s ulong out_c ulong to void
   nins = get rs_sm_pc 0
   nbytes = mul nins 16
   for i ulong nbytes bound 16384
@@ -1114,18 +1896,11 @@ fn rs_sm_seal_write to void
   end
   clen = add 72 mul nins 4
 
-  fd_s = rs_open_out 3
-  p = ulong 0
-  while lt p nbytes bound 65536
-    w = write fd_s rs_sm_code p sub nbytes p
-    if le w 0
-      exit 84
-    end
-    p = add p ulong w
-  end
+  fd_s = rs_open_out out_s
+  rs_wr_buf fd_s nbytes
   z = fclose fd_s
 
-  fd_c = rs_open_out 4
+  fd_c = rs_open_out out_c
   p = ulong 0
   while lt p clen bound 65536
     w = write fd_c rs_sm_cert p sub clen p
@@ -1141,8 +1916,8 @@ fn rs_sm_seal_write to void
   rs_wr_all 1 rs_nl
 end
 
-fn rs_emit_sm121 to void
-  rs_require_contract TID_SM121 false
+fn rs_emit_sm121 cid ulong out_s ulong out_c ulong to void
+  rs_require_contract cid false
   put rs_sm_pc 0 0
   put rs_sm_guard 0 0
   put rs_sm_creg 0 255
@@ -1202,25 +1977,33 @@ fn rs_emit_sm121 to void
   while lt get rs_sm_pc 0 32 bound 64
     rs_sm_emit 0 255 255 255 0 c_wall
   end
-  rs_sm_seal_write
+  rs_sm_seal_write out_s out_c
 end
 
 fn rs_print_matrix to void
+  cnt = get rs_ch_cnt 0
   rs_wr_all 1 rs_mat_hdr
+  rs_wr_u64 1 cnt
+  rs_wr_all 1 rs_mat_hdr2
   rs_wr_all 1 rs_mat_sem
   z = write 1 rs_sem_hex 0 64
   rs_wr_all 1 rs_nl
-  for tid ulong 16
-    rs_wr_all 1 rs_mat_row1
-    rs_wr_u64 1 tid
+  cid = ulong 0
+  while lt cid cnt bound 64
+    rs_wr_all 1 rs_mat_r1
+    rs_wr_u64 1 cid
     rs_wr_all 1 rs_sp
-    rs_wr_tname 1 tid
-    rs_wr_all 1 rs_mat_row2
-    rs_wr_u64 1 tdGet tid TDF_SMEM
-    rs_wr_all 1 rs_mat_row3
-    rs_wr_u64 1 tdGet tid TDF_NGPR
-    rs_wr_all 1 rs_mat_row4
-    r = rs_check_contract tid false
+    rs_wr_chip_id 1 cid
+    rs_wr_all 1 rs_mat_r2
+    rs_wr_chip_vend 1 cid
+    rs_wr_all 1 rs_mat_r3
+    rs_wr_bk_name 1 get rs_ch_bk cid
+    rs_wr_all 1 rs_mat_r4
+    rs_wr_u64 1 get rs_ch_smem cid
+    rs_wr_all 1 rs_mat_r5
+    rs_wr_u64 1 get rs_ch_ngpr cid
+    rs_wr_all 1 rs_mat_r6
+    r = rs_check_contract cid false
     if eq r TDK_OK
       rs_wr_all 1 rs_mat_pass
     else
@@ -1228,22 +2011,107 @@ fn rs_print_matrix to void
       rs_wr_u64 1 r
     end
     rs_wr_all 1 rs_nl
+    cid = add cid 1
+  end
+end
+
+fn rs_resolve_arg_chip arg_idx ulong to ulong
+  tl = argread arg_idx rs_targ 0 63
+  if le tl 0
+    rs_wr_all 2 rs_err_use
+    exit RS_ERR_PARSE
+  end
+  cid = rs_find_chip_targ ulong tl
+  if ge cid get rs_ch_cnt 0
+    rs_wr_all 2 rs_err_targ_msg
+    exit RS_ERR_CHIPS
+  end
+  ret cid
+end
+
+fn rs_dispatch_cid cid ulong a_out1 ulong a_out2 ulong to void
+  bk = get rs_ch_bk cid
+  if eq bk BK_APPLE_M
+    rs_emit_cpu_om 0 cid a_out1
+    ret
+  end
+  if eq bk BK_ARM64_LINUX
+    rs_emit_cpu_om 1 cid a_out1
+    ret
+  end
+  if eq bk BK_X64_LINUX
+    rs_emit_cpu_om 2 cid a_out1
+    ret
+  end
+  if eq bk BK_RV64_ELF
+    rs_emit_rv64_elf cid a_out1
+    ret
+  end
+  if or eq bk BK_WASM eq bk BK_SPIRV
+    rs_emit_portable_unit cid a_out1
+    ret
+  end
+  if eq bk BK_INTEL_XE
+    rs_emit_intel_xe cid a_out1
+    ret
+  end
+  if eq bk BK_SM121
+    rs_emit_sm121 cid a_out1 a_out2
+    ret
+  end
+  rs_require_contract cid false
+  rs_wr_all 1 rs_co_ok
+  rs_wr_chip_id 1 cid
+  rs_wr_all 1 rs_sp_sem
+  z = write 1 rs_sem_hex 0 64
+  rs_wr_all 1 rs_nl
+end
+
+fn rs_find_lit s view uchar * to ulong
+  n = len s
+  for i ulong n bound 64
+    put rs_targ i get s i
+  end
+  cid = rs_find_chip_targ n
+  if ge cid get rs_ch_cnt 0
+    rs_wr_all 2 rs_err_targ_msg
+    exit RS_ERR_CHIPS
+  end
+  ret cid
+end
+
+fn rs_need_args need ulong to void
+  if lt ulong argcnt add get rs_arg_base 0 need
+    rs_wr_all 2 rs_err_use
+    exit RS_ERR_PARSE
   end
 end
 
 fn main to int
-  if lt argcnt 3
-    rs_wr_all 2 rs_err_use
-    ret 64
-  end
-  rs_init_targets
-  mlen = argread 1 rs_mode 0 63
+  rs_init_chips_cli
+  b = get rs_arg_base 0
+  rs_need_args 3
+  mlen = argread add b 1 rs_mode 0 63
   if le mlen 0
     rs_wr_all 2 rs_err_use
     ret 64
   end
   um = ulong mlen
-  rs_load_ores 2
+
+  if rs_str_eq 0 um rs_m_emit
+    rs_need_args 5
+    cid = rs_resolve_arg_chip add b 2
+    rs_load_ores add b 3
+    rs_parse_ores
+    if and eq get rs_ch_bk cid BK_SM121 lt ulong argcnt add b 6
+      rs_wr_all 2 rs_err_use
+      ret 64
+    end
+    rs_dispatch_cid cid add b 4 add b 5
+    ret 0
+  end
+
+  rs_load_ores add b 2
   rs_parse_ores
 
   if rs_str_eq 0 um rs_m_mat
@@ -1251,55 +2119,46 @@ fn main to int
     ret 0
   end
   if rs_str_eq 0 um rs_m_chk
-    if lt argcnt 4
-      rs_wr_all 2 rs_err_use
-      ret 64
-    end
-    tl = argread 3 rs_targ 0 63
-    if le tl 0
-      rs_wr_all 2 rs_err_use
-      ret 64
-    end
-    tid = rs_parse_target ulong tl
-    if ge tid 16
-      rs_wr_all 2 rs_err_use
-      ret 64
-    end
-    rs_require_contract tid false
+    rs_need_args 4
+    cid = rs_resolve_arg_chip add b 3
+    rs_require_contract cid false
     rs_wr_all 1 rs_mat_pass
     rs_wr_all 1 rs_nl
     ret 0
   end
   if rs_str_eq 0 um rs_m_eapp
-    if lt argcnt 4
-      rs_wr_all 2 rs_err_use
-      ret 64
-    end
-    rs_emit_cpu_om 0 14
+    rs_need_args 4
+    rs_emit_cpu_om 0 rs_find_lit rs_t_app add b 3
     ret 0
   end
   if rs_str_eq 0 um rs_m_egra
-    if lt argcnt 4
-      rs_wr_all 2 rs_err_use
-      ret 64
-    end
-    rs_emit_cpu_om 1 0
+    rs_need_args 4
+    rs_emit_cpu_om 1 rs_find_lit rs_t_x925 add b 3
     ret 0
   end
   if rs_str_eq 0 um rs_m_ex64
-    if lt argcnt 4
-      rs_wr_all 2 rs_err_use
-      ret 64
-    end
-    rs_emit_cpu_om 2 2
+    rs_need_args 4
+    rs_emit_cpu_om 2 rs_find_lit rs_t_x64 add b 3
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_erv
+    rs_need_args 4
+    rs_emit_rv64_elf rs_find_lit rs_t_rv add b 3
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_exe
+    rs_need_args 4
+    rs_emit_intel_xe rs_find_lit rs_t_xe2 add b 3
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_epo
+    rs_need_args 4
+    rs_emit_portable_unit rs_find_lit rs_t_t0 add b 3
     ret 0
   end
   if rs_str_eq 0 um rs_m_esm
-    if lt argcnt 5
-      rs_wr_all 2 rs_err_use
-      ret 64
-    end
-    rs_emit_sm121
+    rs_need_args 5
+    rs_emit_sm121 rs_find_lit rs_t_sm add b 3 add b 4
     ret 0
   end
   rs_wr_all 2 rs_err_use

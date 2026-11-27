@@ -1,0 +1,2 @@
+MONK REJECT code=17 reason=sm121-hazard
+SM121_HAZARD_MUTANT_EXIT=17

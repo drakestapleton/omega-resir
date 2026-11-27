@@ -1,1 +1,2 @@
-RESIR_REFUSE code=72 reason=TDK_ERR_3 tid= x64-linux
+RESIR_REFUSE code=72 reason=TDK_ERR_3 tid=intel-x64
+RESIR_REFUSE code=72 reason=TDK_ERR_3 tid=x64-linux

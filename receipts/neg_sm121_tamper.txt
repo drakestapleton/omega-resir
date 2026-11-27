@@ -1,0 +1,2 @@
+MONK REJECT code=12 reason=digest-spoof
+SM121_TAMPER_EXIT=12

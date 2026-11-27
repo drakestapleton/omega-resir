@@ -1,0 +1,5 @@
+trial=1 target=apple-m timing_ns=4863042
+trial=2 target=apple-m timing_ns=3912917
+trial=3 target=apple-m timing_ns=3452416
+trial=4 target=apple-m timing_ns=3255208
+trial=5 target=apple-m timing_ns=3021500

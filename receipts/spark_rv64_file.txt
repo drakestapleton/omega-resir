@@ -1,0 +1,3 @@
+receipts/brain_rv64.elf: ELF 64-bit LSB executable, UCB RISC-V, soft-float ABI, version 1 (SYSV), statically linked, no section header
+
+There is no dynamic section in this file.

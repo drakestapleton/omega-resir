@@ -1,0 +1,10 @@
+=== HWMON SAMPLE BEFORE (2026-11-27T18:56:48Z) ===
+pci_000f_01_00_0_driver=UNBOUND
+nvidia_smi=NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.  
+thermal_zone0(acpitz)=54000 thermal_zone1(acpitz)=48600 thermal_zone2(acpitz)=49900 thermal_zone3(acpitz)=54000 thermal_zone4(acpitz)=53200 thermal_zone5(acpitz)=48300 thermal_zone6(acpitz)=48500 
+hwmon:acpitz:temp1_input=53900 hwmon:acpitz:temp2_input=48600 hwmon:acpitz:temp3_input=49800 hwmon:acpitz:temp4_input=53900 hwmon:acpitz:temp5_input=53300 hwmon:acpitz:temp6_input=48300 hwmon:acpitz:temp7_input=48500 hwmon:nvme:temp1_input=47850 hwmon:nvme:temp2_input=51850 hwmon:nvme:temp3_input=47850 hwmon:mt7925_phy0:temp1_input=45000 
+=== HWMON SAMPLE AFTER (2026-11-27T18:56:49Z) ===
+pci_000f_01_00_0_driver=UNBOUND
+nvidia_smi=NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.  
+thermal_zone0(acpitz)=54700 thermal_zone1(acpitz)=49000 thermal_zone2(acpitz)=50700 thermal_zone3(acpitz)=54300 thermal_zone4(acpitz)=54700 thermal_zone5(acpitz)=48400 thermal_zone6(acpitz)=49800 
+hwmon:acpitz:temp1_input=54700 hwmon:acpitz:temp2_input=49000 hwmon:acpitz:temp3_input=50700 hwmon:acpitz:temp4_input=54300 hwmon:acpitz:temp5_input=54700 hwmon:acpitz:temp6_input=48400 hwmon:acpitz:temp7_input=49800 hwmon:nvme:temp1_input=46850 hwmon:nvme:temp2_input=51850 hwmon:nvme:temp3_input=46850 hwmon:mt7925_phy0:temp1_input=43000 

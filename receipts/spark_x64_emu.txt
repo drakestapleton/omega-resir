@@ -21,4 +21,4 @@ NOISE pct=35 flipped=358 cycles=3 status=LOCKED_EXACT err=0
 NOISE pct=40 flipped=410 cycles=6 status=LOCKED_EXACT err=0
 NOISE pct=50 flipped=512 cycles=1 status=ABSTAINED err=1024
 RESIR_TARGET_GATE PASS
-TIMING_NS=61610226
+TIMING_NS=48115867
