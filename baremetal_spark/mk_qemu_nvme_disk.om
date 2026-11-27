@@ -10,7 +10,7 @@ note   - Backup GPT array + header at LBA 131039..131071
 note   - Minimal 4 KiB-block 64-bit extent ext4 filesystem containing:
 note       /aienos/spark-bundle.img (OMFWBND1 v1 with kinds 1..6 + real SHA-256)
 note Compose after: om2 header, aienux/disk/sha256_bare.om.
-note Usage: mk_qemu_nvme_disk OUT_IMG [tamper]
+note Usage: mk_qemu_nvme_disk OUT_IMG [tamper|basicdata]
 
 const DK_TOTS ulong 131072
 const DK_P_FIRST ulong 2048
@@ -32,6 +32,8 @@ global dk_gpt uchar 16384
 global dk_prng ulong 1
 global dk_err ulong 1
 global dk_tamper ulong 1
+global dk_basicdata ulong 1
+global dk_arg uchar 64
 
 text dk_dir_aienos "aienos"
 text dk_fn_bnd "spark-bundle.img"
@@ -193,6 +195,25 @@ fn dk_build_gpt_ents to void
 for i ulong 16384
 put dk_gpt i 0
 end
+if eq get dk_basicdata 0 1
+note Microsoft Basic Data GUID EBD0A0A2-B9E5-4433-87C0-68B6B72699C7 (LE, used by Spark nvme0n1p2)
+put dk_gpt 0 162
+put dk_gpt 1 160
+put dk_gpt 2 208
+put dk_gpt 3 235
+put dk_gpt 4 229
+put dk_gpt 5 185
+put dk_gpt 6 51
+put dk_gpt 7 68
+put dk_gpt 8 135
+put dk_gpt 9 192
+put dk_gpt 10 104
+put dk_gpt 11 182
+put dk_gpt 12 183
+put dk_gpt 13 38
+put dk_gpt 14 153
+put dk_gpt 15 199
+else
 note Linux Filesystem GUID 0FC63DAF-8483-4772-8E79-3D69D8477DE4 (LE)
 put dk_gpt 0 175
 put dk_gpt 1 61
@@ -210,6 +231,7 @@ put dk_gpt 12 216
 put dk_gpt 13 71
 put dk_gpt 14 125
 put dk_gpt 15 228
+end
 note Unique partition GUID
 put dk_gpt 16 1
 put dk_gpt 17 2
@@ -454,8 +476,14 @@ if lt k 1
 exit 90
 end
 put dk_tamper 0 0
+put dk_basicdata 0 0
 if ge argcnt 3
+ak = argread 2 dk_arg 0 63
+if and ge ak 9 and eq get dk_arg 0 98 and eq get dk_arg 1 97 eq get dk_arg 2 115
+put dk_basicdata 0 1
+else
 put dk_tamper 0 1
+end
 end
 put dk_err 0 0
 fo = fopen dk_path 0 ulong k 577 420

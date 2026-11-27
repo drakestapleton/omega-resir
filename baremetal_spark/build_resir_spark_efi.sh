@@ -32,7 +32,7 @@ fi
 echo "PASS pinned_omc sha256=$actual_omc_sha"
 
 echo "=== [2/7] Build Pure-OM-2 Tools (sparkefi, spark-image, monk_check, resir_silicon_sass_emit, mk_qemu_nvme_disk) ==="
-cat "$CANON/seed/build/common.om" "$CANON/seed/build/sparkefi.om" | "$OMC" > "$WORK/om-sparkefi"
+cat "$CANON/seed/build/common.om" "$SCRIPT_DIR/gb10_silicon/sparkefi_resir.om" | "$OMC" > "$WORK/om-sparkefi"
 chmod 755 "$WORK/om-sparkefi"
 
 "$OMC" < "$CANON/aienux/tools/spark-image/spark-image.om" > "$WORK/om-spark-image"
@@ -70,16 +70,46 @@ echo "PASS monk_neg_tamper exit=$rc_mneg"
 
 echo "=== [4/7] Prepare Read-Only Symlink Composition Tree & Build PE32+ EFI Apps ==="
 COMP="$WORK/compose"
-mkdir -p "$COMP/aienux/spark"
+GB10_OVR="$SCRIPT_DIR/gb10_silicon"
+mkdir -p "$COMP/aienux/kernel/arm64" "$COMP/aienux/kernel/hal" "$COMP/aienux/disk" \
+         "$COMP/aienux/net/rtl8127/om/rtl8127" "$COMP/aienux/spark" \
+         "$COMP/gpu/driver/gsp" "$COMP/gpu/driver/chan"
+
 ln -s "$CANON/seed" "$COMP/seed"
-ln -s "$CANON/gpu" "$COMP/gpu"
 ln -s "$CANON/om" "$COMP/om"
-ln -s "$CANON/aienux/kernel" "$COMP/aienux/kernel"
-ln -s "$CANON/aienux/disk" "$COMP/aienux/disk"
-ln -s "$CANON/aienux/net" "$COMP/aienux/net"
-ln -s "$CANON/aienux/spark/plat_gb10.om" "$COMP/aienux/spark/plat_gb10.om"
+ln -s "$CANON/gpu/nvidia" "$COMP/gpu/nvidia"
+ln -s "$CANON/aienux/net/tcp" "$COMP/aienux/net/tcp"
+ln -s "$CANON/aienux/net/wire" "$COMP/aienux/net/wire"
+
+for f in "$CANON/aienux/kernel/arm64/"*; do ln -s "$f" "$COMP/aienux/kernel/arm64/"; done
+ln -sf "$GB10_OVR/mmu.om" "$COMP/aienux/kernel/arm64/mmu.om"
+ln -sf "$GB10_OVR/uart.om" "$COMP/aienux/kernel/arm64/uart.om"
+
+for f in "$CANON/aienux/kernel/hal/"*; do ln -s "$f" "$COMP/aienux/kernel/hal/"; done
+ln -sf "$GB10_OVR/bar0_mmio.om" "$COMP/aienux/kernel/hal/bar0_mmio.om"
+ln -sf "$GB10_OVR/smmuv3.om" "$COMP/aienux/kernel/hal/smmuv3.om"
+
+for f in "$CANON/aienux/disk/"*; do ln -s "$f" "$COMP/aienux/disk/"; done
+ln -sf "$GB10_OVR/gpt_ro.om" "$COMP/aienux/disk/gpt_ro.om"
+
+for f in "$CANON/aienux/net/rtl8127/om/rtl8127/"*; do ln -s "$f" "$COMP/aienux/net/rtl8127/om/rtl8127/"; done
+ln -sf "$GB10_OVR/rtl8127.om" "$COMP/aienux/net/rtl8127/om/rtl8127/rtl8127.om"
+ln -sf "$GB10_OVR/bare_a64efi.om" "$COMP/aienux/net/rtl8127/om/rtl8127/bare_a64efi.om"
+
+for f in "$CANON/gpu/driver/gsp/"*; do ln -s "$f" "$COMP/gpu/driver/gsp/"; done
+ln -sf "$GB10_OVR/arena_bm.om" "$COMP/gpu/driver/gsp/arena_bm.om"
+ln -sf "$GB10_OVR/boot.om" "$COMP/gpu/driver/gsp/boot.om"
+ln -sf "$GB10_OVR/irqbm.om" "$COMP/gpu/driver/gsp/irqbm.om"
+
+for f in "$CANON/gpu/driver/chan/"*; do ln -s "$f" "$COMP/gpu/driver/chan/"; done
+ln -sf "$GB10_OVR/gmmu_bm.om" "$COMP/gpu/driver/chan/gmmu_bm.om"
+ln -sf "$GB10_OVR/params.om" "$COMP/gpu/driver/chan/params.om"
+ln -sf "$GB10_OVR/rmchan.om" "$COMP/gpu/driver/chan/rmchan.om"
+
+ln -sf "$GB10_OVR/plat_gb10.om" "$COMP/aienux/spark/plat_gb10.om"
 ln -s "$CANON/aienux/spark/plat_qemu.om" "$COMP/aienux/spark/plat_qemu.om"
-ln -s "$SCRIPT_DIR/resir_spark_main.om" "$COMP/aienux/spark/spark_main.om"
+ln -sf "$GB10_OVR/fb_con.om" "$COMP/aienux/spark/fb_con.om"
+ln -sf "$SCRIPT_DIR/resir_spark_main.om" "$COMP/aienux/spark/spark_main.om"
 
 (
   cd "$COMP"
@@ -179,6 +209,29 @@ grep -q 'SMP_ONLINE online=20 expected=20 failed=0' "$STAGE/qemu_prod_gb10_usb.l
 grep -q '\[RESIR-SPARK 2/5\]' "$STAGE/qemu_prod_gb10_usb.log"
 grep -q '\[SPARK FAIL stage=2 code=201\]' "$STAGE/qemu_prod_gb10_usb.log"
 echo "PASS qemu_prod_gb10_boot_img (96 MiB GPT+FAT32 USB -> RESIR-SPARK.EFI Stage 1 20/20 SMP -> clean fail-closed Stage 2 code=201 SPK_E_NO_GB20B, 0 PANIC)"
+
+# 6e. Live DGX Spark disk layout + UEFI GOP test: Microsoft Basic Data (EBD0A0A2) + -device ramfb
+"$WORK/mk_qemu_nvme_disk" "$WORK/nvme-basicdata.img" basicdata
+timeout 120 qemu-system-aarch64 \
+  -M virt,gic-version=3,its=on,virtualization=on,iommu=smmuv3 -cpu max -smp 20 -m 4096 \
+  -display none -device ramfb -bios "$code" \
+  -drive if=none,id=d0,format=raw,file=fat:rw:"$WORK/esp-qemu" \
+  -device virtio-blk-device,drive=d0 \
+  -drive if=none,id=nv0,format=raw,readonly=on,file="$WORK/nvme-basicdata.img" \
+  -device nvme,serial=spk0,drive=nv0 \
+  -device edu,dma_mask=0xffffffffff \
+  -net none -serial file:"$STAGE/qemu_resir_basicdata_ramfb.log" -monitor none -no-reboot </dev/null >/dev/null 2>&1 || true
+
+tr -d '\r' < "$STAGE/qemu_resir_basicdata_ramfb.log" | grep -E '\[RESIR-SPARK|\[RESIR SASS|\[SPARK FB|EL1_ALIVE|SMP_ONLINE|\[SPARK QEMU|RESIR_SPARK_QEMU|PANIC' || true
+if grep -q 'PANIC' "$STAGE/qemu_resir_basicdata_ramfb.log"; then echo "FAIL: PANIC in basicdata+ramfb test" >&2; exit 1; fi
+if grep -q '\[SPARK FAIL' "$STAGE/qemu_resir_basicdata_ramfb.log"; then echo "FAIL: stage failure in basicdata+ramfb test" >&2; exit 1; fi
+grep -q '\[SPARK FB\] gop_ok ' "$STAGE/qemu_resir_basicdata_ramfb.log"
+grep -q '\[SPARK QEMU\] stage 3 bundle verified' "$STAGE/qemu_resir_basicdata_ramfb.log"
+grep -q '\[RESIR SASS\] ores01_bytes=896 sha256=d1d6ed99a59765f8ad88d2001f9bd29c19a6305889b9ef37ae69f3ba82cf80cc MATCH' "$STAGE/qemu_resir_basicdata_ramfb.log"
+grep -q '\[RESIR SASS\] ores02_bytes=2048 sha256=3f32d4120243da9d60685287c7dc04392d848a39f039a88af12c51d52ebacfa5 MATCH' "$STAGE/qemu_resir_basicdata_ramfb.log"
+grep -q '\[RESIR SASS\] silicon_kernel_bytes=1024 membar_all_sys=1 sha256=09ace164820f81eac100f15d4b3150a6791cccf0b01331f29d8e8df1bfedd50e MATCH' "$STAGE/qemu_resir_basicdata_ramfb.log"
+grep -q 'RESIR_SPARK_QEMU_E2E_PASS ' "$STAGE/qemu_resir_basicdata_ramfb.log"
+echo "PASS qemu_resir_basicdata_ramfb (EBD0A0A2 Basic Data GPT + UEFI GOP ramfb + RESIR SASS PASS)"
 
 echo "=== [7/7] Stage SHA-256 Manifest ==="
 (
