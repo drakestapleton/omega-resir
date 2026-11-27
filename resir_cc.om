@@ -1,0 +1,1307 @@
+note resir_cc.om: Pure Seeded-OM-2 Sovereign Resonator IR (ORES01) Compiler.
+note Composed after seed/ng/sha256.om, seed/ng/target/target_desc.om, and om/encoder/bw_enc_sm121.om.
+note Compiles cleanly from identical source on both a64macos (Apple Silicon) and Linux AArch64 (DGX Spark).
+note Enforces ZERO_SWAP_LOOP physics law (exit 71) and TargetDesc 16-chip physical contracts (exit 72).
+
+const RS_ERR_PARSE int 70
+const RS_ERR_SWAP int 71
+const RS_ERR_CONTRACT int 72
+
+global rs_src uchar *
+global rs_src_len ulong 1
+global rs_src_cap ulong 1
+global rs_facts ulong *
+global rs_fact_cnt ulong 1
+global rs_fact_cap ulong 1
+global rs_key_vecs ulong *
+global rs_val_vecs ulong *
+global rs_wave ulong 16
+global rs_tie ulong 16
+global rs_cfg ulong 8
+global rs_sem_sha uchar 32
+global rs_sem_hex uchar 64
+global rs_chunk uchar 4096
+global rs_path uchar 4096
+global rs_mode uchar 64
+global rs_targ uchar 64
+global rs_outbuf uchar 65536
+global rs_outpos ulong 1
+global rs_outfd int 1
+global rs_numbuf uchar 32
+global rs_sm_code uchar 16384
+global rs_sm_cert uchar 16384
+global rs_sm_sha uchar 32
+global rs_sm_pc ulong 1
+global rs_sm_guard ulong 1
+global rs_sm_creg ulong 1
+
+text rs_err_use "usage: resir_cc <matrix|check-contract|emit-apple-m|emit-grace-x925|emit-x64-linux|emit-sm121> <ores> [arg3] [arg4]\n"
+text rs_err_parse_msg "RESIR_REFUSE code=70 reason=ERR_BAD_ORES01\n"
+text rs_err_swap_msg "RESIR_REFUSE code=71 reason=ERR_SWAP_IN_LOOP\n"
+text rs_err_con_a "RESIR_REFUSE code=72 reason=TDK_ERR_"
+text rs_err_con_b " tid="
+text rs_nl "\n"
+text rs_sp " "
+text rs_hdr_mac "target a64macos\n"
+text rs_hdr_x64 "target x86linux\n"
+text rs_hdr_om2 "om2\nnote Auto-compiled by resir_cc from ORES01 (Zero Weight RAM, Zero-Swap Loop)\nconst FACT_CNT ulong "
+text rs_hdr_sem "\ntext s_sem \"SEMANTIC_ID="
+text rs_hdr_sem2 "\\n\"\n"
+text rs_k_pre "text k_"
+text rs_v_pre "text v_"
+text rs_m_q " \""
+text rs_e_q "\"\n"
+text rs_fn_ek "fn emit_key_name idx ulong to void\n"
+text rs_fn_ev "fn emit_val_name idx ulong to void\n"
+text rs_if_idx "if eq idx "
+text rs_wtxt_k "wtxt k_"
+text rs_wtxt_v "wtxt v_"
+text rs_fn_wv "fn wave_w w ulong to ulong\n"
+text rs_fn_kf "fn key_f"
+text rs_fn_vf "fn val_f"
+text rs_w_sig " w ulong to ulong\n"
+text rs_if_w "if eq w "
+text rs_ret "ret "
+text rs_ret0 "ret 0\nend\n"
+text rs_end "end\n"
+text rs_fn_kw "fn key_w idx ulong w ulong to ulong\n"
+text rs_fn_vw "fn val_w idx ulong w ulong to ulong\n"
+text rs_ret_kf "ret key_f"
+text rs_ret_vf "ret val_f"
+text rs_w_arg " w\n"
+
+text rs_rt1 "global st ulong 16\nglobal s0 ulong 16\nglobal cur ulong 16\nglobal nxt ulong 16\nglobal pot long 1024\nglobal fvec long *\nglobal rstate ulong 4\nglobal decbuf uchar 32\ntext s_nl \"\\n\"\ntext s_arrow \" -> \"\ntext s_hdr \"=== OMEGA-RESIR: PORTABLE ZERO-SWAP SOVEREIGN BINARY ===\\n\"\ntext s_pop \"SELF_CHECK pop64=OK\\n\"\ntext s_rev1 \"EXP1_REVERSIBLE_LOOP steps_fwd=\"\ntext s_rev1b \" steps_rev=\"\ntext s_rev2 \" state_bytes=128 avalanche_bits=\"\ntext s_rev3 \" err_bits=\"\ntext s_holo \"EXP2_HOLOGRAPHIC_WAVE state_bytes=128 facts=\"\ntext s_fact \"FACT \"\ntext s_col \": \"\ntext s_init \" init_hamming=\"\ntext s_cyc \" cycles=\"\ntext s_ferr \" final_err=\"\ntext s_abstain \" ABSTAINED\"\ntext s_rec_sum \"HOLOGRAPHIC_EXACT_RECOVERIES \"\ntext s_slash \"/\"\ntext s_swp \"EXP3_EQUILIBRIUM_NOISE_SWEEP target=FACT_0\\n\"\ntext s_sw1 \"NOISE pct=\"\ntext s_sw2 \" flipped=\"\ntext s_sw3 \" cycles=\"\ntext s_sw4 \" status=\"\ntext s_sw_lock \"LOCKED_EXACT\"\ntext s_sw_abs \"ABSTAINED\"\ntext s_sw5 \" err=\"\ntext s_ok \"RESIR_TARGET_GATE PASS\\n\"\ntext s_tns \"TIMING_NS=\"\n\nfn wtxt s view uchar * to void\np = ulong 0\nn = len s\nwhile lt p n bound 65536\nk = write 1 s p sub n p\nif le k 0\ntrap 8\nend\np = add p ulong k\nend\nend\n\nfn wnl to void\nwtxt s_nl\nend\n\nfn wu64 v ulong to void\nif eq v 0\nput decbuf 0 uchar 48\nk = write 1 decbuf 0 1\nif ne k 1\ntrap 8\nend\nret\nend\ni = ulong 0\nx = v\nwhile gt x 0 bound 32\nd = rem x 10\nput decbuf i uchar add 48 d\nx = div x 10\ni = add i 1\nend\nj = ulong 0\nwhile lt j div i 2 bound 32\ntmp = get decbuf j\nridx = sub sub i 1 j\nput decbuf j get decbuf ridx\nput decbuf ridx tmp\nj = add j 1\nend\nk = write 1 decbuf 0 i\nend\n"
+
+text rs_rt2 "fn pop64 x ulong to ulong\ny = sub x and shr x 1 0x5555555555555555\ny = add and y 0x3333333333333333 and shr y 2 0x3333333333333333\ny = and add y shr y 4 0x0f0f0f0f0f0f0f0f\nret shr mul y 0x0101010101010101 56\nend\n\nfn check_pop64 to void\nif ne pop64 ulong 0 0\ntrap 8\nend\nif ne pop64 0xffffffffffffffff 64\ntrap 8\nend\nif ne pop64 0x0123456789abcdef 32\ntrap 8\nend\nwtxt s_pop\nend\n\nfn dist_st_s0 to ulong\nd = ulong 0\nfor i ulong 16\nd = add d pop64 xor get st i get s0 i\nend\nret d\nend\n\nfn dist_cur_val idx ulong to ulong\nd = ulong 0\nfor i ulong 16\nd = add d pop64 xor get cur i val_w idx i\nend\nret d\nend\n\nfn dist_cur_nxt to ulong\nd = ulong 0\nfor i ulong 16\nd = add d pop64 xor get cur i get nxt i\nend\nret d\nend\n\nfn feistel_gate x ulong xn ulong xp ulong stp ulong ln ulong to ulong\nh = or and x xn and not x xp\nh = xor h xor rotr x 13 rotl xn 7\nh = xor h xor wave_w add 8 and ln 7 mul add stp 1 0x9e3779b97f4a7c15\nh = mul h 0xbf58476d1ce4e5b9\nret xor h shr h 31\nend\n"
+
+text rs_rt3 "fn feistel_fwd_step stp ulong to void\nfor ln ulong 8\nr0 = get st add 8 ln\nr1 = get st add 8 and add ln 1 7\nr2 = get st add 8 and add ln 7 7\nput st ln xor get st ln feistel_gate r0 r1 r2 stp ln\nend\nfor ln ulong 8\nl0 = get st ln\nl1 = get st and add ln 1 7\nl2 = get st and add ln 7 7\nput st add 8 ln xor get st add 8 ln feistel_gate l0 l1 l2 stp add 8 ln\nend\nend\n\nfn feistel_rev_step stp ulong to void\nfor ln ulong 8\nl0 = get st ln\nl1 = get st and add ln 1 7\nl2 = get st and add ln 7 7\nput st add 8 ln xor get st add 8 ln feistel_gate l0 l1 l2 stp add 8 ln\nend\nfor ln ulong 8\nr0 = get st add 8 ln\nr1 = get st add 8 and add ln 1 7\nr2 = get st add 8 and add ln 7 7\nput st ln xor get st ln feistel_gate r0 r1 r2 stp ln\nend\nend\n\nfn verify_reversibility to ulong\nensures eq result 0\nd = dist_st_s0\nret d\nend\n"
+
+text rs_rt4 "fn init_pot_from_cur to void\nfor w ulong 16\nword = get cur w\nfor b ulong 64\nbit = and shr word b 1\nidx = add mul w 64 b\nif eq bit 1\nput pot idx long 384\nelse\nput pot idx long -384\nend\nend\nend\nend\n\nfn compute_forces to ulong\nbsim = ulong 0\nbidx = ulong 0\nanyf = ulong 0\nm = ulong 0\nwhile lt m FACT_CNT bound 65536\nd = dist_cur_val m\nsim = sub 1024 d\nif gt sim bsim\nbsim = sim\nbidx = m\nend\nfm = long 0\nif gt sim 564\nmg = long sub sim 564\nfraw = div mul mg mul mg mg 4096\nif gt fraw 1024\nfraw = long 1024\nend\nfm = fraw\nif gt fm 0\nanyf = ulong 1\nend\nend\nput fvec m fm\nm = add m 1\nend\nput rstate 1 bsim\nput rstate 2 bidx\nret anyf\nend\n\nfn bit_delta w ulong b ulong to long\ndl = long 0\nm = ulong 0\nwhile lt m FACT_CNT bound 65536\nfm = get fvec m\nif gt fm 0\nvw = val_w m w\nvb = and shr vw b 1\nif eq vb 1\ndl = add dl fm\nelse\ndl = sub dl fm\nend\nend\nm = add m 1\nend\nif gt dl 1024\ndl = long 1024\nend\nif lt dl -1024\ndl = long -1024\nend\nret dl\nend\n"
+
+text rs_rt5 "fn update_pot_and_nxt to ulong\nfor w ulong 16\nnw = ulong 0\nfor b ulong 64\nidx = add mul w 64 b\np = get pot idx\ndl = bit_delta w b\nnp = add div mul p 3 4 dl\nif gt np 1024\nnp = long 1024\nend\nif lt np -1024\nnp = long -1024\nend\nput pot idx np\nif gt np 0\nnw = or nw shl ulong 1 b\nend\nend\nput nxt w nw\nend\nchg = dist_cur_nxt\nfor w ulong 16\nput cur w get nxt w\nend\nret chg\nend\n\nfn find_best_cur to void\nbsim = ulong 0\nbidx = ulong 0\nm = ulong 0\nwhile lt m FACT_CNT bound 65536\nsim = sub 1024 dist_cur_val m\nif gt sim bsim\nbsim = sim\nbidx = m\nend\nm = add m 1\nend\nput rstate 1 bsim\nput rstate 2 bidx\nend\n\nfn resonate to void\ninit_pot_from_cur\nput rstate 0 9999\nput rstate 3 0\nc = ulong 1\nwhile le c 24 bound 32\nanyf = compute_forces\nbsim = get rstate 1\nif and eq anyf 0 lt bsim 960\nput rstate 3 c\nret\nend\nchg = update_pot_and_nxt\nfind_best_cur\nbsim = get rstate 1\nif and eq chg 0 ge bsim 960\nput rstate 0 get rstate 2\nput rstate 3 c\nret\nend\nc = add c 1\nend\nfind_best_cur\nif ge get rstate 1 960\nput rstate 0 get rstate 2\nend\nput rstate 3 24\nend\n"
+
+text rs_rt6_a "fn corrupt_cur_val idx ulong nflip ulong to void\nfor w ulong 16\nput cur w val_w idx w\nend\nk = ulong 0\nwhile lt k nflip bound 1025\npos = and add mul k 397 17 1023\nw = shr pos 6\nb = and pos 63\nput cur w xor get cur w shl ulong 1 b\nk = add k 1\nend\nend\n\nfn run_exp1 to ulong\nfor w ulong 16\nv = wave_w w\nput s0 w v\nput st w v\nend\nt0 = monons\ns = ulong 0\nwhile lt s "
+text rs_rt6_b " bound 1000001\nfeistel_fwd_step s\ns = add s 1\nend\nav = dist_st_s0\ns = ulong "
+text rs_rt6_c "\nwhile gt s 0 bound 1000001\ns = sub s 1\nfeistel_rev_step s\nend\nt1 = monons\nerrb = verify_reversibility\nel = ulong 0\nif gt t1 t0\nel = ulong sub t1 t0\nend\nwtxt s_rev1\nwu64 "
+text rs_rt6_d "\nwtxt s_rev1b\nwu64 "
+text rs_rt6_e "\nwtxt s_rev2\nwu64 av\nwtxt s_rev3\nwu64 errb\nwnl\nret el\nend\n\nfn run_exp2 to ulong\nwtxt s_holo\nwu64 FACT_CNT\nwnl\nexact = ulong 0\nm = ulong 0\nwhile lt m FACT_CNT bound 65536\nfor w ulong 16\nput cur w xor wave_w w key_w m w\nend\nidist = dist_cur_val m\nresonate\nridx = get rstate 0\nrcyc = get rstate 3\nwtxt s_fact\nwu64 m\nwtxt s_col\nemit_key_name m\nwtxt s_arrow\nif eq ridx 9999\nwtxt s_abstain\nelse\nemit_val_name ridx\nend\nwtxt s_init\nwu64 idist\nwtxt s_cyc\nwu64 rcyc\nwtxt s_ferr\nif eq ridx m\nfdist = dist_cur_val m\nwu64 fdist\nif eq fdist 0\nexact = add exact 1\nend\nelse\nwu64 1024\nend\nwnl\nm = add m 1\nend\nwtxt s_rec_sum\nwu64 exact\nwtxt s_slash\nwu64 FACT_CNT\nwnl\nret exact\nend\n"
+
+text rs_rt7 "fn sweep_case pct ulong nflip ulong to ulong\ncorrupt_cur_val 0 nflip\nresonate\nridx = get rstate 0\nrcyc = get rstate 3\nwtxt s_sw1\nwu64 pct\nwtxt s_sw2\nwu64 nflip\nwtxt s_sw3\nwu64 rcyc\nwtxt s_sw4\nif eq ridx 9999\nwtxt s_sw_abs\nwtxt s_sw5\nwu64 1024\nwnl\nret 9999\nend\nwtxt s_sw_lock\nwtxt s_sw5\nfd = dist_cur_val ridx\nwu64 fd\nwnl\nif eq ridx 0\nret fd\nend\nret 1024\nend\n\nfn run_exp3 to ulong\nwtxt s_swp\nfail = ulong 0\nif ne sweep_case 0 0 0\nfail = add fail 1\nend\nif ne sweep_case 10 102 0\nfail = add fail 1\nend\nif ne sweep_case 20 205 0\nfail = add fail 1\nend\nif ne sweep_case 30 307 0\nfail = add fail 1\nend\nif ne sweep_case 35 358 0\nfail = add fail 1\nend\nif ne sweep_case 40 410 0\nfail = add fail 1\nend\nif ne sweep_case 50 512 9999\nfail = add fail 1\nend\nret fail\nend\n\nfn main to int\nrf = enlarge fvec FACT_CNT\nif lt rf 0\ntrap 8\nend\nwtxt s_hdr\nwtxt s_sem\ncheck_pop64\nel = run_exp1\nex = run_exp2\nif ne ex FACT_CNT\ntrap 8\nend\nsf = run_exp3\nif ne sf 0\ntrap 8\nend\nwtxt s_ok\nwtxt s_tns\nwu64 el\nwnl\nret 0\nend\n"
+
+text rs_mat_hdr "=== ORES01 16-TARGET PHYSICAL CONTRACT MATRIX ===\n"
+text rs_mat_sem "SEMANTIC_ID="
+text rs_mat_pass "PASS"
+text rs_mat_ref "REFUSE_TDK_ERR_"
+text rs_mat_row1 "tid="
+text rs_mat_row2 " smem="
+text rs_mat_row3 " ngpr="
+text rs_mat_row4 " status="
+text rs_sm_ok "RESIR_SM121_EMIT PASS insns=32 bytes=512 semantic_id="
+text rs_t_rtx "rtx5090"
+text rs_t_mi "mi300x"
+text rs_t_str "strix-halo"
+text rs_t_xe2 "intel-xe2"
+text rs_t_app "apple-m"
+text rs_t_t0 "tier0-univ"
+text rs_t_x925 "grace-x925"
+text rs_t_a725 "grace-a725"
+text rs_t_x64 "x64-linux"
+text rs_t_avx512 "x64-avx512"
+text rs_t_rv "rv64-rvv"
+text rs_t_m55 "cortex-m55"
+text rs_t_sm "sm121"
+text rs_t_eth "ethos-u55"
+text rs_t_apu "apu-gb10"
+text rs_t_rng "spark-ring"
+text rs_m_mat "matrix"
+text rs_m_chk "check-contract"
+text rs_m_eapp "emit-apple-m"
+text rs_m_egra "emit-grace-x925"
+text rs_m_ex64 "emit-x64-linux"
+text rs_m_esm "emit-sm121"
+
+text rs_kw_ores "ORES01"
+text rs_kw_name "NAME"
+text rs_kw_dim "DIM"
+text rs_kw_cyc "CYCLES"
+text rs_kw_rev "REV_STEPS"
+text rs_kw_smem "REQ_SMEM"
+text rs_kw_regs "REQ_REGS"
+text rs_kw_fact "FACT"
+text rs_kw_bloop "BEGIN_RESIDENT_LOOP"
+text rs_kw_eloop "END_RESIDENT_LOOP"
+text rs_kw_op "OP"
+text rs_kw_dload "DRAM_LOAD"
+text rs_kw_dstore "DRAM_STORE"
+text rs_kw_mm "MATMUL_WAVE"
+text rs_kw_rc "LEAKY_RC_STEP"
+text rs_kw_mux "NONLINEAR_MUX"
+
+fn rs_init_targets to void
+  tdInitAll
+  put tdCount 0 16
+  tdSet TID_SM121 TDF_FEAT 31753
+  tdSet TID_SM121 TDF_MMA 19
+  tdSet TID_APU_GB10 TDF_FEAT 31759
+  tdSet TID_APU_GB10 TDF_MMA 23
+  tdSet TID_SPARK_RING TDF_FEAT 31759
+  tdSet TID_SPARK_RING TDF_MMA 23
+  tdRegIsa 10 18 EXEC_SIMT_WARP 64 64 64
+  tdRegVec 10 7 1024 0 0 32
+  tdRegCache 10 128 98304 128 101376
+  tdRegLat 10 4 4 24 20
+  tdRegFeat 10 15369 19 2 1200 0
+  tdRegIsa 11 19 EXEC_SIMT_WARP 64 104 256
+  tdRegVec 11 2 2048 0 0 64
+  tdRegCache 11 32 32768 128 65536
+  tdRegLat 11 4 4 28 20
+  tdRegFeat 11 33801 32 2 1400 0
+  tdRegIsa 12 20 EXEC_SIMT_WARP 64 106 256
+  tdRegVec 12 2 1024 0 0 32
+  tdRegCache 12 32 4096 128 65536
+  tdRegLat 12 4 4 28 18
+  tdRegFeat 12 65545 64 1 120 0
+  tdRegIsa 13 21 EXEC_SIMT_WARP 64 128 128
+  tdRegVec 13 4 512 0 0 16
+  tdRegCache 13 256 18432 64 131072
+  tdRegLat 13 8 6 32 18
+  tdRegFeat 13 393225 128 2 1300 0
+  tdRegIsa 14 ISA_A64 EXEC_SCALAR_SIMD 64 29 32
+  tdRegVec 14 0 128 0 0 4
+  tdRegCache 14 128 16384 128 0
+  tdRegLat 14 8 3 10 12
+  tdRegFeat 14 399 260 1 40 262143
+  tdRegIsa 15 32 EXEC_SIMT_WARP 64 64 64
+  tdRegVec 15 0 512 0 0 32
+  tdRegCache 15 32 1024 64 32768
+  tdRegLat 15 4 4 32 24
+  tdRegFeat 15 786441 0 0 2000 0
+end
+
+fn rs_wr_all fd int s view uchar * to void
+  p = ulong 0
+  n = len s
+  while lt p n bound 65536
+    k = write fd s p sub n p
+    if le k 0
+      exit 80
+    end
+    p = add p ulong k
+  end
+end
+
+fn rs_wr_u64 fd int v ulong to void
+  if eq v 0
+    put rs_numbuf 0 uchar 48
+    k = write fd rs_numbuf 0 1
+    ret
+  end
+  i = ulong 0
+  x = v
+  while gt x 0 bound 32
+    put rs_numbuf i uchar add 48 rem x 10
+    x = div x 10
+    i = add i 1
+  end
+  j = ulong 0
+  while lt j div i 2 bound 32
+    t = get rs_numbuf j
+    r = sub sub i 1 j
+    put rs_numbuf j get rs_numbuf r
+    put rs_numbuf r t
+    j = add j 1
+  end
+  k = write fd rs_numbuf 0 i
+end
+
+fn rs_flush_out to void
+  fd = get rs_outfd 0
+  p = ulong 0
+  n = get rs_outpos 0
+  while lt p n bound 65536
+    k = write fd rs_outbuf p sub n p
+    if le k 0
+      exit 80
+    end
+    p = add p ulong k
+  end
+  put rs_outpos 0 0
+end
+
+fn rs_out_ch ch uchar to void
+  p = get rs_outpos 0
+  if ge p 60000
+    rs_flush_out
+    p = ulong 0
+  end
+  put rs_outbuf p ch
+  put rs_outpos 0 add p 1
+end
+
+fn rs_out_txt s view uchar * to void
+  n = len s
+  i = ulong 0
+  while lt i n bound 1048576
+    rs_out_ch get s i
+    i = add i 1
+  end
+end
+
+fn rs_out_nl to void
+  rs_out_ch 10
+end
+
+fn rs_out_u64 v ulong to void
+  if eq v 0
+    rs_out_ch 48
+    ret
+  end
+  i = ulong 0
+  x = v
+  while gt x 0 bound 32
+    put rs_numbuf i uchar add 48 rem x 10
+    x = div x 10
+    i = add i 1
+  end
+  while gt i 0 bound 32
+    i = sub i 1
+    rs_out_ch get rs_numbuf i
+  end
+end
+
+fn rs_out_src_san off ulong cnt ulong to void
+  i = ulong 0
+  while lt i cnt bound 65536
+    c = get rs_src add off i
+    if or lt c 33 gt c 126
+      c = uchar 95
+    end
+    if or eq c 34 eq c 92
+      c = uchar 95
+    end
+    rs_out_ch c
+    i = add i 1
+  end
+end
+
+fn rs_ensure_src need ulong to void
+  cap = get rs_src_cap 0
+  if le need cap
+    ret
+  end
+  nc = ulong 4096
+  if gt cap 0
+    nc = cap
+  end
+  while lt nc need bound 64
+    nc = mul nc 2
+  end
+  r = enlarge rs_src nc
+  if lt r 0
+    exit 81
+  end
+  put rs_src_cap 0 nc
+end
+
+fn rs_load_ores arg_idx ulong to void
+  k = argread arg_idx rs_path 0 4095
+  if le k 0
+    rs_wr_all 2 rs_err_use
+    exit RS_ERR_PARSE
+  end
+  fd = int fopen rs_path 0 ulong k 0 0
+  if lt fd 0
+    rs_wr_all 2 rs_err_parse_msg
+    exit RS_ERR_PARSE
+  end
+  done = false
+  while not done bound 1048576
+    r = read fd rs_chunk 0 4096
+    if lt r 0
+      exit RS_ERR_PARSE
+    end
+    if eq r 0
+      done = true
+    else
+      old = get rs_src_len 0
+      ur = ulong r
+      rs_ensure_src add old ur
+      i = ulong 0
+      while lt i ur bound 8192
+        put rs_src add old i get rs_chunk i
+        i = add i 1
+      end
+      put rs_src_len 0 add old ur
+    end
+  end
+  z = fclose fd
+  n = get rs_src_len 0
+  if or eq n 0 gt n 16777216
+    rs_wr_all 2 rs_err_parse_msg
+    exit RS_ERR_PARSE
+  end
+  for i ulong n bound 16777217
+    put sh_dat i get rs_src i
+  end
+  sh_all n
+  for i ulong 32
+    b = uint get sh_dig i
+    put rs_sem_sha i get sh_dig i
+    put rs_sem_hex mul i 2 sh_hexd shr b 4
+    put rs_sem_hex add mul i 2 1 sh_hexd and b 15
+  end
+end
+
+fn rs_src_eq s ulong e ulong kw view uchar * to bool
+  if ne sub e s len kw
+    ret false
+  end
+  i = ulong 0
+  n = len kw
+  while lt i n bound 256
+    if ne get rs_src add s i get kw i
+      ret false
+    end
+    i = add i 1
+  end
+  ret true
+end
+
+fn rs_parse_u64_src s ulong e ulong to ulong
+  if ge s e
+    rs_wr_all 2 rs_err_parse_msg
+    exit RS_ERR_PARSE
+  end
+  v = ulong 0
+  p = s
+  while lt p e bound 32
+    c = get rs_src p
+    if or lt c 48 gt c 57
+      rs_wr_all 2 rs_err_parse_msg
+      exit RS_ERR_PARSE
+    end
+    v = add mul v 10 ulong sub c 48
+    p = add p 1
+  end
+  ret v
+end
+
+fn rs_ensure_facts need ulong to void
+  cap = get rs_fact_cap 0
+  if le need cap
+    ret
+  end
+  nc = ulong 16
+  if gt cap 0
+    nc = cap
+  end
+  while lt nc need bound 64
+    nc = mul nc 2
+  end
+  r1 = enlarge rs_facts mul nc 4
+  r2 = enlarge rs_key_vecs mul nc 16
+  r3 = enlarge rs_val_vecs mul nc 16
+  if or lt r1 0 or lt r2 0 lt r3 0
+    exit 81
+  end
+  put rs_fact_cap 0 nc
+end
+
+fn rs_add_fact ks ulong ke ulong vs ulong ve ulong to void
+  if or ge ks ke ge vs ve
+    rs_wr_all 2 rs_err_parse_msg
+    exit RS_ERR_PARSE
+  end
+  idx = get rs_fact_cnt 0
+  rs_ensure_facts add idx 1
+  b = mul idx 4
+  put rs_facts b ks
+  put rs_facts add b 1 sub ke ks
+  put rs_facts add b 2 vs
+  put rs_facts add b 3 sub ve vs
+  put rs_fact_cnt 0 add idx 1
+end
+
+fn rs_parse_fact s ulong e ulong to void
+  eqp = ulong 0
+  found = false
+  p = s
+  while lt p e bound 65536
+    if eq get rs_src p 61
+      eqp = p
+      found = true
+      break
+    end
+    p = add p 1
+  end
+  if not found
+    rs_wr_all 2 rs_err_parse_msg
+    exit RS_ERR_PARSE
+  end
+  rs_add_fact s eqp add eqp 1 e
+end
+
+fn rs_handle_op s ulong e ulong to void
+  if eq get rs_cfg 5 0
+    rs_wr_all 2 rs_err_parse_msg
+    exit RS_ERR_PARSE
+  end
+  if or rs_src_eq s e rs_kw_dload rs_src_eq s e rs_kw_dstore
+    rs_wr_all 2 rs_err_swap_msg
+    exit RS_ERR_SWAP
+  end
+  if rs_src_eq s e rs_kw_mm
+    put rs_cfg 6 or get rs_cfg 6 1
+    ret
+  end
+  if rs_src_eq s e rs_kw_rc
+    put rs_cfg 6 or get rs_cfg 6 2
+    ret
+  end
+  if rs_src_eq s e rs_kw_mux
+    put rs_cfg 6 or get rs_cfg 6 4
+    ret
+  end
+  rs_wr_all 2 rs_err_parse_msg
+  exit RS_ERR_PARSE
+end
+
+fn rs_skip_ws p ulong e ulong to ulong
+  while lt p e bound 65536
+    c = get rs_src p
+    if and ne c 32 ne c 9
+      ret p
+    end
+    p = add p 1
+  end
+  ret p
+end
+
+fn rs_scan_tok p ulong e ulong to ulong
+  while lt p e bound 65536
+    c = get rs_src p
+    if or eq c 32 eq c 9
+      ret p
+    end
+    p = add p 1
+  end
+  ret p
+end
+
+fn rs_process_line ls ulong le_ ulong seen_magic bool to bool
+  p = rs_skip_ws ls le_
+  if ge p le_
+    ret seen_magic
+  end
+  t1s = p
+  t1e = rs_scan_tok t1s le_
+  if not seen_magic
+    if rs_src_eq t1s t1e rs_kw_ores
+      ret true
+    end
+    rs_wr_all 2 rs_err_parse_msg
+    exit RS_ERR_PARSE
+  end
+  t2s = rs_skip_ws t1e le_
+  t2e = rs_scan_tok t2s le_
+  if rs_src_eq t1s t1e rs_kw_bloop
+    put rs_cfg 5 1
+    ret true
+  end
+  if rs_src_eq t1s t1e rs_kw_eloop
+    put rs_cfg 5 0
+    put rs_cfg 7 1
+    ret true
+  end
+  if rs_src_eq t1s t1e rs_kw_op
+    rs_handle_op t2s t2e
+    ret true
+  end
+  if rs_src_eq t1s t1e rs_kw_fact
+    rs_parse_fact t2s t2e
+    ret true
+  end
+  if rs_src_eq t1s t1e rs_kw_name
+    ret true
+  end
+  if rs_src_eq t1s t1e rs_kw_dim
+    put rs_cfg 0 rs_parse_u64_src t2s t2e
+    ret true
+  end
+  if rs_src_eq t1s t1e rs_kw_cyc
+    put rs_cfg 1 rs_parse_u64_src t2s t2e
+    ret true
+  end
+  if rs_src_eq t1s t1e rs_kw_rev
+    put rs_cfg 2 rs_parse_u64_src t2s t2e
+    ret true
+  end
+  if rs_src_eq t1s t1e rs_kw_smem
+    put rs_cfg 3 rs_parse_u64_src t2s t2e
+    ret true
+  end
+  if rs_src_eq t1s t1e rs_kw_regs
+    put rs_cfg 4 rs_parse_u64_src t2s t2e
+    ret true
+  end
+  rs_wr_all 2 rs_err_parse_msg
+  exit RS_ERR_PARSE
+end
+
+fn rs_parse_ores to void
+  put rs_cfg 0 0
+  put rs_cfg 1 16
+  put rs_cfg 2 10000
+  put rs_cfg 3 0
+  put rs_cfg 4 16
+  put rs_cfg 5 0
+  put rs_cfg 6 0
+  put rs_cfg 7 0
+  n = get rs_src_len 0
+  p = ulong 0
+  seen_magic = false
+  while lt p n bound 16777216
+    ls = p
+    while lt p n bound 16777216
+      if eq get rs_src p 10
+        break
+      end
+      p = add p 1
+    end
+    le_ = p
+    if gt le_ ls
+      if eq get rs_src sub le_ 1 13
+        le_ = sub le_ 1
+      end
+    end
+    seen_magic = rs_process_line ls le_ seen_magic
+    if lt p n
+      p = add p 1
+    end
+  end
+  if or not seen_magic or ne get rs_cfg 0 1024 or ne get rs_cfg 5 0 eq get rs_cfg 7 0
+    rs_wr_all 2 rs_err_parse_msg
+    exit RS_ERR_PARSE
+  end
+  if or eq get rs_fact_cnt 0 0 eq get rs_cfg 1 0
+    rs_wr_all 2 rs_err_parse_msg
+    exit RS_ERR_PARSE
+  end
+end
+
+fn rs_str_eq buf_kind ulong n ulong kw view uchar * to bool
+  if ne n len kw
+    ret false
+  end
+  i = ulong 0
+  while lt i n bound 128
+    b = uchar 0
+    if eq buf_kind 0
+      b = get rs_mode i
+    else
+      b = get rs_targ i
+    end
+    if ne b get kw i
+      ret false
+    end
+    i = add i 1
+  end
+  ret true
+end
+
+fn rs_parse_target n ulong to ulong
+  if rs_str_eq 1 n rs_t_x925
+    ret 0
+  end
+  if rs_str_eq 1 n rs_t_a725
+    ret 1
+  end
+  if rs_str_eq 1 n rs_t_x64
+    ret 2
+  end
+  if rs_str_eq 1 n rs_t_avx512
+    ret 3
+  end
+  if rs_str_eq 1 n rs_t_rv
+    ret 4
+  end
+  if rs_str_eq 1 n rs_t_m55
+    ret 5
+  end
+  if rs_str_eq 1 n rs_t_sm
+    ret 6
+  end
+  if rs_str_eq 1 n rs_t_eth
+    ret 7
+  end
+  if rs_str_eq 1 n rs_t_apu
+    ret 8
+  end
+  if rs_str_eq 1 n rs_t_rng
+    ret 9
+  end
+  if rs_str_eq 1 n rs_t_rtx
+    ret 10
+  end
+  if rs_str_eq 1 n rs_t_mi
+    ret 11
+  end
+  if rs_str_eq 1 n rs_t_str
+    ret 12
+  end
+  if rs_str_eq 1 n rs_t_xe2
+    ret 13
+  end
+  if rs_str_eq 1 n rs_t_app
+    ret 14
+  end
+  if rs_str_eq 1 n rs_t_t0
+    ret 15
+  end
+  ret 999
+end
+
+fn rs_wr_tname fd int tid ulong to void
+  if eq tid 0
+    rs_wr_all fd rs_t_x925
+  end
+  if eq tid 1
+    rs_wr_all fd rs_t_a725
+  end
+  if eq tid 2
+    rs_wr_all fd rs_t_x64
+  end
+  if eq tid 3
+    rs_wr_all fd rs_t_avx512
+  end
+  if eq tid 4
+    rs_wr_all fd rs_t_rv
+  end
+  if eq tid 5
+    rs_wr_all fd rs_t_m55
+  end
+  if eq tid 6
+    rs_wr_all fd rs_t_sm
+  end
+  if eq tid 7
+    rs_wr_all fd rs_t_eth
+  end
+  if eq tid 8
+    rs_wr_all fd rs_t_apu
+  end
+  if eq tid 9
+    rs_wr_all fd rs_t_rng
+  end
+  if eq tid 10
+    rs_wr_all fd rs_t_rtx
+  end
+  if eq tid 11
+    rs_wr_all fd rs_t_mi
+  end
+  if eq tid 12
+    rs_wr_all fd rs_t_str
+  end
+  if eq tid 13
+    rs_wr_all fd rs_t_xe2
+  end
+  if eq tid 14
+    rs_wr_all fd rs_t_app
+  end
+  if eq tid 15
+    rs_wr_all fd rs_t_t0
+  end
+end
+
+fn rs_check_contract tid ulong fold_cpu_regs bool to ulong
+  ex = tdGet tid TDF_EXEC
+  if eq ex EXEC_SIMT_WARP
+    rmma = ulong 0
+    rfeat = ulong 0
+    if or eq tid TID_SM121 or eq tid TID_APU_GB10 eq tid TID_SPARK_RING
+      if ne and get rs_cfg 6 1 0
+        rmma = MMA_16816_BF16
+        rfeat = FEAT_HMMA16816
+      end
+    end
+    tdSetReq EXEC_SIMT_WARP get rs_cfg 3 get rs_cfg 4 32 rmma rfeat
+    ret tdCheckKernelContract tid
+  end
+  if eq ex EXEC_SYSTOLIC
+    tdSetReq EXEC_SYSTOLIC get rs_cfg 3 get rs_cfg 4 16 0 0
+    ret tdCheckKernelContract tid
+  end
+  regs = get rs_cfg 4
+  if fold_cpu_regs
+    regs = ulong 12
+  end
+  tdSetReq EXEC_SCALAR_SIMD 0 regs 0 0 0
+  ret tdCheckKernelContract tid
+end
+
+fn rs_require_contract tid ulong fold_cpu_regs bool to void
+  r = rs_check_contract tid fold_cpu_regs
+  if ne r TDK_OK
+    rs_wr_all 2 rs_err_con_a
+    rs_wr_u64 2 r
+    rs_wr_all 2 rs_err_con_b
+    rs_wr_all 2 rs_sp
+    rs_wr_tname 2 tid
+    rs_wr_all 2 rs_nl
+    exit RS_ERR_CONTRACT
+  end
+end
+
+fn rs_mix64 x ulong to ulong
+  z = add x 0x9e3779b97f4a7c15
+  z = mul xor z shr z 30 0xbf58476d1ce4e5b9
+  z = mul xor z shr z 27 0x94d049bb133111eb
+  ret xor z shr z 31
+end
+
+fn rs_hash_word off ulong cnt ulong lane ulong kind ulong to ulong
+  s1 = mul add lane 1 0x9e3779b97f4a7c15
+  s2 = mul add kind 1 0x517cc1b727220a95
+  h = xor s1 s2
+  i = ulong 0
+  while lt i cnt bound 65536
+    b = ulong get rs_src add off i
+    h = rs_mix64 xor h mul add b 1 add i 1
+    i = add i 1
+  end
+  ret rs_mix64 xor h shl cnt 32
+end
+
+fn rs_build_fact_vecs m ulong to void
+  b = mul m 4
+  ks = get rs_facts b
+  kl = get rs_facts add b 1
+  vs = get rs_facts add b 2
+  vl = get rs_facts add b 3
+  vb = mul m 16
+  for w ulong 16
+    put rs_key_vecs add vb w rs_hash_word ks kl w 1
+    put rs_val_vecs add vb w rs_hash_word vs vl w 2
+  end
+end
+
+fn rs_maj_bit w ulong b ulong use_tie bool thresh ulong to ulong
+  mc = get rs_fact_cnt 0
+  ones = ulong 0
+  m = ulong 0
+  while lt m mc bound 65536
+    idx = add mul m 16 w
+    bv = xor get rs_key_vecs idx get rs_val_vecs idx
+    ones = add ones and shr bv b 1
+    m = add m 1
+  end
+  if use_tie
+    ones = add ones and shr get rs_tie w b 1
+  end
+  if gt ones thresh
+    ret 1
+  end
+  ret 0
+end
+
+fn rs_maj_word w ulong use_tie bool thresh ulong to ulong
+  hw = ulong 0
+  for b ulong 64
+    if eq rs_maj_bit w b use_tie thresh 1
+      hw = or hw shl ulong 1 b
+    end
+  end
+  ret hw
+end
+
+fn rs_encode_hologram to void
+  mc = get rs_fact_cnt 0
+  m = ulong 0
+  while lt m mc bound 65536
+    rs_build_fact_vecs m
+    m = add m 1
+  end
+  for w ulong 16
+    put rs_tie w rs_mix64 add 0x736f766572656967 w
+  end
+  use_tie = eq rem mc 2 0
+  voters = mc
+  if use_tie
+    voters = add voters 1
+  end
+  thresh = div voters 2
+  for w ulong 16
+    put rs_wave w rs_maj_word w use_tie thresh
+  end
+end
+
+fn rs_emit_texts to void
+  mc = get rs_fact_cnt 0
+  m = ulong 0
+  while lt m mc bound 65536
+    b = mul m 4
+    ks = get rs_facts b
+    kl = get rs_facts add b 1
+    vs = get rs_facts add b 2
+    vl = get rs_facts add b 3
+    rs_out_txt rs_k_pre
+    rs_out_u64 m
+    rs_out_txt rs_m_q
+    rs_out_src_san ks kl
+    rs_out_txt rs_e_q
+    rs_out_txt rs_v_pre
+    rs_out_u64 m
+    rs_out_txt rs_m_q
+    rs_out_src_san vs vl
+    rs_out_txt rs_e_q
+    m = add m 1
+  end
+end
+
+fn rs_emit_wave_fn to void
+  rs_out_txt rs_fn_wv
+  for w ulong 16
+    rs_out_txt rs_if_w
+    rs_out_u64 w
+    rs_out_nl
+    rs_out_txt rs_ret
+    rs_out_u64 get rs_wave w
+    rs_out_nl
+    rs_out_txt rs_end
+  end
+  rs_out_txt rs_ret0
+end
+
+fn rs_emit_vec_helper kind ulong idx ulong to void
+  if eq kind 1
+    rs_out_txt rs_fn_kf
+  else
+    rs_out_txt rs_fn_vf
+  end
+  rs_out_u64 idx
+  rs_out_txt rs_w_sig
+  vb = mul idx 16
+  for w ulong 16
+    rs_out_txt rs_if_w
+    rs_out_u64 w
+    rs_out_nl
+    rs_out_txt rs_ret
+    if eq kind 1
+      rs_out_u64 get rs_key_vecs add vb w
+    else
+      rs_out_u64 get rs_val_vecs add vb w
+    end
+    rs_out_nl
+    rs_out_txt rs_end
+  end
+  rs_out_txt rs_ret0
+end
+
+fn rs_emit_attractors to void
+  mc = get rs_fact_cnt 0
+  m = ulong 0
+  while lt m mc bound 65536
+    rs_emit_vec_helper 1 m
+    rs_emit_vec_helper 2 m
+    m = add m 1
+  end
+  rs_out_txt rs_fn_kw
+  m = ulong 0
+  while lt m mc bound 65536
+    rs_out_txt rs_if_idx
+    rs_out_u64 m
+    rs_out_nl
+    rs_out_txt rs_ret_kf
+    rs_out_u64 m
+    rs_out_txt rs_w_arg
+    rs_out_txt rs_end
+    m = add m 1
+  end
+  rs_out_txt rs_ret0
+  rs_out_txt rs_fn_vw
+  m = ulong 0
+  while lt m mc bound 65536
+    rs_out_txt rs_if_idx
+    rs_out_u64 m
+    rs_out_nl
+    rs_out_txt rs_ret_vf
+    rs_out_u64 m
+    rs_out_txt rs_w_arg
+    rs_out_txt rs_end
+    m = add m 1
+  end
+  rs_out_txt rs_ret0
+end
+
+fn rs_emit_name_fns to void
+  mc = get rs_fact_cnt 0
+  rs_out_txt rs_fn_ek
+  m = ulong 0
+  while lt m mc bound 65536
+    rs_out_txt rs_if_idx
+    rs_out_u64 m
+    rs_out_nl
+    rs_out_txt rs_wtxt_k
+    rs_out_u64 m
+    rs_out_nl
+    rs_out_txt rs_end
+    m = add m 1
+  end
+  rs_out_txt rs_end
+  rs_out_txt rs_fn_ev
+  m = ulong 0
+  while lt m mc bound 65536
+    rs_out_txt rs_if_idx
+    rs_out_u64 m
+    rs_out_nl
+    rs_out_txt rs_wtxt_v
+    rs_out_u64 m
+    rs_out_nl
+    rs_out_txt rs_end
+    m = add m 1
+  end
+  rs_out_txt rs_end
+end
+
+fn rs_open_out arg_idx ulong to int
+  k = argread arg_idx rs_path 0 4095
+  if le k 0
+    rs_wr_all 2 rs_err_use
+    exit RS_ERR_PARSE
+  end
+  fd = int fopen rs_path 0 ulong k 577 420
+  if lt fd 0
+    exit 82
+  end
+  ret fd
+end
+
+fn rs_emit_cpu_om target_kind ulong tid ulong to void
+  rs_require_contract tid true
+  rs_encode_hologram
+  fd = rs_open_out 3
+  put rs_outfd 0 fd
+  put rs_outpos 0 0
+  if eq target_kind 0
+    rs_out_txt rs_hdr_mac
+  end
+  if eq target_kind 2
+    rs_out_txt rs_hdr_x64
+  end
+  rs_out_txt rs_hdr_om2
+  rs_out_u64 get rs_fact_cnt 0
+  rs_out_txt rs_hdr_sem
+  for i ulong 64
+    rs_out_ch get rs_sem_hex i
+  end
+  rs_out_txt rs_hdr_sem2
+  rs_emit_texts
+  rs_emit_wave_fn
+  rs_emit_attractors
+  rs_out_txt rs_rt1
+  rs_emit_name_fns
+  rs_out_txt rs_rt2
+  rs_out_txt rs_rt3
+  rs_out_txt rs_rt4
+  rs_out_txt rs_rt5
+  rs_out_txt rs_rt6_a
+  rs_out_u64 get rs_cfg 2
+  rs_out_txt rs_rt6_b
+  rs_out_u64 get rs_cfg 2
+  rs_out_txt rs_rt6_c
+  rs_out_u64 get rs_cfg 2
+  rs_out_txt rs_rt6_d
+  rs_out_u64 get rs_cfg 2
+  rs_out_txt rs_rt6_e
+  rs_out_txt rs_rt7
+  rs_flush_out
+  z = fclose fd
+end
+
+fn rs_qcw st ulong wb ulong rbar ulong wt ulong yld ulong to ulong
+  a = or shl st 9 shl yld 13
+  b = or shl wb 14 shl rbar 17
+  ret or or a b shl wt 20
+end
+
+fn rs_sm_store w view ulong 4 to void
+  pc = get rs_sm_pc 0
+  for k ulong 4
+    x = get w k
+    q = add mul pc 16 mul k 4
+    for j ulong 4
+      put rs_sm_code add q j uchar and shr x mul j 8 255
+    end
+  end
+  put rs_sm_pc 0 add pc 1
+end
+
+fn rs_sm_core op ulong d ulong a ulong b ulong imm ulong ctrl ulong to void
+  o = new ulong 16 0
+  w = new ulong 4 0
+  put o 0 op
+  put o 1 d
+  put o 2 a
+  put o 3 b
+  put o 4 get rs_sm_creg 0
+  put o 5 4
+  put o 6 and imm 4294967295
+  put o 7 ctrl
+  put rs_sm_creg 0 255
+  if ne get rs_sm_guard 0 0
+    put o 9 1
+  end
+  if eq get rs_sm_guard 0 2
+    put o 10 1
+  end
+  put rs_sm_guard 0 0
+  if ne a 255
+    put o 12 1
+  end
+  if ne b 255
+    put o 13 1
+  end
+  if ne d 255
+    put o 15 1
+  end
+  if ne enc1 view o edit w 0
+    exit 83
+  end
+  rs_sm_store view w
+end
+
+fn rs_sm_emit op ulong d ulong a ulong b ulong imm ulong ctrl ulong to void
+  put rs_sm_creg 0 255
+  rs_sm_core op d a b imm ctrl
+end
+
+fn rs_sm_emit4 op ulong d ulong a ulong b ulong c ulong ctrl ulong to void
+  put rs_sm_creg 0 c
+  rs_sm_core op d a b 0 ctrl
+end
+
+fn rs_sm_lop3 d ulong a ulong b ulong c ulong imm ulong ctrl ulong to void
+  put rs_sm_creg 0 c
+  rs_sm_core 51 d a b imm ctrl
+end
+
+fn rs_sm_put32 off ulong v ulong to void
+  for k ulong 4
+    put rs_sm_cert add off k uchar and shr v mul k 8 255
+  end
+end
+
+fn rs_sm_seal_write to void
+  nins = get rs_sm_pc 0
+  nbytes = mul nins 16
+  for i ulong nbytes bound 16384
+    put sh_dat i get rs_sm_code i
+  end
+  sh_all nbytes
+  for i ulong 32
+    put rs_sm_sha i get sh_dig i
+  end
+  put rs_sm_cert 0 uchar 72
+  put rs_sm_cert 1 uchar 88
+  put rs_sm_cert 2 uchar 80
+  put rs_sm_cert 3 uchar 49
+  rs_sm_put32 4 nins
+  for i ulong 32
+    put rs_sm_cert add 8 i get rs_sm_sha i
+    put rs_sm_cert add 40 i get rs_sm_sha i
+  end
+  for i ulong nins bound 2048
+    rs_sm_put32 add 72 mul i 4 i
+  end
+  clen = add 72 mul nins 4
+
+  fd_s = rs_open_out 3
+  p = ulong 0
+  while lt p nbytes bound 65536
+    w = write fd_s rs_sm_code p sub nbytes p
+    if le w 0
+      exit 84
+    end
+    p = add p ulong w
+  end
+  z = fclose fd_s
+
+  fd_c = rs_open_out 4
+  p = ulong 0
+  while lt p clen bound 65536
+    w = write fd_c rs_sm_cert p sub clen p
+    if le w 0
+      exit 84
+    end
+    p = add p ulong w
+  end
+  z = fclose fd_c
+
+  rs_wr_all 1 rs_sm_ok
+  z = write 1 rs_sem_hex 0 64
+  rs_wr_all 1 rs_nl
+end
+
+fn rs_emit_sm121 to void
+  rs_require_contract TID_SM121 false
+  put rs_sm_pc 0 0
+  put rs_sm_guard 0 0
+  put rs_sm_creg 0 255
+  c_alu4 = rs_qcw 6 7 7 0 0
+  c_hmma = rs_qcw 12 7 7 0 0
+  c_cmp = rs_qcw 14 7 7 0 0
+  c_wall = rs_qcw 6 7 7 7 0
+
+  rs_sm_emit 7 4 255 255 856 rs_qcw 4 2 7 0 1
+  rs_sm_emit 5 0 255 255 896 rs_qcw 4 0 7 0 1
+  rs_sm_emit 5 2 255 255 904 rs_qcw 4 0 7 0 1
+  rs_sm_emit 3 14 255 255 33 rs_qcw 4 0 7 0 1
+  rs_sm_emit 0 255 255 255 0 c_wall
+  rs_sm_emit 57 16 0 255 0 rs_qcw 2 0 1 0 1
+  rs_sm_emit 57 20 2 255 0 rs_qcw 2 1 1 0 1
+  rs_sm_emit 2 12 255 255 0 c_alu4
+  rs_sm_emit 2 13 255 255 get rs_cfg 1 c_alu4
+  rs_sm_emit 2 28 255 255 0x3f400000 c_alu4
+  rs_sm_emit 2 30 255 255 150 c_alu4
+  rs_sm_emit 2 40 255 255 0 c_alu4
+  rs_sm_emit 2 41 255 255 0 c_alu4
+  rs_sm_emit 2 42 255 255 0 c_alu4
+  rs_sm_emit 2 43 255 255 0 c_alu4
+  rs_sm_emit 0 255 255 255 0 c_wall
+
+  loop_hdr = get rs_sm_pc 0
+  rs_sm_emit 61 24 20 21 0 c_alu4
+  rs_sm_emit 61 25 22 23 0 c_alu4
+  if ne and get rs_cfg 6 1 0
+    rs_sm_emit4 16 40 16 24 40 c_hmma
+  else
+    rs_sm_emit 0 255 255 255 0 c_alu4
+  end
+  if ne and get rs_cfg 6 2 0
+    rs_sm_emit4 33 20 20 28 40 c_alu4
+    rs_sm_emit4 33 21 21 28 41 c_alu4
+  else
+    rs_sm_emit 0 255 255 255 0 c_alu4
+    rs_sm_emit 0 255 255 255 0 c_alu4
+  end
+  if ne and get rs_cfg 6 4 0
+    rs_sm_lop3 22 20 21 30 150 c_alu4
+    rs_sm_lop3 23 22 16 30 234 c_alu4
+  else
+    rs_sm_emit 0 255 255 255 0 c_alu4
+    rs_sm_emit 0 255 255 255 0 c_alu4
+  end
+  rs_sm_emit 8 12 12 255 1 c_alu4
+  rs_sm_emit 28 255 12 13 0 c_cmp
+  bra_pc = get rs_sm_pc 0
+  put rs_sm_guard 0 1
+  rs_sm_emit 46 255 255 255 and sub loop_hdr bra_pc 4294967295 c_alu4
+
+  rs_sm_emit 12 255 2 20 0 rs_qcw 4 7 1 0 1
+  rs_sm_emit 0 255 255 255 0 c_wall
+  rs_sm_emit 45 255 255 255 0 c_wall
+  while lt get rs_sm_pc 0 32 bound 64
+    rs_sm_emit 0 255 255 255 0 c_wall
+  end
+  rs_sm_seal_write
+end
+
+fn rs_print_matrix to void
+  rs_wr_all 1 rs_mat_hdr
+  rs_wr_all 1 rs_mat_sem
+  z = write 1 rs_sem_hex 0 64
+  rs_wr_all 1 rs_nl
+  for tid ulong 16
+    rs_wr_all 1 rs_mat_row1
+    rs_wr_u64 1 tid
+    rs_wr_all 1 rs_sp
+    rs_wr_tname 1 tid
+    rs_wr_all 1 rs_mat_row2
+    rs_wr_u64 1 tdGet tid TDF_SMEM
+    rs_wr_all 1 rs_mat_row3
+    rs_wr_u64 1 tdGet tid TDF_NGPR
+    rs_wr_all 1 rs_mat_row4
+    r = rs_check_contract tid false
+    if eq r TDK_OK
+      rs_wr_all 1 rs_mat_pass
+    else
+      rs_wr_all 1 rs_mat_ref
+      rs_wr_u64 1 r
+    end
+    rs_wr_all 1 rs_nl
+  end
+end
+
+fn main to int
+  if lt argcnt 3
+    rs_wr_all 2 rs_err_use
+    ret 64
+  end
+  rs_init_targets
+  mlen = argread 1 rs_mode 0 63
+  if le mlen 0
+    rs_wr_all 2 rs_err_use
+    ret 64
+  end
+  um = ulong mlen
+  rs_load_ores 2
+  rs_parse_ores
+
+  if rs_str_eq 0 um rs_m_mat
+    rs_print_matrix
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_chk
+    if lt argcnt 4
+      rs_wr_all 2 rs_err_use
+      ret 64
+    end
+    tl = argread 3 rs_targ 0 63
+    if le tl 0
+      rs_wr_all 2 rs_err_use
+      ret 64
+    end
+    tid = rs_parse_target ulong tl
+    if ge tid 16
+      rs_wr_all 2 rs_err_use
+      ret 64
+    end
+    rs_require_contract tid false
+    rs_wr_all 1 rs_mat_pass
+    rs_wr_all 1 rs_nl
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_eapp
+    if lt argcnt 4
+      rs_wr_all 2 rs_err_use
+      ret 64
+    end
+    rs_emit_cpu_om 0 14
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_egra
+    if lt argcnt 4
+      rs_wr_all 2 rs_err_use
+      ret 64
+    end
+    rs_emit_cpu_om 1 0
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_ex64
+    if lt argcnt 4
+      rs_wr_all 2 rs_err_use
+      ret 64
+    end
+    rs_emit_cpu_om 2 2
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_esm
+    if lt argcnt 5
+      rs_wr_all 2 rs_err_use
+      ret 64
+    end
+    rs_emit_sm121
+    ret 0
+  end
+  rs_wr_all 2 rs_err_use
+  ret 64
+end

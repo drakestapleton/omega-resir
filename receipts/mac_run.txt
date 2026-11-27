@@ -1,0 +1,24 @@
+=== OMEGA-RESIR: PORTABLE ZERO-SWAP SOVEREIGN BINARY ===
+SEMANTIC_ID=1813e3e522d7ff090862a259d72cd2c83c33495741e2817ef2697897ddc1615a
+SELF_CHECK pop64=OK
+EXP1_REVERSIBLE_LOOP steps_fwd=10000 steps_rev=10000 state_bytes=128 avalanche_bits=506 err_bits=0
+EXP2_HOLOGRAPHIC_WAVE state_bytes=128 facts=8
+FACT 0: ENGINE -> OMEGA init_hamming=363 cycles=3 final_err=0
+FACT 1: SIDE -> ENCODER init_hamming=378 cycles=3 final_err=0
+FACT 2: MEMORY -> HOLOGRAPHIC init_hamming=364 cycles=3 final_err=0
+FACT 3: PHYSICS -> REVERSIBLE init_hamming=399 cycles=5 final_err=0
+FACT 4: WEIGHTS -> CIRCUIT init_hamming=361 cycles=3 final_err=0
+FACT 5: DEPTH -> EQUILIBRIUM init_hamming=385 cycles=4 final_err=0
+FACT 6: FREEDOM -> MULTI_SILICON init_hamming=375 cycles=3 final_err=0
+FACT 7: PROOF -> ZERO_SWAP init_hamming=369 cycles=3 final_err=0
+HOLOGRAPHIC_EXACT_RECOVERIES 8/8
+EXP3_EQUILIBRIUM_NOISE_SWEEP target=FACT_0
+NOISE pct=0 flipped=0 cycles=1 status=LOCKED_EXACT err=0
+NOISE pct=10 flipped=102 cycles=2 status=LOCKED_EXACT err=0
+NOISE pct=20 flipped=205 cycles=2 status=LOCKED_EXACT err=0
+NOISE pct=30 flipped=307 cycles=2 status=LOCKED_EXACT err=0
+NOISE pct=35 flipped=358 cycles=3 status=LOCKED_EXACT err=0
+NOISE pct=40 flipped=410 cycles=6 status=LOCKED_EXACT err=0
+NOISE pct=50 flipped=512 cycles=1 status=ABSTAINED err=1024
+RESIR_TARGET_GATE PASS
+TIMING_NS=7331875
