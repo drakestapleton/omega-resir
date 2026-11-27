@@ -93,7 +93,7 @@ global rs_chips_path uchar 4096
 text rs_def_chips "chips.tsv"
 text rs_flag_chips "--chips"
 
-text rs_err_use "usage: resir_cc [--chips FILE] <matrix|check-contract|physics|emit|emit-weights|verify-weights|emit-apple-m|emit-grace-x925|emit-x64-linux|emit-rv64-elf|emit-intel-xe|emit-portable-unit|emit-sm121> ...\n"
+text rs_err_use "usage: resir_cc [--chips FILE] <matrix|check-contract|physics|solve-physics|emit|emit-weights|verify-weights|emit-apple-m|emit-grace-x925|emit-x64-linux|emit-rv64-elf|emit-intel-xe|emit-portable-unit|emit-sm121> ...\n"
 text rs_err_parse_msg "RESIR_REFUSE code=70 reason=ERR_BAD_ORES01\n"
 text rs_err_swap_msg "RESIR_REFUSE code=71 reason=ERR_SWAP_IN_LOOP\n"
 text rs_err_con_a "RESIR_REFUSE code=72 reason=TDK_ERR_"
@@ -257,6 +257,7 @@ text rs_v_uni "Universal"
 text rs_m_mat "matrix"
 text rs_m_chk "check-contract"
 text rs_m_phy "physics"
+text rs_m_sp "solve-physics"
 text rs_m_emit "emit"
 text rs_m_ewt "emit-weights"
 text rs_m_vwt "verify-weights"
@@ -302,6 +303,7 @@ text rs_kw_q_bf16 "BF16"
 text rs_kw_q_bit1 "BIT1"
 text rs_kw_q_nvfp4 "NVFP4"
 text rs_kw_q_tern "TERNARY"
+text rs_kw_q_auto "AUTO"
 text rs_kw_rms "RMSNORM"
 text rs_kw_rope "ROPE"
 text rs_kw_gemm "GEMM_W4"
@@ -318,6 +320,9 @@ text rs_kw_acc "ACCESS"
 text rs_kw_cexact "CONTRACT_EXACT"
 text rs_kw_cpow "CONTRACT_POWER_MW"
 text rs_kw_cdead "CONTRACT_DEADLINE_US"
+text rs_kw_pow "POWER_MW"
+text rs_kw_dead "DEADLINE_US"
+text rs_kw_merr "MAX_ERR_Q16"
 
 text rs_nn_h1 "om2\nnote Auto-compiled by resir_cc from ORES02 (Q16.16 Fixed-Point Resident W4 Transformer, Zero Weight RAM)\nconst NN_LAYERS ulong "
 text rs_nn_h2 "\nconst NN_HIDDEN ulong "
@@ -1149,6 +1154,10 @@ fn rs_parse_quant s ulong e ulong to ulong
   if rs_src_eq s e rs_kw_q_tern
     ret 5
   end
+  if rs_src_eq s e rs_kw_q_auto
+    put rs_si2 5 1
+    ret 0
+  end
   rs_wr_all 2 rs_err_parse_msg
   exit RS_ERR_PARSE
 end
@@ -1410,12 +1419,17 @@ fn rs_process_nn_line t1s ulong t1e ulong t2s ulong t2e ulong le_ ulong to bool
     put rs_si2 0 1
     ret true
   end
-  if rs_src_eq t1s t1e rs_kw_cpow
+  if or rs_src_eq t1s t1e rs_kw_cpow rs_src_eq t1s t1e rs_kw_pow
     put rs_si2 1 rs_parse_u64_src t2s t2e
     ret true
   end
-  if rs_src_eq t1s t1e rs_kw_cdead
+  if or rs_src_eq t1s t1e rs_kw_cdead rs_src_eq t1s t1e rs_kw_dead
     put rs_si2 2 rs_parse_u64_src t2s t2e
+    ret true
+  end
+  if rs_src_eq t1s t1e rs_kw_merr
+    put rs_si2 3 rs_parse_u64_src t2s t2e
+    put rs_si2 4 1
     ret true
   end
   ret false
@@ -1928,7 +1942,24 @@ fn rs_print_physics cid ulong to void
   rs_wr_all 1 rs_nl
 end
 
+fn rs_has_si2_budget to bool
+  if gt get rs_si2 1 0
+    ret true
+  end
+  if gt get rs_si2 2 0
+    ret true
+  end
+  if eq get rs_si2 4 1
+    ret true
+  end
+  ret eq get rs_si2 5 1
+end
+
 fn rs_require_contract cid ulong fold_cpu_regs bool to void
+  if and ge get rs_ir_ver 0 2 rs_has_si2_budget
+    o3_solve_physics cid fold_cpu_regs false
+    ret
+  end
   r = rs_check_contract cid fold_cpu_regs
   if ne r TDK_OK
     rs_wr_all 2 rs_err_con_a
@@ -2651,8 +2682,20 @@ fn main to int
     rs_print_physics cid
     ret 0
   end
+  if rs_str_eq 0 um rs_m_sp
+    rs_need_args 4
+    cid = rs_resolve_arg_chip add b 3
+    o3_solve_physics cid false true
+    ret 0
+  end
   if rs_str_eq 0 um rs_m_ewt
     rs_need_args 4
+    if ge ulong argcnt add b 5
+      cid = rs_resolve_arg_chip add b 4
+      if rs_has_si2_budget
+        o3_solve_physics cid true false
+      end
+    end
     rs_emit_omwt_file add b 3
     ret 0
   end

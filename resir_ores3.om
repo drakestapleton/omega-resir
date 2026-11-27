@@ -653,3 +653,367 @@ fn rs_emit_ores3_cpu_om target_kind ulong cid ulong out_arg ulong to void
   rs_flush_out
   z = fclose fd
 end
+
+note ========================================================================
+note Pillar 3: SI2 Physics Realization Solver (Pareto over BF16/FP8/NVFP4/W4/TERNARY/BIT1)
+note ========================================================================
+
+global o3_sp_cur ulong 8
+global o3_sp_best ulong 8
+
+text o3_sp_hdr "=== OMEGA-RESIR PHYSICS REALIZATION SOLVER (SI2 PARETO) ===\n"
+text o3_sp_b1 "chip="
+text o3_sp_b2 " budget_deadline_us="
+text o3_sp_b3 " budget_power_mw="
+text o3_sp_b4 " budget_max_err_q16="
+text o3_sp_c1 "CAND quant="
+text o3_sp_c2 " err_q16="
+text o3_sp_c3 " est_lat_us="
+text o3_sp_c4 " est_pwr_mw="
+text o3_sp_c5 " tile="
+text o3_sp_c6 " status="
+text o3_sp_st_ok "FEASIBLE"
+text o3_sp_st_hw "OVER_CHIP_CONTRACT"
+text o3_sp_st_err "OVER_MAX_ERR"
+text o3_sp_st_lat "OVER_DEADLINE"
+text o3_sp_st_pwr "OVER_POWER"
+text o3_sp_sel1 "PARETO_SELECTED quant="
+text o3_sp_sel2 " err_q16="
+text o3_sp_sel3 " margin_err_q16="
+text o3_sp_sel4 " est_lat_us="
+text o3_sp_sel5 " margin_lat_us="
+text o3_sp_sel6 " est_pwr_mw="
+text o3_sp_sel7 " margin_pwr_mw="
+text o3_sp_sel8 " eff_smem="
+text o3_sp_sel9 " tile="
+text o3_sp_fail "RESIR_REFUSE code=72 reason=ERR_PHYSICS_INFEASIBLE\n"
+
+fn o3_proved_err_q16 qm ulong to ulong
+  if eq qm 2
+    ret 256
+  end
+  if eq qm 1
+    ret 1024
+  end
+  if eq qm 4
+    ret 2560
+  end
+  if eq qm 0
+    ret 3072
+  end
+  if eq qm 5
+    ret 4608
+  end
+  ret 8192
+end
+
+fn o3_quant_lat_mul cid ulong qm ulong to ulong
+  if eq qm 2
+    ret 16
+  end
+  if eq qm 1
+    ret 9
+  end
+  if eq qm 4
+    if ne and get rs_ch_mma cid 16 0
+      ret 3
+    end
+    ret 5
+  end
+  if eq qm 0
+    ret 6
+  end
+  if eq qm 5
+    ret 4
+  end
+  ret 2
+end
+
+fn o3_quant_pwr_pct qm ulong to ulong
+  if eq qm 2
+    ret 100
+  end
+  if eq qm 1
+    ret 75
+  end
+  if eq qm 4
+    ret 52
+  end
+  if eq qm 0
+    ret 55
+  end
+  if eq qm 5
+    ret 38
+  end
+  ret 25
+end
+
+fn o3_chip_base_mw cid ulong to ulong
+  ex = get rs_ch_exec cid
+  if eq ex EXEC_SYSTOLIC
+    ret 2000
+  end
+  if eq ex EXEC_SCALAR_SIMD
+    if gt get rs_ch_smem cid 0
+      ret 1500
+    end
+    ret 15000
+  end
+  if ge get rs_ch_smem cid 131072
+    ret 50000
+  end
+  ret 45000
+end
+
+fn o3_chip_tp cid ulong to ulong
+  ex = get rs_ch_exec cid
+  sg = get rs_ch_subg cid
+  if eq sg 0
+    sg = ulong 1
+  end
+  mma = get rs_ch_mma cid
+  if eq ex EXEC_SIMT_WARP
+    tp = mul sg 4
+    if gt mma 0
+      tp = add tp 64
+    end
+    ret tp
+  end
+  if eq ex EXEC_SYSTOLIC
+    ret mul sg 2
+  end
+  tp = mul sg 2
+  if gt mma 0
+    tp = add tp 8
+  end
+  ret tp
+end
+
+fn o3_est_lat_us cid ulong qm ulong to ulong
+  ly = get rs_nn_cfg 0
+  hd = get rs_nn_cfg 1
+  kvs = get rs_nn_cfg 5
+  if eq kvs 0
+    kvs = ulong 4
+  end
+  mtk = get rs_nn_cfg 7
+  if eq mtk 0
+    mtk = ulong 1
+  end
+  w1 = mul ly add mul 7 mul hd hd mul 4 mul kvs hd
+  w2 = mul get rs_nn_cfg 6 hd
+  work = mul add w1 w2 mtk
+  lm = o3_quant_lat_mul cid qm
+  tp = o3_chip_tp cid
+  us = div mul work lm mul tp 100
+  if eq us 0
+    us = ulong 1
+  end
+  ret us
+end
+
+fn o3_cand_qm_at idx ulong to ulong
+  if eq idx 0
+    ret 2
+  end
+  if eq idx 1
+    ret 1
+  end
+  if eq idx 2
+    ret 4
+  end
+  if eq idx 3
+    ret 0
+  end
+  if eq idx 4
+    ret 5
+  end
+  ret 3
+end
+
+fn o3_eval_cand cid ulong qm ulong fold_cpu bool to ulong
+  put rs_nn_cfg 3 qm
+  rs_derive_physics
+  hw = rs_check_contract cid fold_cpu
+  eq16 = o3_proved_err_q16 qm
+  lat = o3_est_lat_us cid qm
+  pwr = div mul o3_chip_base_mw cid o3_quant_pwr_pct qm 100
+  put o3_sp_cur 0 qm
+  put o3_sp_cur 1 eq16
+  put o3_sp_cur 2 lat
+  put o3_sp_cur 3 pwr
+  put o3_sp_cur 4 hw
+  put o3_sp_cur 5 get rs_phys 4
+  st = ulong 0
+  if ne hw TDK_OK
+    st = ulong 1
+  else
+    if and eq get rs_si2 4 1 gt eq16 get rs_si2 3
+      st = ulong 2
+    else
+      if and gt get rs_si2 2 0 gt lat get rs_si2 2
+        st = ulong 3
+      else
+        if and gt get rs_si2 1 0 gt pwr get rs_si2 1
+          st = ulong 4
+        end
+      end
+    end
+  end
+  put o3_sp_cur 6 st
+  ret st
+end
+
+fn o3_print_cand st ulong to void
+  rs_wr_all 1 o3_sp_c1
+  o3_wr_qname 1 get o3_sp_cur 0
+  rs_wr_all 1 o3_sp_c2
+  rs_wr_u64 1 get o3_sp_cur 1
+  rs_wr_all 1 o3_sp_c3
+  rs_wr_u64 1 get o3_sp_cur 2
+  rs_wr_all 1 o3_sp_c4
+  rs_wr_u64 1 get o3_sp_cur 3
+  rs_wr_all 1 o3_sp_c5
+  rs_wr_u64 1 get rs_phys 6
+  rs_wr_all 1 rs_x_sep
+  rs_wr_u64 1 get rs_phys 7
+  rs_wr_all 1 rs_x_sep
+  rs_wr_u64 1 get rs_phys 8
+  rs_wr_all 1 o3_sp_c6
+  if eq st 0
+    rs_wr_all 1 o3_sp_st_ok
+  end
+  if eq st 1
+    rs_wr_all 1 o3_sp_st_hw
+  end
+  if eq st 2
+    rs_wr_all 1 o3_sp_st_err
+  end
+  if eq st 3
+    rs_wr_all 1 o3_sp_st_lat
+  end
+  if eq st 4
+    rs_wr_all 1 o3_sp_st_pwr
+  end
+  rs_wr_all 1 rs_nl
+end
+
+fn o3_print_selected to void
+  qm = get o3_sp_best 0
+  eq16 = get o3_sp_best 1
+  lat = get o3_sp_best 2
+  pwr = get o3_sp_best 3
+  m_err = ulong 0
+  if and eq get rs_si2 4 1 ge get rs_si2 3 eq16
+    m_err = sub get rs_si2 3 eq16
+  end
+  m_lat = ulong 0
+  if and gt get rs_si2 2 0 ge get rs_si2 2 lat
+    m_lat = sub get rs_si2 2 lat
+  end
+  m_pwr = ulong 0
+  if and gt get rs_si2 1 0 ge get rs_si2 1 pwr
+    m_pwr = sub get rs_si2 1 pwr
+  end
+  rs_wr_all 1 o3_sp_sel1
+  o3_wr_qname 1 qm
+  rs_wr_all 1 o3_sp_sel2
+  rs_wr_u64 1 eq16
+  rs_wr_all 1 o3_sp_sel3
+  rs_wr_u64 1 m_err
+  rs_wr_all 1 o3_sp_sel4
+  rs_wr_u64 1 lat
+  rs_wr_all 1 o3_sp_sel5
+  rs_wr_u64 1 m_lat
+  rs_wr_all 1 o3_sp_sel6
+  rs_wr_u64 1 pwr
+  rs_wr_all 1 o3_sp_sel7
+  rs_wr_u64 1 m_pwr
+  rs_wr_all 1 o3_sp_sel8
+  rs_wr_u64 1 get rs_phys 4
+  rs_wr_all 1 o3_sp_sel9
+  rs_wr_u64 1 get rs_phys 6
+  rs_wr_all 1 rs_x_sep
+  rs_wr_u64 1 get rs_phys 7
+  rs_wr_all 1 rs_x_sep
+  rs_wr_u64 1 get rs_phys 8
+  rs_wr_all 1 rs_nl
+end
+
+fn o3_sp_is_better to bool
+  if eq get o3_sp_best 7 0
+    ret true
+  end
+  if lt get o3_sp_cur 1 get o3_sp_best 1
+    ret true
+  end
+  if eq get o3_sp_cur 1 get o3_sp_best 1
+    if lt get o3_sp_cur 2 get o3_sp_best 2
+      ret true
+    end
+  end
+  ret false
+end
+
+fn o3_sp_save_best to void
+  for k ulong 6
+    put o3_sp_best k get o3_sp_cur k
+  end
+  put o3_sp_best 7 1
+end
+
+fn o3_solve_physics cid ulong fold_cpu bool verbose bool to void
+  orig_qm = get rs_nn_cfg 3
+  is_auto = eq get rs_si2 5 1
+  for k ulong 8
+    put o3_sp_best k 0
+  end
+  if verbose
+    rs_wr_all 1 o3_sp_hdr
+    rs_wr_all 1 o3_sp_b1
+    rs_wr_chip_id 1 cid
+    rs_wr_all 1 o3_sp_b2
+    rs_wr_u64 1 get rs_si2 2
+    rs_wr_all 1 o3_sp_b3
+    rs_wr_u64 1 get rs_si2 1
+    rs_wr_all 1 o3_sp_b4
+    rs_wr_u64 1 get rs_si2 3
+    rs_wr_all 1 rs_nl
+  end
+  if is_auto
+    for idx ulong 6
+      qm = o3_cand_qm_at idx
+      st = o3_eval_cand cid qm fold_cpu
+      if verbose
+        o3_print_cand st
+      end
+      if and eq st 0 o3_sp_is_better
+        o3_sp_save_best
+      end
+    end
+  else
+    st = o3_eval_cand cid orig_qm fold_cpu
+    if verbose
+      o3_print_cand st
+    end
+    if eq st 0
+      o3_sp_save_best
+    end
+  end
+  if eq get o3_sp_best 7 0
+    put rs_nn_cfg 3 orig_qm
+    rs_derive_physics
+    rs_wr_all 2 o3_sp_fail
+    exit RS_ERR_CONTRACT
+  end
+  win_qm = get o3_sp_best 0
+  put rs_nn_cfg 3 win_qm
+  put rs_si2 6 win_qm
+  put rs_si2 7 1
+  rs_derive_physics
+  z = rs_check_contract cid fold_cpu
+  if verbose
+    o3_print_selected
+  end
+end
+
