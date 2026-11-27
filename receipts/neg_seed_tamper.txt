@@ -1,2 +1,1 @@
 ORESSD01_VERIFY FAIL code=74 reason=tamper_or_format
-ORESSD01_TAMPER_EXIT=74

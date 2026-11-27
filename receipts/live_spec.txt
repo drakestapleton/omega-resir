@@ -1,0 +1,9 @@
+OMSP01_LIVE PASS proof_bytes=288 err_bits=0 rollback_triggered=1 rollbacks=2
+METABOLISM sparsity_pct=87 active_lanes=8 max_abs_q16=49152 domain_bound_q16=65536
+DUAL_CHECK cases=16 err_bits=0 proved=1
+TIMING BASELINE_NS=10303188 SPECIALIZED_NS=687096 SPEEDUP_X=14.9
+ROLLBACK_SPARSITY step=32 reason=sparsity_collapse dispatch_gen=2 err_bits=0
+ROLLBACK_RANGE step=16 reason=range_exceeded dispatch_gen=4 err_bits=0
+PROOF_SEAL_SHA256=46460274e5eba7e412123832b89637fdebc84d5ce4679f8adaa5d3fb96721613
+WEIGHTS_SHA256=6f8efd17fda29eae36512d054d009898858ba369a3e9f3814894bd6843a4c132
+WITNESS_SHA256=fda88a4d800138e23ab87f07d3a38a86585d9c1d8126f6234eff027a9e1b581e

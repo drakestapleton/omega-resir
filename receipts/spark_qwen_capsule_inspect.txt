@@ -1,13 +1,15 @@
-OMCAPS01_PACK PASS bytes=148889 sections=9 payload_bytes=148321
+OMCAPS01_PACK PASS bytes=157337 sections=9 payload_bytes=156745 version=2 hdr_sha_bits=256
 SEMANTIC_ID=76b9de50923676ec3ffdae9da76d879e31fef6bd2d7450c1b6f638adac929987
-OMCAPS01_INSPECT PASS bytes=148889 sections=9 payload_bytes=148321
+HDR_TOC_SHA256=26772422db0cad03bfd9053e2698506922d44b42bc4887ebe2da60d832b8e8e4
+OMCAPS01_INSPECT PASS bytes=157337 sections=9 payload_bytes=156745 version=2 hdr_sha_bits=256
 SEMANTIC_ID=76b9de50923676ec3ffdae9da76d879e31fef6bd2d7450c1b6f638adac929987
-SECTION 0 tag=ORES offset=568 length=216 sha256=76b9de50923676ec
-SECTION 1 tag=CHIP offset=784 length=4719 sha256=c76ff337d24857fb
-SECTION 2 tag=MACO offset=5503 length=33184 sha256=31328c5acf4256e0
-SECTION 3 tag=A64E offset=38687 length=13484 sha256=5b5a8d9a8f71ffbc
-SECTION 4 tag=X64E offset=52171 length=94530 sha256=f6f5ede14c59c751
-SECTION 5 tag=RV64 offset=146701 length=308 sha256=b3754adb9cf1fe5c
-SECTION 6 tag=XEEU offset=147009 length=1168 sha256=0da5cf6dd2275408
-SECTION 7 tag=SM21 offset=148177 length=512 sha256=31b92e8483ae818f
-SECTION 8 tag=HXP1 offset=148689 length=200 sha256=fbbc818bf98fe65e
+HDR_TOC_SHA256=26772422db0cad03bfd9053e2698506922d44b42bc4887ebe2da60d832b8e8e4
+SECTION 0 tag=ORES offset=592 length=216 sha256=76b9de50923676ec
+SECTION 1 tag=CHIP offset=808 length=4719 sha256=c76ff337d24857fb
+SECTION 2 tag=MACO offset=5527 length=33184 sha256=31328c5acf4256e0
+SECTION 3 tag=A64E offset=38711 length=13484 sha256=5b5a8d9a8f71ffbc
+SECTION 4 tag=X64E offset=52195 length=94530 sha256=f6f5ede14c59c751
+SECTION 5 tag=RV64 offset=146725 length=4732 sha256=31860d706461af8e
+SECTION 6 tag=XEEU offset=151457 length=3248 sha256=cbea079a11a29c14
+SECTION 7 tag=SM21 offset=154705 length=2048 sha256=3f32d4120243da9d
+SECTION 8 tag=HXP1 offset=156753 length=584 sha256=a2b77c9c91e4a134

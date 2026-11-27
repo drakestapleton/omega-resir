@@ -1,26 +1,26 @@
 === ORES02 24-TARGET PHYSICAL CONTRACT MATRIX ===
 SEMANTIC_ID=76b9de50923676ec3ffdae9da76d879e31fef6bd2d7450c1b6f638adac929987
-cid=0 grace-x925 vendor=NVIDIA backend=arm64-linux smem=0 ngpr=30 contract=REFUSE_TDK_ERR_3
-cid=1 grace-a725 vendor=NVIDIA backend=arm64-linux smem=0 ngpr=30 contract=REFUSE_TDK_ERR_3
-cid=2 apple-m vendor=Apple backend=apple-m smem=0 ngpr=29 contract=REFUSE_TDK_ERR_3
-cid=3 arm-linux-a64 vendor=ARM backend=arm64-linux smem=0 ngpr=30 contract=REFUSE_TDK_ERR_3
-cid=4 qualcomm-oryon vendor=Qualcomm backend=arm64-linux smem=0 ngpr=30 contract=REFUSE_TDK_ERR_3
-cid=5 intel-x64 vendor=Intel backend=x64-linux smem=0 ngpr=15 contract=REFUSE_TDK_ERR_3
-cid=6 intel-xeon-avx512 vendor=Intel backend=x64-linux smem=0 ngpr=15 contract=REFUSE_TDK_ERR_3
-cid=7 amd-zen5 vendor=AMD backend=x64-linux smem=0 ngpr=15 contract=REFUSE_TDK_ERR_3
-cid=8 x64-linux vendor=Generic backend=x64-linux smem=0 ngpr=15 contract=REFUSE_TDK_ERR_3
-cid=9 rv64-rvv vendor=RISC-V backend=rv64-elf smem=0 ngpr=30 contract=REFUSE_TDK_ERR_3
-cid=10 cortex-m55 vendor=ARM backend=contract-only smem=65536 ngpr=12 contract=REFUSE_TDK_ERR_3
-cid=11 ethos-u55 vendor=ARM backend=contract-only smem=65536 ngpr=8 contract=REFUSE_TDK_ERR_3
-cid=12 sm121 vendor=NVIDIA backend=sm121 smem=101376 ngpr=64 contract=PASS
-cid=13 apu-gb10 vendor=NVIDIA backend=sm121 smem=101376 ngpr=64 contract=PASS
-cid=14 spark-ring vendor=NVIDIA backend=sm121 smem=101376 ngpr=64 contract=PASS
-cid=15 rtx5090 vendor=NVIDIA backend=sm121 smem=101376 ngpr=64 contract=PASS
-cid=16 h100-sxm vendor=NVIDIA backend=spirv smem=232448 ngpr=64 contract=PASS
-cid=17 intel-xe2 vendor=Intel backend=intel-xe smem=131072 ngpr=128 contract=PASS
-cid=18 intel-xe3-ptl vendor=Intel backend=intel-xe smem=131072 ngpr=128 contract=PASS
-cid=19 amd-mi300x vendor=AMD backend=spirv smem=65536 ngpr=104 contract=PASS
-cid=20 amd-strix-halo vendor=AMD backend=spirv smem=65536 ngpr=106 contract=PASS
-cid=21 amd-rdna4 vendor=AMD backend=spirv smem=65536 ngpr=106 contract=PASS
-cid=22 wasm-universal vendor=Universal backend=wasm smem=65536 ngpr=64 contract=PASS
-cid=23 spirv-vulkan vendor=Universal backend=spirv smem=32768 ngpr=64 contract=PASS
+cid=0 grace-x925 vendor=NVIDIA backend=arm64-linux smem=0 ngpr=30 contract=REFUSE_TDK_ERR_3 eff_smem=32768 eff_regs=48 tile=256x1024x256 tiled=0
+cid=1 grace-a725 vendor=NVIDIA backend=arm64-linux smem=0 ngpr=30 contract=REFUSE_TDK_ERR_3 eff_smem=32768 eff_regs=48 tile=256x1024x256 tiled=0
+cid=2 apple-m vendor=Apple backend=apple-m smem=0 ngpr=29 contract=REFUSE_TDK_ERR_3 eff_smem=32768 eff_regs=48 tile=256x1024x512 tiled=0
+cid=3 arm-linux-a64 vendor=ARM backend=arm64-linux smem=0 ngpr=30 contract=REFUSE_TDK_ERR_3 eff_smem=32768 eff_regs=48 tile=256x1024x256 tiled=0
+cid=4 qualcomm-oryon vendor=Qualcomm backend=arm64-linux smem=0 ngpr=30 contract=REFUSE_TDK_ERR_3 eff_smem=32768 eff_regs=48 tile=256x1024x256 tiled=0
+cid=5 intel-x64 vendor=Intel backend=x64-linux smem=0 ngpr=15 contract=REFUSE_TDK_ERR_3 eff_smem=32768 eff_regs=48 tile=256x1024x128 tiled=0
+cid=6 intel-xeon-avx512 vendor=Intel backend=x64-linux smem=0 ngpr=15 contract=REFUSE_TDK_ERR_3 eff_smem=32768 eff_regs=48 tile=256x1024x192 tiled=0
+cid=7 amd-zen5 vendor=AMD backend=x64-linux smem=0 ngpr=15 contract=REFUSE_TDK_ERR_3 eff_smem=32768 eff_regs=48 tile=256x1024x192 tiled=0
+cid=8 x64-linux vendor=Generic backend=x64-linux smem=0 ngpr=15 contract=REFUSE_TDK_ERR_3 eff_smem=32768 eff_regs=48 tile=256x1024x128 tiled=0
+cid=9 rv64-rvv vendor=RISC-V backend=rv64-elf smem=0 ngpr=30 contract=REFUSE_TDK_ERR_3 eff_smem=32768 eff_regs=48 tile=256x1024x128 tiled=0
+cid=10 cortex-m55 vendor=ARM backend=contract-only smem=65536 ngpr=12 contract=REFUSE_TDK_ERR_3 eff_smem=32768 eff_regs=48 tile=256x64x128 tiled=0
+cid=11 ethos-u55 vendor=ARM backend=contract-only smem=65536 ngpr=8 contract=REFUSE_TDK_ERR_3 eff_smem=32768 eff_regs=48 tile=256x64x32 tiled=0
+cid=12 sm121 vendor=NVIDIA backend=sm121 smem=101376 ngpr=64 contract=PASS eff_smem=32768 eff_regs=48 tile=64x128x64 tiled=0
+cid=13 apu-gb10 vendor=NVIDIA backend=sm121 smem=101376 ngpr=64 contract=PASS eff_smem=32768 eff_regs=48 tile=64x128x64 tiled=0
+cid=14 spark-ring vendor=NVIDIA backend=sm121 smem=101376 ngpr=64 contract=PASS eff_smem=32768 eff_regs=48 tile=64x128x64 tiled=0
+cid=15 rtx5090 vendor=NVIDIA backend=sm121 smem=101376 ngpr=64 contract=PASS eff_smem=32768 eff_regs=48 tile=64x128x64 tiled=0
+cid=16 h100-sxm vendor=NVIDIA backend=spirv smem=232448 ngpr=64 contract=PASS eff_smem=32768 eff_regs=48 tile=64x128x64 tiled=0
+cid=17 intel-xe2 vendor=Intel backend=intel-xe smem=131072 ngpr=128 contract=PASS eff_smem=32768 eff_regs=48 tile=64x128x64 tiled=0
+cid=18 intel-xe3-ptl vendor=Intel backend=intel-xe smem=131072 ngpr=128 contract=PASS eff_smem=32768 eff_regs=48 tile=64x128x64 tiled=0
+cid=19 amd-mi300x vendor=AMD backend=spirv smem=65536 ngpr=104 contract=PASS eff_smem=32768 eff_regs=48 tile=64x128x64 tiled=0
+cid=20 amd-strix-halo vendor=AMD backend=spirv smem=65536 ngpr=106 contract=PASS eff_smem=32768 eff_regs=48 tile=64x128x64 tiled=0
+cid=21 amd-rdna4 vendor=AMD backend=spirv smem=65536 ngpr=106 contract=PASS eff_smem=32768 eff_regs=48 tile=64x128x64 tiled=0
+cid=22 wasm-universal vendor=Universal backend=wasm smem=65536 ngpr=64 contract=PASS eff_smem=32768 eff_regs=48 tile=256x1024x128 tiled=0
+cid=23 spirv-vulkan vendor=Universal backend=spirv smem=32768 ngpr=64 contract=PASS eff_smem=32768 eff_regs=48 tile=16x64x64 tiled=0

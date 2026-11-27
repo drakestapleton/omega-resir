@@ -1,2 +1,1 @@
 OMCAPS01_VERIFY FAIL code=75 reason=tamper_or_format
-OMCAPS01_TAMPER_EXIT=75

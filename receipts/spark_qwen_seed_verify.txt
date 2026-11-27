@@ -1,2 +1,2 @@
-ORESSD01_PACK PASS bytes=2173 ores_bytes=216 chips=24 semantic_id=76b9de50923676ec3ffdae9da76d879e31fef6bd2d7450c1b6f638adac929987
-ORESSD01_VERIFY PASS bytes=2173 ores_bytes=216 chips=24 semantic_id=76b9de50923676ec3ffdae9da76d879e31fef6bd2d7450c1b6f638adac929987
+ORESSD01_PACK PASS bytes=2173 ores_bytes=216 chips=24 ir=ORES02 semantic_id=76b9de50923676ec3ffdae9da76d879e31fef6bd2d7450c1b6f638adac929987
+ORESSD01_VERIFY PASS bytes=2173 ores_bytes=216 chips=24 ir=ORES02 semantic_id=76b9de50923676ec3ffdae9da76d879e31fef6bd2d7450c1b6f638adac929987

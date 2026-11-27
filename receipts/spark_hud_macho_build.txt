@@ -1,0 +1,2 @@
+RESIR_HUD_MACHO_BUILD PASS bytes=65576 sha256=af0977e39a023fb11999a71a97c1b16b934eadfbc07a4b763a561c7ba23e0386
+build/resir_hud.macho: Mach-O 64-bit arm64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE>

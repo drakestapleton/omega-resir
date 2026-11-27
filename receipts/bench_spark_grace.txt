@@ -1,5 +1,5 @@
-trial=1 target=grace-x925 timing_ns=1634846
-trial=2 target=grace-x925 timing_ns=3373678
-trial=3 target=grace-x925 timing_ns=1637566
-trial=4 target=grace-x925 timing_ns=1639246
-trial=5 target=grace-x925 timing_ns=3378973
+trial=1 target=grace-x925 timing_ns=1658756
+trial=2 target=grace-x925 timing_ns=1634099
+trial=3 target=grace-x925 timing_ns=1641075
+trial=4 target=grace-x925 timing_ns=1646963
+trial=5 target=grace-x925 timing_ns=1718788

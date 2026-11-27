@@ -529,7 +529,7 @@ if [ -x ./bin/resir_omtn ]; then
     ./bin/resir_omtn selftest > receipts/omtn01_selftest.txt
     grep -q "OMTN01_SELFTEST PASS" receipts/omtn01_selftest.txt
     OMTN_KEY="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-    ./bin/resir_omtn seal "$OMTN_KEY" 1 1 1 receipts/qwen_layer_resident.seed build/qwen.omtn > /dev/null
+    ./bin/resir_omtn seal "$OMTN_KEY" seed 1 1 receipts/qwen_layer_resident.seed build/qwen.omtn > /dev/null
     ./bin/resir_omtn open "$OMTN_KEY" 1 1 build/qwen.omtn build/qwen_unsealed.seed > /dev/null
     cmp -s receipts/qwen_layer_resident.seed build/qwen_unsealed.seed
     ./bin/resir_tool flip-byte build/qwen.omtn build/qwen_bad.omtn 60 01 > /dev/null
@@ -551,8 +551,10 @@ if [ -x ./bin/resir_run_linux ]; then
     rc_rc=$?
     set -e
     [ "$rc_rc" = "75" ] || { echo "FAIL resir_run_linux tamper exit=$rc_rc" >&2; exit 1; }
-    ./bin/resir_run_linux tcp-loopback receipts/qwen_layer_resident.seed build/tcp_rx.seed > /dev/null
-    cmp -s receipts/qwen_layer_resident.seed build/tcp_rx.seed
+    if [ -f build/qwen.omtn ]; then
+        ./bin/resir_run_linux tcp-loopback build/qwen.omtn build/tcp_rx.omtn > /dev/null
+        cmp -s build/qwen.omtn build/tcp_rx.omtn
+    fi
     if [ -x ./bin/resir_omtn ]; then
         mkdir -p build/mesh_work
         ./bin/resir_run_linux mesh-loopback receipts/qwen_layer_resident.seed \

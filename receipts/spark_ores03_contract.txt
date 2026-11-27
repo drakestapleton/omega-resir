@@ -1,0 +1,30 @@
+=== OMEGA-RESIR AUTO-DERIVED PHYSICS CONTRACT ===
+chip=sm121 ir_ver=ORES02
+explicit_smem=0 derived_smem=262144 eff_smem=90112 chip_smem=101376
+explicit_regs=0 derived_regs=30 eff_regs=30 chip_ngpr=64
+act_bytes=16384 kv_bytes=16384 wt_bytes=229376 auto_derived=1
+tile=128x128x128 tile_vec=64 tiled=1 contract=PASS
+=== OMEGA-RESIR AUTO-DERIVED PHYSICS CONTRACT ===
+chip=amd-strix-halo ir_ver=ORES02
+explicit_smem=0 derived_smem=262144 eff_smem=47104 chip_smem=65536
+explicit_regs=0 derived_regs=30 eff_regs=30 chip_ngpr=106
+act_bytes=16384 kv_bytes=16384 wt_bytes=229376 auto_derived=1
+tile=64x64x64 tile_vec=64 tiled=1 contract=PASS
+=== OMEGA-RESIR PHYSICS REALIZATION SOLVER (SI2 PARETO) ===
+chip=sm121 budget_deadline_us=2000 budget_power_mw=20000 budget_max_err_q16=5000
+CAND quant=BF16 err_q16=256 est_lat_us=136 est_pwr_mw=45000 tile=64x128x64 status=OVER_POWER
+CAND quant=FP8 err_q16=1024 est_lat_us=76 est_pwr_mw=33750 tile=64x128x64 status=OVER_POWER
+CAND quant=NVFP4 err_q16=2560 est_lat_us=25 est_pwr_mw=23400 tile=64x128x64 status=OVER_POWER
+CAND quant=W4 err_q16=3072 est_lat_us=51 est_pwr_mw=24750 tile=64x128x64 status=OVER_POWER
+CAND quant=TERNARY err_q16=4608 est_lat_us=34 est_pwr_mw=17100 tile=64x128x64 status=FEASIBLE
+CAND quant=BIT1 err_q16=8192 est_lat_us=17 est_pwr_mw=11250 tile=64x128x64 status=OVER_MAX_ERR
+PARETO_SELECTED quant=TERNARY err_q16=4608 margin_err_q16=392 est_lat_us=34 margin_lat_us=1966 est_pwr_mw=17100 margin_pwr_mw=2900 eff_smem=11776 tile=64x128x64
+=== OMEGA-RESIR PHYSICS REALIZATION SOLVER (SI2 PARETO) ===
+chip=grace-x925 budget_deadline_us=2000 budget_power_mw=20000 budget_max_err_q16=5000
+CAND quant=BF16 err_q16=256 est_lat_us=1638 est_pwr_mw=15000 tile=128x1024x256 status=FEASIBLE
+CAND quant=FP8 err_q16=1024 est_lat_us=921 est_pwr_mw=11250 tile=256x1024x256 status=FEASIBLE
+CAND quant=NVFP4 err_q16=2560 est_lat_us=512 est_pwr_mw=7800 tile=256x1024x256 status=FEASIBLE
+CAND quant=W4 err_q16=3072 est_lat_us=614 est_pwr_mw=8250 tile=256x1024x256 status=FEASIBLE
+CAND quant=TERNARY err_q16=4608 est_lat_us=409 est_pwr_mw=5700 tile=256x1024x256 status=FEASIBLE
+CAND quant=BIT1 err_q16=8192 est_lat_us=204 est_pwr_mw=3750 tile=256x1024x256 status=OVER_MAX_ERR
+PARETO_SELECTED quant=BF16 err_q16=256 margin_err_q16=4744 est_lat_us=1638 margin_lat_us=362 est_pwr_mw=15000 margin_pwr_mw=5000 eff_smem=24576 tile=128x1024x256

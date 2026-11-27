@@ -1,10 +1,10 @@
-=== HWMON SAMPLE BEFORE (2026-11-27T19:35:20Z) ===
+=== HWMON SAMPLE BEFORE (2026-11-27T22:10:37Z) ===
 pci_000f_01_00_0_driver=UNBOUND
 nvidia_smi=NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.  
-thermal_zone0(acpitz)=51600 thermal_zone1(acpitz)=44300 thermal_zone2(acpitz)=51600 thermal_zone3(acpitz)=45700 thermal_zone4(acpitz)=46600 thermal_zone5(acpitz)=44700 thermal_zone6(acpitz)=45700 
-hwmon:acpitz:temp1_input=51600 hwmon:acpitz:temp2_input=44300 hwmon:acpitz:temp3_input=51600 hwmon:acpitz:temp4_input=45700 hwmon:acpitz:temp5_input=46600 hwmon:acpitz:temp6_input=44700 hwmon:acpitz:temp7_input=45700 hwmon:nvme:temp1_input=42850 hwmon:nvme:temp2_input=45850 hwmon:nvme:temp3_input=42850 hwmon:mt7925_phy0:temp1_input=40000 
-=== HWMON SAMPLE AFTER (2026-11-27T19:35:48Z) ===
+thermal_zone0(acpitz)=48800 thermal_zone1(acpitz)=43900 thermal_zone2(acpitz)=47000 thermal_zone3(acpitz)=48800 thermal_zone4(acpitz)=44100 thermal_zone5(acpitz)=43800 thermal_zone6(acpitz)=43800 
+hwmon:acpitz:temp1_input=48800 hwmon:acpitz:temp2_input=43900 hwmon:acpitz:temp3_input=47000 hwmon:acpitz:temp4_input=48800 hwmon:acpitz:temp5_input=44100 hwmon:acpitz:temp6_input=43800 hwmon:acpitz:temp7_input=43800 hwmon:nvme:temp1_input=42850 hwmon:nvme:temp2_input=44850 hwmon:nvme:temp3_input=42850 hwmon:mt7925_phy0:temp1_input=40000 
+=== HWMON SAMPLE AFTER (2026-11-27T22:11:07Z) ===
 pci_000f_01_00_0_driver=UNBOUND
 nvidia_smi=NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.  
-thermal_zone0(acpitz)=53400 thermal_zone1(acpitz)=46000 thermal_zone2(acpitz)=49400 thermal_zone3(acpitz)=46700 thermal_zone4(acpitz)=53400 thermal_zone5(acpitz)=45000 thermal_zone6(acpitz)=48300 
-hwmon:acpitz:temp1_input=53400 hwmon:acpitz:temp2_input=46000 hwmon:acpitz:temp3_input=49400 hwmon:acpitz:temp4_input=46700 hwmon:acpitz:temp5_input=53400 hwmon:acpitz:temp6_input=45000 hwmon:acpitz:temp7_input=48300 hwmon:nvme:temp1_input=42850 hwmon:nvme:temp2_input=46850 hwmon:nvme:temp3_input=42850 hwmon:mt7925_phy0:temp1_input=42000 
+thermal_zone0(acpitz)=51000 thermal_zone1(acpitz)=45800 thermal_zone2(acpitz)=51000 thermal_zone3(acpitz)=49900 thermal_zone4(acpitz)=48600 thermal_zone5(acpitz)=44700 thermal_zone6(acpitz)=46800 
+hwmon:acpitz:temp1_input=50700 hwmon:acpitz:temp2_input=45700 hwmon:acpitz:temp3_input=50700 hwmon:acpitz:temp4_input=49900 hwmon:acpitz:temp5_input=48900 hwmon:acpitz:temp6_input=44700 hwmon:acpitz:temp7_input=46800 hwmon:nvme:temp1_input=42850 hwmon:nvme:temp2_input=46850 hwmon:nvme:temp3_input=42850 hwmon:mt7925_phy0:temp1_input=42000 

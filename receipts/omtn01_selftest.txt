@@ -1,0 +1,1 @@
+OMTN01_SELFTEST PASS kat_hmac=PASS roundtrip=PASS tamper_hdr=REFUSED tamper_ct=REFUSED tamper_tag=REFUSED wrong_key=REFUSED replay=REFUSED mesh_job_rcpt=PASS mesh_tamper=REFUSED

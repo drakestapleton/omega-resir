@@ -1,5 +1,5 @@
-trial=1 target=x64-qemu timing_ns=58492652
-trial=2 target=x64-qemu timing_ns=62379246
-trial=3 target=x64-qemu timing_ns=60181515
-trial=4 target=x64-qemu timing_ns=47969793
-trial=5 target=x64-qemu timing_ns=47925888
+trial=1 target=x64-qemu timing_ns=48178863
+trial=2 target=x64-qemu timing_ns=59519602
+trial=3 target=x64-qemu timing_ns=61033427
+trial=4 target=x64-qemu timing_ns=59886503
+trial=5 target=x64-qemu timing_ns=48091037

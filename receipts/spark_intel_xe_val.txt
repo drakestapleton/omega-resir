@@ -1,1 +1,1 @@
-INTEL_XE_ISA_CHECK PASS bytes=1360 loop_lsc_loads=0 gpu_silicon=NOT_RUN
+INTEL_XE_ISA_CHECK PASS bytes=3472 loop_lsc_loads=0 gpu_silicon=NOT_RUN
