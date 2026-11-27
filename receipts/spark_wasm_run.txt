@@ -1,6 +1,0 @@
-WASM_SPARK_VERIFY PASS deterministic=1 wasm_bytes=13903 rev_err=0 avalanche_256b=131 hdist=[363,378,364,399,361,385,375,369]
-trial=1 target=wasm-spark-node timing_ns=4040164
-trial=2 target=wasm-spark-node timing_ns=1510317
-trial=3 target=wasm-spark-node timing_ns=1490142
-trial=4 target=wasm-spark-node timing_ns=1490605
-trial=5 target=wasm-spark-node timing_ns=1486237

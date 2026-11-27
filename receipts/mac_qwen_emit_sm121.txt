@@ -1,0 +1,1 @@
+RESIR_SM121_EMIT PASS insns=32 bytes=512 semantic_id=76b9de50923676ec3ffdae9da76d879e31fef6bd2d7450c1b6f638adac929987

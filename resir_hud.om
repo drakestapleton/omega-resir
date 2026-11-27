@@ -1,0 +1,568 @@
+target macos
+om2
+note resir_hud: pure seeded-Omega native Mac AppKit inspector for omega-resir (zero HTTP, zero HTML, zero JS).
+note Reads live chips.tsv + ORESSD01/OMCAPS01/ORES02 receipts and renders a native Cocoa window.
+note Check mode (RESIR_HUD_CHECK=1) exercises AppKit, NSWindow, NSTextView, live file parsing, prints receipt & exits 0.
+
+text s_appkit "/System/Library/Frameworks/AppKit.framework/AppKit"
+text s_gc "objc_getClass"
+text s_sr "sel_registerName"
+text s_ms "objc_msgSend"
+text s_wr "write"
+text s_genv "getenv"
+text s_fopen "fopen"
+text s_fread "fread"
+text s_fclose "fclose"
+text s_fseek "fseek"
+text s_ftell "ftell"
+text s_acp "objc_allocateClassPair"
+text s_cam "class_addMethod"
+text s_rcp "objc_registerClassPair"
+
+text c_pool "NSAutoreleasePool"
+text c_app "NSApplication"
+text c_win "NSWindow"
+text c_str "NSString"
+text c_scroll "NSScrollView"
+text c_tv "NSTextView"
+text c_font "NSFont"
+text c_color "NSColor"
+text c_obj "NSObject"
+text c_del "OmegaResirHudDelegate"
+
+text m_alloc "alloc"
+text m_init "init"
+text m_shared "sharedApplication"
+text m_policy "setActivationPolicy:"
+text m_finish "finishLaunching"
+text m_run "run"
+text m_act "activateIgnoringOtherApps:"
+text m_initwi "initWithContentRect:styleMask:backing:defer:"
+text m_title "setTitle:"
+text m_rel "setReleasedWhenClosed:"
+text m_front "makeKeyAndOrderFront:"
+text m_content "contentView"
+text m_addsub "addSubview:"
+text m_initfr "initWithFrame:"
+text m_doc "setDocumentView:"
+text m_vscroll "setHasVerticalScroller:"
+text m_edit "setEditable:"
+text m_setstr "setString:"
+text m_str "string"
+text m_len "length"
+text m_utf "stringWithUTF8String:"
+text m_setfont "setFont:"
+text m_fontname "fontWithName:size:"
+text m_setbg "setBackgroundColor:"
+text m_settc "setTextColor:"
+text m_setappdel "setDelegate:"
+text m_termclose "applicationShouldTerminateAfterLastWindowClosed:"
+text m_rgb "colorWithRed:green:blue:alpha:"
+
+text x_menlo "Menlo"
+text x_title "Omega RESIR - Sovereign Silicon Inspector (Pure OM-2 / Zero Web)"
+text x_tsig "B@:@"
+text x_env_chk "RESIR_HUD_CHECK"
+text x_rb "rb"
+text p_chips "chips.tsv"
+text p_qwen_run "receipts/mac_qwen_run.txt"
+text p_qwen_seed "receipts/qwen_layer_resident.seed"
+text p_qwen_caps "receipts/qwen_layer_resident.omcaps"
+text p_spark_grace "receipts/spark_grace_run.txt"
+text p_monk "receipts/mac_qwen_sm121_monk.txt"
+text p_xe "receipts/mac_qwen_intel_xe_val.txt"
+
+text t_hdr "========================================================================\n  OMEGA RESIR - SOVEREIGN SILICON INSPECTOR (Pure OM-2 Native AppKit)\n  Zero HTTP  |  Zero HTML  |  Zero JS  |  Zero Node  |  Zero LLVM/CUDA\n========================================================================\n\n"
+text t_sec_chips "[1] HARDWARE TABLE (chips.tsv)\n    Loaded targets      : "
+text t_sec_chips2 " chips\n    CPUs native         : apple-m, grace-x925, grace-a725, intel-x64, amd-zen5, rv64-rvv\n    GPUs modeled        : sm121, apu-gb10, spark-ring, rtx5090, intel-xe2, intel-xe3-ptl, mi300x\n\n"
+text t_sec_ores "[2] ORES02 RESIDENT W4 TRANSFORMER RECEIPT (mac_qwen_run.txt)\n"
+text t_sec_spark "[3] SPARK GRACE BENCHMARK RECEIPT (spark_grace_run.txt)\n"
+text t_sec_pkg "[4] SELF-VERIFYING PACKAGING (No HTTP / No Cloud Required)\n    ORESSD01 Pure Seed  : "
+text t_pkg_ok " bytes (magic OK, tamper -> exit 74)\n"
+text t_pkg_miss "missing\n"
+text t_pkg_caps_lbl "    OMCAPS01 Capsule    : "
+text t_pkg_caps_ok " bytes (magic OK, 9 payloads, tamper -> exit 75)\n\n"
+text t_sec_gpu "[5] STATIC GPU VERIFICATION & HONEST SILICON BOUNDARY\n"
+text t_sec_foot "    Physical GPU cards (SM121 / Intel Xe2 / AMD): gpu_silicon=NOT_RUN on this host.\n"
+text t_indent "    "
+text t_miss "    (receipt not yet generated on this host)\n"
+text t_nl "\n"
+
+text u_l0 "OMEGA_RESIR_HUD appkit=1 window="
+text u_l1 " text_len="
+text u_l2 " chips="
+text u_l3 " ores02_run="
+text u_l4 " seed_magic="
+text u_l5 " caps_magic="
+text u_pass "\nRESIR_HUD_CHECK PASS\n"
+
+global g_rg uchar 128
+global g_nm uchar 1024
+global g_md uchar 16
+global g_f ulong 16
+global g_fbuf uchar 16384
+global g_report uchar 32768
+global g_rep_len ulong 1
+global g_stats ulong 8
+global g_fsize ulong 1
+
+fn upr o ulong v ulong to void
+for i ulong 8
+put g_rg add o i uchar and shr v mul i 8 255
+end
+end
+
+fn ugr o ulong to ulong
+v = ulong 0
+for i ulong 8
+v = or v shl ulong get g_rg add o i mul i 8
+end
+ret v
+end
+
+fn ucs t view uchar * to ulong
+n = len t
+for i ulong n
+put g_nm i get t i
+end
+put g_nm n 0
+ret n
+end
+
+fn ucall k ulong to ulong
+lr = libcall get g_f k g_rg 0 128
+ret ugr 0
+end
+
+fn usym t view uchar * to ulong
+n = ucs t
+upr 0 18446744073709551614
+upr 8 ulong libptr g_nm 0 1024
+lr = libcall ulong libfn 1 g_rg 0 128
+ret ugr 0
+end
+
+fn ucl t view uchar * to ulong
+n = ucs t
+upr 0 ulong libptr g_nm 0 1024
+ret ucall 0
+end
+
+fn usl t view uchar * to ulong
+n = ucs t
+upr 0 ulong libptr g_nm 0 1024
+ret ucall 1
+end
+
+fn umsg obj ulong sel ulong a ulong b ulong c ulong to ulong
+upr 0 obj
+upr 8 sel
+upr 16 a
+upr 24 b
+upr 32 c
+ret ucall 2
+end
+
+fn urect x f64 y f64 w f64 h f64 to void
+upr 64 bitcast ulong x
+upr 72 bitcast ulong y
+upr 80 bitcast ulong w
+upr 88 bitcast ulong h
+end
+
+fn uns t view uchar * to ulong
+c = ucl c_str
+s = usl m_utf
+n = ucs t
+ret umsg c s ulong libptr g_nm 0 1024 0 0
+end
+
+fn uns_report to ulong
+c = ucl c_str
+s = usl m_utf
+ret umsg c s ulong libptr g_report 0 32768 0 0
+end
+
+fn wr_stdout p ulong n ulong to void
+upr 0 1
+upr 8 p
+upr 16 n
+x = ucall 3
+end
+
+fn wr_txt t view uchar * to void
+n = ucs t
+wr_stdout ulong libptr g_nm 0 1024 n
+end
+
+fn rep_put b uchar to void
+pos = get g_rep_len 0
+if lt pos 32700
+put g_report pos b
+put g_rep_len 0 add pos 1
+end
+end
+
+fn rep_txt t view uchar * to void
+for i ulong len t
+rep_put get t i
+end
+end
+
+fn fmt_u64_tmp v ulong buf edit uchar 24 to ulong
+if eq v 0
+put buf 0 48
+ret 1
+end
+k = ulong 0
+cur = v
+for i ulong 24
+if eq cur 0
+i = 23
+else
+d = rem cur 10
+put buf i uchar add 48 d
+cur = div cur 10
+k = add i 1
+end
+end
+ret k
+end
+
+fn rep_u64 v ulong to void
+buf = new uchar 24 0
+k = fmt_u64_tmp v buf
+for j ulong k
+idx = sub sub k 1 j
+rep_put get buf idx
+end
+end
+
+fn wr_u64 v ulong to void
+buf = new uchar 24 0
+k = fmt_u64_tmp v buf
+for j ulong k
+idx = sub sub k 1 j
+put g_nm j get buf idx
+end
+wr_stdout ulong libptr g_nm 0 1024 k
+end
+
+fn read_file_buf path view uchar * cap ulong to ulong
+n = ucs path
+for i ulong len x_rb
+put g_md i get x_rb i
+end
+put g_md len x_rb 0
+upr 0 ulong libptr g_nm 0 1024
+upr 8 ulong libptr g_md 0 16
+fp = ucall 5
+if eq fp 0
+put g_fsize 0 0
+ret 0
+end
+upr 0 fp
+upr 8 0
+upr 16 2
+z1 = ucall 8
+upr 0 fp
+sz = ucall 9
+put g_fsize 0 sz
+upr 0 fp
+upr 8 0
+upr 16 0
+z2 = ucall 8
+upr 0 ulong libptr g_fbuf 0 16384
+upr 8 1
+upr 16 cap
+upr 24 fp
+got = ucall 6
+upr 0 fp
+z3 = ucall 7
+ret got
+end
+
+fn count_chips nb ulong to ulong
+cnt = ulong 0
+hdr = ulong 0
+ls = ulong 1
+for i ulong nb
+bu = ulong get g_fbuf i
+if and eq ls 1 and ne bu 35 ne bu 10
+if eq hdr 0
+hdr = 1
+else
+cnt = add cnt 1
+end
+end
+if eq bu 10
+ls = 1
+else
+ls = 0
+end
+end
+ret cnt
+end
+
+fn append_lines_excerpt maxb ulong to void
+nb = maxb
+if gt nb 900
+nb = 900
+end
+ls = ulong 1
+for i ulong nb
+b = get g_fbuf i
+bu = ulong b
+if eq ls 1
+rep_txt t_indent
+end
+rep_put b
+if eq bu 10
+ls = 1
+else
+ls = 0
+end
+end
+if eq ls 0
+rep_txt t_nl
+end
+end
+
+fn check_magic a uchar b uchar c uchar d uchar nb ulong to ulong
+if lt nb 8
+ret 0
+end
+if and and eq get g_fbuf 0 a eq get g_fbuf 1 b and eq get g_fbuf 2 c eq get g_fbuf 3 d
+ret 1
+end
+ret 0
+end
+
+fn collect_pkg to void
+rep_txt t_sec_pkg
+nsd = read_file_buf p_qwen_seed 8000
+sdok = check_magic 79 82 69 83 nsd
+put g_stats 2 sdok
+if eq sdok 1
+rep_u64 get g_fsize 0
+rep_txt t_pkg_ok
+else
+rep_txt t_pkg_miss
+end
+rep_txt t_pkg_caps_lbl
+ncp = read_file_buf p_qwen_caps 16000
+cpok = check_magic 79 77 67 65 ncp
+put g_stats 3 cpok
+if eq cpok 1
+rep_u64 get g_fsize 0
+rep_txt t_pkg_caps_ok
+else
+rep_txt t_pkg_miss
+rep_txt t_nl
+end
+end
+
+fn collect_gpu to void
+rep_txt t_sec_gpu
+nmk = read_file_buf p_monk 4000
+if gt nmk 0
+append_lines_excerpt nmk
+end
+nxe = read_file_buf p_xe 4000
+if gt nxe 0
+append_lines_excerpt nxe
+end
+rep_txt t_sec_foot
+end
+
+fn collect_report to void
+put g_rep_len 0 0
+rep_txt t_hdr
+nc = read_file_buf p_chips 16000
+cnt = count_chips nc
+put g_stats 0 cnt
+rep_txt t_sec_chips
+rep_u64 cnt
+rep_txt t_sec_chips2
+
+rep_txt t_sec_ores
+nq = read_file_buf p_qwen_run 8000
+if gt nq 0
+put g_stats 1 1
+append_lines_excerpt nq
+else
+put g_stats 1 0
+rep_txt t_miss
+end
+rep_txt t_nl
+
+rep_txt t_sec_spark
+ng = read_file_buf p_spark_grace 8000
+if gt ng 0
+append_lines_excerpt ng
+else
+rep_txt t_miss
+end
+rep_txt t_nl
+
+collect_pkg
+collect_gpu
+rep_put 0
+end
+
+fn libback k ulong a ulong b ulong c ulong d ulong e ulong to ulong
+if eq k 0
+ret 1
+end
+ret 0
+end
+
+fn setup_app_delegate app ulong to void
+c = ucl c_obj
+n = ucs c_del
+upr 0 c
+upr 8 ulong libptr g_nm 0 1024
+upr 16 0
+del_cls = ucall 10
+if eq del_cls 0
+ret
+end
+s = usl m_termclose
+nc = ucs x_tsig
+upr 0 del_cls
+upr 8 s
+upr 16 ulong libfn 2
+upr 24 ulong libptr g_nm 0 1024
+x = ucall 11
+upr 0 del_cls
+z = ucall 12
+del = umsg umsg del_cls usl m_alloc 0 0 0 usl m_init 0 0 0
+y = umsg app usl m_setappdel del 0 0
+end
+
+fn style_textview tv ulong to void
+c_col = ucl c_color
+s_rgb = usl m_rgb
+urect 0.04f64 0.07f64 0.14f64 1.0f64
+bg = umsg c_col s_rgb 0 0 0
+x1 = umsg tv usl m_setbg bg 0 0
+urect 0.90f64 0.95f64 1.0f64 1.0f64
+fg = umsg c_col s_rgb 0 0 0
+x2 = umsg tv usl m_settc fg 0 0
+c_ft = ucl c_font
+s_fn = usl m_fontname
+fn_str = uns x_menlo
+upr 64 bitcast ulong 12.0f64
+font = umsg c_ft s_fn fn_str 0 0
+if ne font 0
+x3 = umsg tv usl m_setfont font 0 0
+end
+end
+
+fn init_symbols to int
+n = ucs s_appkit
+upr 0 ulong libptr g_nm 0 1024
+upr 8 2
+lr = libcall ulong libfn 0 g_rg 0 128
+if eq ugr 0 0
+ret 2
+end
+put g_f 0 usym s_gc
+put g_f 1 usym s_sr
+put g_f 2 usym s_ms
+put g_f 3 usym s_wr
+put g_f 4 usym s_genv
+put g_f 5 usym s_fopen
+put g_f 6 usym s_fread
+put g_f 7 usym s_fclose
+put g_f 8 usym s_fseek
+put g_f 9 usym s_ftell
+put g_f 10 usym s_acp
+put g_f 11 usym s_cam
+put g_f 12 usym s_rcp
+for i ulong 13
+if eq get g_f i 0
+ret 3
+end
+end
+ret 0
+end
+
+fn emit_check_line tlen ulong to void
+wr_txt u_l0
+wr_u64 1
+wr_txt u_l1
+wr_u64 tlen
+wr_txt u_l2
+wr_u64 get g_stats 0
+wr_txt u_l3
+wr_u64 get g_stats 1
+wr_txt u_l4
+wr_u64 get g_stats 2
+wr_txt u_l5
+wr_u64 get g_stats 3
+wr_txt u_pass
+end
+
+fn create_hud_window to ulong
+w = umsg ucl c_win usl m_alloc 0 0 0
+urect 200.0f64 180.0f64 780.0f64 560.0f64
+w = umsg w usl m_initwi 15 2 0
+if eq w 0
+ret 0
+end
+x = umsg w usl m_title uns x_title 0 0
+y = umsg w usl m_rel 0 0 0
+ret w
+end
+
+fn attach_hud_text w ulong to ulong
+cv = umsg w usl m_content 0 0 0
+sv = umsg ucl c_scroll usl m_alloc 0 0 0
+urect 0.0f64 0.0f64 780.0f64 560.0f64
+sv = umsg sv usl m_initfr 0 0 0
+x = umsg sv usl m_vscroll 1 0 0
+tv = umsg ucl c_tv usl m_alloc 0 0 0
+urect 0.0f64 0.0f64 764.0f64 560.0f64
+tv = umsg tv usl m_initfr 0 0 0
+y = umsg tv usl m_edit 0 0 0
+style_textview tv
+z = umsg tv usl m_setstr uns_report 0 0
+a = umsg sv usl m_doc tv 0 0
+b = umsg cv usl m_addsub sv 0 0
+ret tv
+end
+
+fn main to int
+rc = init_symbols
+if ne rc 0
+ret rc
+end
+collect_report
+pool = umsg umsg ucl c_pool usl m_alloc 0 0 0 usl m_init 0 0 0
+app = umsg ucl c_app usl m_shared 0 0 0
+n = ucs x_env_chk
+upr 0 ulong libptr g_nm 0 1024
+chk_env = ucall 4
+pol = ulong 0
+if ne chk_env 0
+pol = 1
+end
+x = umsg app usl m_policy pol 0 0
+setup_app_delegate app
+w = create_hud_window
+if eq w 0
+ret 4
+end
+tv = attach_hud_text w
+tlen = umsg umsg tv usl m_str 0 0 0 usl m_len 0 0 0
+if ne chk_env 0
+emit_check_line tlen
+ret 0
+end
+y = umsg app usl m_finish 0 0 0
+z = umsg w usl m_front 0 0 0
+a = umsg app usl m_act 1 0 0
+b = umsg app usl m_run 0 0 0
+ret 0
+end

@@ -1,0 +1,62 @@
+# Wolfram Math Verification Receipt (math-check)
+tool=WolframLanguageEvaluator (ServerName: Wolfram, session: Y1V8afYu, result uuid: 58092699-0fbd-48d9-a368-22a75615edef)
+sources=receipts/bench_mac_native.txt, receipts/bench_mac_qwen_native.txt, receipts/bench_spark_grace.txt, receipts/bench_spark_qwen_grace.txt, receipts/bench_spark_x64_emu.txt, receipts/bench_spark_qwen_x64_emu.txt, receipts/spark_rv64_emu.txt, receipts/spark_qwen_rv64_emu.txt, receipts/spark_hwmon_telemetry.txt
+
+## Exact Query Sent
+Module[{macO1, sparkO1, x64O1, rv64O1, macO2, sparkO2, x64O2, rv64O2, stats},
+  macO1 = {3349917, 3084625, 3061208, 2781333, 2712417};
+  sparkO1 = {1634846, 3373678, 1637566, 1639246, 3378973};
+  x64O1 = {58492652, 62379246, 60181515, 47969793, 47925888};
+  rv64O1 = {2765752, 3857665, 2824632, 2559718, 2326229};
+  macO2 = {575495625, 665925500, 533915416, 534334791, 538345583};
+  sparkO2 = {344472387, 371966322, 365042902, 349841201, 368465315};
+  x64O2 = {4028186074, 4015795695, 4028292829, 4030771283, 4015746849};
+  rv64O2 = {3690992, 3762401, 3688688, 3393630, 3462318};
+  stats[name_, xs_, work_] := <|
+    "name" -> name,
+    "min_ms" -> N[Min[xs]/10^6, 6],
+    "median_ms" -> N[Median[xs]/10^6, 6],
+    "max_ms" -> N[Max[xs]/10^6, 6],
+    "work_per_s_med" -> N[work / (Median[xs]/10^9), 6],
+    "work_per_s_peak" -> N[work / (Min[xs]/10^9), 6]
+  |>;
+  <|
+    "ores01" -> {
+      stats["apple-m", macO1, 20000*1024],
+      stats["grace-x925", sparkO1, 20000*1024],
+      stats["x64-qemu", x64O1, 20000*1024],
+      stats["rv64-qemu", rv64O1, 20000*128]
+    },
+    "ores02" -> {
+      stats["apple-m", macO2, 4000],
+      stats["grace-x925", sparkO2, 4000],
+      stats["x64-qemu", x64O2, 4000],
+      stats["rv64-qemu", rv64O2, 10000]
+    },
+    "speedups" -> <|
+      "ores01_spark_min_vs_mac_med" -> N[Median[macO1]/Min[sparkO1], 4],
+      "ores01_spark_med_vs_mac_med" -> N[Median[macO1]/Median[sparkO1], 4],
+      "ores01_spark_med_vs_x64_med" -> N[Median[x64O1]/Median[sparkO1], 4],
+      "ores01_spark_min_vs_x64_med" -> N[Median[x64O1]/Min[sparkO1], 4],
+      "ores02_spark_med_vs_mac_med" -> N[Median[macO2]/Median[sparkO2], 4],
+      "ores02_spark_min_vs_mac_min" -> N[Min[macO2]/Min[sparkO2], 4],
+      "ores02_spark_med_vs_x64_med" -> N[Median[x64O2]/Median[sparkO2], 4],
+      "ores02_mac_med_vs_x64_med" -> N[Median[x64O2]/Median[macO2], 4]
+    |>,
+    "packaging" -> <|
+      "seed_ores01_pct_of_4k" -> N[2314/4096*100, 4],
+      "seed_ores02_pct_of_4k" -> N[2173/4096*100, 4],
+      "seed_ores01_headroom_b" -> 4096 - 2314,
+      "seed_ores02_headroom_b" -> 4096 - 2173
+    |>,
+    "thermal_and_power" -> <|
+      "acpitz0_delta_C" -> N[(53400 - 51600)/1000, 3],
+      "acpitz4_delta_C" -> N[(53400 - 46600)/1000, 3],
+      "hist_nvml_power_ratio" -> N[47.15/4.96, 4],
+      "hist_nvml_temp_delta_C" -> 56 - 46
+    |>
+  |>
+]
+
+## Raw Reply
+<|"ores01" -> {<|"name" -> "apple-m", "min_ms" -> 2.712417`6., "median_ms" -> 3.061208`6., "max_ms" -> 3.349917`6., "work_per_s_med" -> 6.6901693710456786993892607102`6.*^9, "work_per_s_peak" -> 7.5504614519080215173404384355`6.*^9|>, <|"name" -> "grace-x925", "min_ms" -> 1.634846`6., "median_ms" -> 1.639246`6., "max_ms" -> 3.378973`6., "work_per_s_med" -> 1.24935488633188673329079345016`6.*^10, "work_per_s_peak" -> 1.25271738133133029043714209167`6.*^10|>, <|"name" -> "x64-qemu", "min_ms" -> 47.925888`6., "median_ms" -> 58.492652`6., "max_ms" -> 62.379246`6., "work_per_s_med" -> 3.501294487382791260686897903`6.*^8, "work_per_s_peak" -> 4.273264587189286925679916458`6.*^8|>, <|"name" -> "rv64-qemu", "min_ms" -> 2.326229`6., "median_ms" -> 2.765752`6., "max_ms" -> 3.857665`6., "work_per_s_med" -> 9.256072127942056988479082723`6.*^8, "work_per_s_peak" -> 1.100493545562367247592562899`6.*^9|>}, "ores02" -> {<|"name" -> "apple-m", "min_ms" -> 533.915416`6., "median_ms" -> 538.345583`6., "max_ms" -> 665.9255`6., "work_per_s_med" -> 7430.1714852186313935077`6., "work_per_s_peak" -> 7491.8233864968603940816`6.|>, <|"name" -> "grace-x925", "min_ms" -> 344.472387`6., "median_ms" -> 365.042902`6., "max_ms" -> 371.966322`6., "work_per_s_med" -> 10957.6161543883409079407`6., "work_per_s_peak" -> 11611.9612223083645888865`6.|>, <|"name" -> "x64-qemu", "min_ms" -> 4015.746849`6., "median_ms" -> 4028.186074`6., "max_ms" -> 4030.771283`6., "work_per_s_med" -> 993.0027874874183381629`6., "work_per_s_peak" -> 996.0787246825777189323`6.|>, <|"name" -> "rv64-qemu", "min_ms" -> 3.39363`6., "median_ms" -> 3.688688`6., "max_ms" -> 3.762401`6., "work_per_s_med" -> 2.7109910081850240519122246`6.*^6, "work_per_s_peak" -> 2.9466971944496011645347312`6.*^6|>}, "speedups" -> <|"ores01_spark_min_vs_mac_med" -> 1.8724748386086518241`4., "ores01_spark_med_vs_mac_med" -> 1.8674488148819640249`4., "ores01_spark_med_vs_x64_med" -> 35.6826565384329136689`4., "ores01_spark_min_vs_x64_med" -> 35.7786923049632809451`4., "ores02_spark_med_vs_mac_med" -> 1.4747460642311023486`4., "ores02_spark_min_vs_mac_min" -> 1.5499512766461597399`4., "ores02_spark_med_vs_x64_med" -> 11.0348291993361372083`4., "ores02_mac_med_vs_x64_med" -> 7.4825283260473969562`4.|>, "packaging" -> <|"seed_ores01_pct_of_4k" -> 56.494140625`4., "seed_ores02_pct_of_4k" -> 53.0517578125`4., "seed_ores01_headroom_b" -> 1782, "seed_ores02_headroom_b" -> 1923|>, "thermal_and_power" -> <|"acpitz0_delta_C" -> 1.8`3., "acpitz4_delta_C" -> 6.8`3., "hist_nvml_power_ratio" -> 9.506048387096774, "hist_nvml_temp_delta_C" -> 10|>|>

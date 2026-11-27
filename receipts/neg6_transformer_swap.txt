@@ -1,0 +1,1 @@
+RESIR_REFUSE code=71 reason=ERR_SWAP_IN_LOOP

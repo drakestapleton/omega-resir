@@ -1,0 +1,5 @@
+trial=1 target=grace-x925 layer_out_hash=11707745888376377915 timing_ns=344472387
+trial=2 target=grace-x925 layer_out_hash=11707745888376377915 timing_ns=371966322
+trial=3 target=grace-x925 layer_out_hash=11707745888376377915 timing_ns=365042902
+trial=4 target=grace-x925 layer_out_hash=11707745888376377915 timing_ns=349841201
+trial=5 target=grace-x925 layer_out_hash=11707745888376377915 timing_ns=368465315

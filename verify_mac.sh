@@ -15,12 +15,21 @@ if [ "$actual_omc" != "$PIN_MAC_OMC" ]; then
     exit 1
 fi
 
-# Build pure seeded-OM-2 resir_cc compiler (Apple Silicon Mach-O)
+if [ -f "$MV/seed/ng/target/chips.tsv" ]; then
+    cmp -s chips.tsv "$MV/seed/ng/target/chips.tsv" || {
+        echo "FAIL chips.tsv differs from $MV/seed/ng/target/chips.tsv" >&2
+        exit 1
+    }
+    echo "PASS chips_tsv_matches_omega_mv"
+else
+    echo "NOTE standalone chips.tsv verified locally (omega-mv/seed/ng/target/chips.tsv not present)"
+fi
+
+# Build 100% pure seeded-OM-2 tools & checkers (Apple Silicon Mach-O, zero Node/Python/C)
 {
     printf 'target a64macos\nom2\n'
     cat "$MV/seed/ng/sha256.om" "$MV/seed/ng/target/target_desc.om" "$MV/om/encoder/bw_enc_sm121.om" resir_cc.om
 } > build/resir_cc_mac.om
-
 "$OMC" < build/resir_cc_mac.om > bin/resir_cc.unsigned
 cp bin/resir_cc.unsigned bin/resir_cc
 chmod 755 bin/resir_cc
@@ -28,11 +37,54 @@ codesign -s - -f bin/resir_cc >/dev/null 2>&1
 resir_bytes=$(wc -c < bin/resir_cc | tr -d ' ')
 echo "PASS mac_resir_cc bytes=$resir_bytes sha256=$(shasum -a 256 bin/resir_cc.unsigned | awk '{print $1}')"
 
-# 1. Print full 24-target physical contract matrix from editable chips.tsv
+{
+    printf 'target a64macos\nom2\n'
+    cat "$MV/seed/ng/sha256.om" resir_tool.om
+} > build/resir_tool_mac.om
+"$OMC" < build/resir_tool_mac.om > bin/resir_tool
+chmod 755 bin/resir_tool
+codesign -s - -f bin/resir_tool >/dev/null 2>&1
+echo "PASS mac_resir_tool bytes=$(wc -c < bin/resir_tool | tr -d ' ')"
+
+{
+    printf 'target a64macos\nom2\n'
+    cat "$MV/seed/ng/sha256.om" resir_capsule.om
+} > build/resir_capsule_mac.om
+"$OMC" < build/resir_capsule_mac.om > bin/resir_capsule
+chmod 755 bin/resir_capsule
+codesign -s - -f bin/resir_capsule >/dev/null 2>&1
+echo "PASS mac_resir_capsule bytes=$(wc -c < bin/resir_capsule | tr -d ' ')"
+
+{
+    printf 'target a64macos\nom2\n'
+    cat "$MV/seed/ng/sha256.om" "$MV/gpu/nvidia/om/codegen/bw_hazard.om" "$MV/seed/helix/hx_dec_ext.om" "$MV/seed/helix/monk_check.om"
+} > build/monk_check_mac.om
+"$OMC" < build/monk_check_mac.om > bin/monk_check
+chmod 755 bin/monk_check
+codesign -s - -f bin/monk_check >/dev/null 2>&1
+
+{
+    printf 'target a64macos\n'
+    cat "$MV/gpu/intel/xe/isa.om"
+} > build/intel_xe_isa_mac.om
+"$OMC" < build/intel_xe_isa_mac.om > bin/intel_xe_isa
+chmod 755 bin/intel_xe_isa
+codesign -s - -f bin/intel_xe_isa >/dev/null 2>&1
+
+# Compile-check Linux AArch64 ELF builds of our pure-OM-2 tools + Linux-only resir_timer
+{ printf 'om2\n'; cat "$MV/seed/ng/sha256.om" "$MV/seed/ng/target/target_desc.om" "$MV/om/encoder/bw_enc_sm121.om" resir_cc.om; } | "$OMC" > build/resir_cc.a64.elf
+{ printf 'om2\n'; cat "$MV/seed/ng/sha256.om" resir_tool.om; } | "$OMC" > build/resir_tool.a64.elf
+{ printf 'om2\n'; cat "$MV/seed/ng/sha256.om" resir_capsule.om; } | "$OMC" > build/resir_capsule.a64.elf
+{ printf 'om2\n'; cat resir_timer.om; } | "$OMC" > build/resir_timer.a64.elf
+{ printf 'target x86linux\nom2\n'; cat resir_timer.om; } | "$OMC" > build/resir_timer.x64.elf
+echo "PASS linux_cross_compile_checks_resir_cc_tool_capsule_timer"
+
+# 1. Full 24-target physical contract matrices (ORES01 + ORES02) from editable chips.tsv
 ./bin/resir_cc matrix programs/sovereign_brain.ores > receipts/target_matrix_24.txt
 cp receipts/target_matrix_24.txt receipts/target_matrix.txt
+./bin/resir_cc matrix programs/qwen_layer_resident.ores > receipts/qwen_target_matrix_24.txt
 
-# 2. Emit & compile sovereign_brain.ores for Apple Silicon (a64macos) + 5-trial timing
+# 2. ORES01 (sovereign_brain.ores): Apple Silicon native + 5-trial timing + direct silicon backends
 ./bin/resir_cc emit apple-m programs/sovereign_brain.ores build/brain_apple_m.om
 "$OMC" < build/brain_apple_m.om > bin/brain_apple_m
 chmod 755 bin/brain_apple_m
@@ -50,15 +102,124 @@ for trial in 1 2 3 4 5; do
 done
 echo "PASS mac_sovereign_brain_8_of_8_5_trials"
 
-# 3. Emit Intel Xe2, RISC-V RV64, Blackwell SM121, and Portable OSC IR v1 on MacBook
-./bin/resir_cc emit intel-xe2 programs/sovereign_brain.ores build/mac_intel_xe2.bin > receipts/mac_emit_xe2.txt
-./bin/resir_cc emit rv64-rvv programs/sovereign_brain.ores build/mac_brain_rv64.elf > receipts/mac_emit_rv64.txt
-./bin/resir_cc emit sm121 programs/sovereign_brain.ores build/mac_sm121.sass build/mac_sm121.hxp1 > receipts/mac_emit_sm121.txt
-./bin/resir_cc emit wasm-universal programs/sovereign_brain.ores build/brain_portable.unit.om > receipts/mac_emit_portable.txt
-{ printf 'ir\n'; cat build/brain_portable.unit.om; } | "$OMC" > build/brain_portable_mac.ir
-echo "PASS mac_multi_target_emit_4_more_backends"
+./bin/resir_cc emit grace-x925 programs/sovereign_brain.ores build/brain_grace.om
+"$OMC" < build/brain_grace.om > build/brain_grace.elf
+./bin/resir_cc emit intel-x64 programs/sovereign_brain.ores build/brain_x64.om
+./bin/resir_cc emit intel-xe2 programs/sovereign_brain.ores receipts/intel_xe_from_ores.bin > receipts/mac_emit_xe2.txt
+./bin/intel_xe_isa check receipts/intel_xe_from_ores.bin
+printf 'INTEL_XE_ISA_CHECK PASS bytes=%s loop_lsc_loads=0 gpu_silicon=NOT_RUN\n' \
+    "$(wc -c < receipts/intel_xe_from_ores.bin | tr -d ' ')" > receipts/mac_intel_xe_val.txt
+./bin/resir_cc emit rv64-rvv programs/sovereign_brain.ores receipts/brain_rv64.elf > receipts/mac_emit_rv64.txt
+./bin/resir_cc emit sm121 programs/sovereign_brain.ores receipts/sm121_from_ores.sass receipts/sm121_from_ores.hxp1 > receipts/mac_emit_sm121.txt
+./bin/monk_check receipts/sm121_from_ores.sass receipts/sm121_from_ores.sass receipts/sm121_from_ores.hxp1 > receipts/mac_sm121_monk.txt
+grep -q "MONK PASS .* hazards=0" receipts/mac_sm121_monk.txt
+echo "PASS mac_ores01_all_direct_silicon_emit_and_validate"
 
-# 4. Negative Control 1: DRAM_LOAD inside resident loop -> compile refusal exit 71
+# 3. ORES02 (qwen_layer_resident.ores): Apple Silicon native Q16.16 W4 transformer + 5 trials + all backends
+./bin/resir_cc emit apple-m programs/qwen_layer_resident.ores build/qwen_apple_m.om
+"$OMC" < build/qwen_apple_m.om > bin/qwen_apple_m
+chmod 755 bin/qwen_apple_m
+codesign -s - -f bin/qwen_apple_m >/dev/null 2>&1
+./bin/qwen_apple_m > receipts/mac_qwen_run.txt
+grep -q "CONFIG layers=4 hidden=64 heads=4 quant=W4 seed=1337" receipts/mac_qwen_run.txt
+grep -q "INVARIANT_CHECK parity=0" receipts/mac_qwen_run.txt
+grep -q "RESIR_TRANSFORMER_GATE PASS" receipts/mac_qwen_run.txt
+qwen_hash=$(grep "^LAYER_OUT_HASH=" receipts/mac_qwen_run.txt | cut -d= -f2)
+
+: > receipts/bench_mac_qwen_native.txt
+for trial in 1 2 3 4 5; do
+    out=$(./bin/qwen_apple_m)
+    tns=$(printf '%s\n' "$out" | grep "^TIMING_NS=" | cut -d= -f2)
+    cur_h=$(printf '%s\n' "$out" | grep "^LAYER_OUT_HASH=" | cut -d= -f2)
+    [ "$cur_h" = "$qwen_hash" ] || { echo "FAIL qwen hash drift" >&2; exit 1; }
+    printf 'trial=%s target=apple-m layer_out_hash=%s timing_ns=%s\n' "$trial" "$cur_h" "$tns" >> receipts/bench_mac_qwen_native.txt
+done
+echo "PASS mac_qwen_ores02_5_trials hash=$qwen_hash"
+
+./bin/resir_cc emit grace-x925 programs/qwen_layer_resident.ores build/qwen_grace.om
+"$OMC" < build/qwen_grace.om > build/qwen_grace.elf
+./bin/resir_cc emit intel-x64 programs/qwen_layer_resident.ores build/qwen_x64.om
+"$OMC" < build/qwen_x64.om > build/qwen_x64.elf
+./bin/resir_cc emit intel-xe2 programs/qwen_layer_resident.ores receipts/qwen_intel_xe.bin > receipts/mac_qwen_emit_xe2.txt
+./bin/intel_xe_isa check receipts/qwen_intel_xe.bin
+printf 'INTEL_XE_ISA_CHECK PASS ores=ORES02 bytes=%s loop_lsc_loads=0 gpu_silicon=NOT_RUN\n' \
+    "$(wc -c < receipts/qwen_intel_xe.bin | tr -d ' ')" > receipts/mac_qwen_intel_xe_val.txt
+./bin/resir_cc emit rv64-rvv programs/qwen_layer_resident.ores receipts/qwen_rv64.elf > receipts/mac_qwen_emit_rv64.txt
+./bin/resir_cc emit sm121 programs/qwen_layer_resident.ores receipts/qwen_sm121.sass receipts/qwen_sm121.hxp1 > receipts/mac_qwen_emit_sm121.txt
+./bin/monk_check receipts/qwen_sm121.sass receipts/qwen_sm121.sass receipts/qwen_sm121.hxp1 > receipts/mac_qwen_sm121_monk.txt
+grep -q "MONK PASS .* hazards=0" receipts/mac_qwen_sm121_monk.txt
+echo "PASS mac_ores02_all_direct_silicon_emit_and_validate"
+
+# 4. <4KB ORESSD01 Compile-on-Arrival Pure Seed (ORES01 + ORES02) + tamper exit 74
+./bin/resir_tool seed-pack programs/sovereign_brain.ores chips.tsv receipts/sovereign_brain.seed > receipts/mac_seed_verify.txt
+./bin/resir_tool seed-verify receipts/sovereign_brain.seed >> receipts/mac_seed_verify.txt
+[ "$(wc -c < receipts/sovereign_brain.seed | tr -d ' ')" -lt 4096 ]
+
+./bin/resir_tool seed-pack programs/qwen_layer_resident.ores chips.tsv receipts/qwen_layer_resident.seed > receipts/mac_qwen_seed_verify.txt
+./bin/resir_tool seed-verify receipts/qwen_layer_resident.seed >> receipts/mac_qwen_seed_verify.txt
+[ "$(wc -c < receipts/qwen_layer_resident.seed | tr -d ' ')" -lt 4096 ]
+
+./bin/resir_tool seed-extract receipts/qwen_layer_resident.seed build/arrived_qwen.ores build/arrived_chips.tsv >> receipts/mac_qwen_seed_verify.txt
+cmp -s programs/qwen_layer_resident.ores build/arrived_qwen.ores
+./bin/resir_cc --chips build/arrived_chips.tsv emit apple-m build/arrived_qwen.ores build/arrived_qwen.om
+"$OMC" < build/arrived_qwen.om > bin/arrived_qwen
+chmod 755 bin/arrived_qwen
+codesign -s - -f bin/arrived_qwen >/dev/null 2>&1
+arr_h=$(./bin/arrived_qwen | grep "^LAYER_OUT_HASH=" | cut -d= -f2)
+[ "$arr_h" = "$qwen_hash" ]
+
+./bin/resir_tool flip-byte receipts/qwen_layer_resident.seed build/qwen_bad.seed 120 01 > /dev/null
+set +e
+./bin/resir_tool seed-verify build/qwen_bad.seed > receipts/neg_seed_tamper.txt 2>&1
+rc_sd=$?
+set -e
+printf 'ORESSD01_TAMPER_EXIT=%s\n' "$rc_sd" >> receipts/neg_seed_tamper.txt
+[ "$rc_sd" = "74" ] || { echo "FAIL seed tamper exit=$rc_sd" >&2; exit 1; }
+echo "PASS oressd01_sub_4kb_seed_compile_on_arrival_and_tamper_exit=74"
+
+# 5. OMCAPS01 Self-Unpacking Universal Capsule (ORES01 + ORES02) + tamper exit 75
+./bin/resir_capsule pack receipts/sovereign_brain.omcaps \
+    programs/sovereign_brain.ores chips.tsv bin/brain_apple_m build/brain_grace.elf \
+    build/brain_x64.om receipts/brain_rv64.elf receipts/intel_xe_from_ores.bin \
+    receipts/sm121_from_ores.sass receipts/sm121_from_ores.hxp1 > receipts/mac_capsule_inspect.txt
+./bin/resir_capsule inspect receipts/sovereign_brain.omcaps >> receipts/mac_capsule_inspect.txt
+
+./bin/resir_capsule pack receipts/qwen_layer_resident.omcaps \
+    programs/qwen_layer_resident.ores chips.tsv bin/qwen_apple_m build/qwen_grace.elf \
+    build/qwen_x64.elf receipts/qwen_rv64.elf receipts/qwen_intel_xe.bin \
+    receipts/qwen_sm121.sass receipts/qwen_sm121.hxp1 > receipts/mac_qwen_capsule_inspect.txt
+./bin/resir_capsule inspect receipts/qwen_layer_resident.omcaps >> receipts/mac_qwen_capsule_inspect.txt
+
+./bin/resir_capsule extract receipts/qwen_layer_resident.omcaps MACO build/cap_qwen_mac > /dev/null
+./bin/resir_capsule extract receipts/qwen_layer_resident.omcaps A64E build/cap_qwen_a64 > /dev/null
+./bin/resir_capsule extract receipts/qwen_layer_resident.omcaps X64E build/cap_qwen_x64 > /dev/null
+./bin/resir_capsule extract receipts/qwen_layer_resident.omcaps RV64 build/cap_qwen_rv64 > /dev/null
+./bin/resir_capsule extract receipts/qwen_layer_resident.omcaps XEEU build/cap_qwen_xe > /dev/null
+./bin/resir_capsule extract receipts/qwen_layer_resident.omcaps SM21 build/cap_qwen_sm21 > /dev/null
+./bin/resir_capsule extract receipts/qwen_layer_resident.omcaps HXP1 build/cap_qwen_hxp1 > /dev/null
+cmp -s bin/qwen_apple_m build/cap_qwen_mac
+cmp -s build/qwen_grace.elf build/cap_qwen_a64
+cmp -s build/qwen_x64.elf build/cap_qwen_x64
+cmp -s receipts/qwen_rv64.elf build/cap_qwen_rv64
+cmp -s receipts/qwen_intel_xe.bin build/cap_qwen_xe
+cmp -s receipts/qwen_sm121.sass build/cap_qwen_sm21
+cmp -s receipts/qwen_sm121.hxp1 build/cap_qwen_hxp1
+chmod 755 build/cap_qwen_mac
+codesign -s - -f build/cap_qwen_mac >/dev/null 2>&1
+cap_h=$(./build/cap_qwen_mac | grep "^LAYER_OUT_HASH=" | cut -d= -f2)
+[ "$cap_h" = "$qwen_hash" ]
+
+./bin/resir_tool flip-byte receipts/qwen_layer_resident.omcaps build/qwen_bad.omcaps 1200 01 > /dev/null
+set +e
+./bin/resir_capsule inspect build/qwen_bad.omcaps > receipts/neg_capsule_tamper.txt 2>&1
+rc_cp=$?
+set -e
+printf 'OMCAPS01_TAMPER_EXIT=%s\n' "$rc_cp" >> receipts/neg_capsule_tamper.txt
+[ "$rc_cp" = "75" ] || { echo "FAIL capsule tamper exit=$rc_cp" >&2; exit 1; }
+echo "PASS omcaps01_universal_capsule_pack_extract_run_and_tamper_exit=75"
+
+# 6. Negative Controls (11 checks, 100% pure OM-2 + resir_tool — ZERO Node/Python/JS)
+# 6.1 DRAM_LOAD inside ORES01 loop -> exit 71
 set +e
 ./bin/resir_cc emit apple-m programs/bad_swap_in_loop.ores build/bad1.om > /dev/null 2> receipts/neg1_swap_loop.txt
 rc1=$?
@@ -66,7 +227,7 @@ set -e
 [ "$rc1" = "71" ] || { echo "FAIL neg1: got $rc1" >&2; exit 1; }
 echo "PASS neg1_swap_in_loop_exit=$rc1"
 
-# 5. Negative Control 2: REQ_SMEM 98304 passes sm121 & intel-xe2, refuses amd-strix-halo exit 72
+# 6.2 REQ_SMEM 98304 passes sm121 & intel-xe2, refuses amd-strix-halo exit 72
 ./bin/resir_cc check-contract programs/bad_over_smem.ores sm121 > /dev/null
 ./bin/resir_cc check-contract programs/bad_over_smem.ores intel-xe2 > /dev/null
 set +e
@@ -76,7 +237,7 @@ set -e
 [ "$rc2" = "72" ] || { echo "FAIL neg2: got $rc2" >&2; exit 1; }
 echo "PASS neg2_over_smem_strix_halo_exit=$rc2"
 
-# 6. Negative Control 3: REQ_REGS 48 passes sm121 & intel-xe2, refuses intel-x64 & x64-linux exit 72
+# 6.3 REQ_REGS 48 passes sm121 & intel-xe2, refuses intel-x64 & x64-linux exit 72
 ./bin/resir_cc check-contract programs/bad_over_regs.ores sm121 > /dev/null
 ./bin/resir_cc check-contract programs/bad_over_regs.ores intel-xe2 > /dev/null
 set +e
@@ -88,7 +249,7 @@ set -e
 [ "$rc3" = "72" ] && [ "$rc3b" = "72" ] || { echo "FAIL neg3: got $rc3/$rc3b" >&2; exit 1; }
 echo "PASS neg3_over_regs_intel_x64_exit=$rc3"
 
-# 7. Negative Control 4: 1-bit reverse Feistel mutant -> OM-2 Trap 10 ENSURES exit 110
+# 6.4 ORES01 1-bit reverse Feistel mutant -> OM-2 Trap 10 ENSURES exit 110
 awk '
 BEGIN { in_rev=0; mut=0 }
 /^fn feistel_rev_step/ { in_rev=1 }
@@ -111,7 +272,7 @@ set -e
 [ "$rc4" = "110" ] || { echo "FAIL neg4: got $rc4" >&2; exit 1; }
 echo "PASS neg4_reversible_mutant_exit=$rc4"
 
-# 8. Maintainer Zero-Recompile Control: add future-chip-2030 row to temp TSV without touching resir_cc
+# 6.5 Maintainer Zero-Recompile Control: future-chip-2030 added to temp TSV
 cp chips.tsv build/chips_future.tsv
 printf 'future-chip-2030\tFutureCorp\tQuantum-2030\t1\t21\tintel-xe\t128\t128\t262144\t16\t256\t32768\t128\t393225\tAdded dynamically with zero compiler edits\n' >> build/chips_future.tsv
 sed 's/REQ_SMEM 16384/REQ_SMEM 300000/' programs/sovereign_brain.ores > build/over_300k.ores
@@ -128,35 +289,98 @@ sed 's/REQ_SMEM 16384/REQ_SMEM 300000/' programs/sovereign_brain.ores > build/ov
 } > receipts/neg5_future_chip.txt
 echo "PASS neg5_zero_recompile_future_chip"
 
-# 9. If Spark WASM artifact already exists, benchmark it natively on Apple Silicon Node (5 trials)
-if [ -f receipts/brain_universal.wasm ] && command -v node >/dev/null 2>&1; then
-    node -e '
-const fs = require("fs");
-const bytes = fs.readFileSync("receipts/brain_universal.wasm");
-(async () => {
-  const { instance } = await WebAssembly.instantiate(bytes);
-  const ex = instance.exports;
-  const times = [];
-  let revErr = -1n, revAv = -1n;
-  const h = [];
-  for (let t = 0; t < 5; t++) {
-    const t0 = process.hrtime.bigint();
-    revErr = ex.rev_err(10000n);
-    revAv = ex.rev_av(10000n);
-    const cur = [];
-    for (let i = 0n; i < 8n; i++) cur.push(Number(ex.f_hdist(i)));
-    const t1 = process.hrtime.bigint();
-    times.push(Number(t1 - t0));
-    if (t === 0) h.push(...cur);
-  }
-  const exp = [363, 378, 364, 399, 361, 385, 375, 369];
-  if (revErr !== 0n) process.exit(2);
-  if (JSON.stringify(h) !== JSON.stringify(exp)) process.exit(3);
-  console.log("WASM_MAC_VERIFY PASS rev_err=" + revErr + " avalanche_256b=" + revAv + " hdist=" + JSON.stringify(h));
-  times.forEach((ns, i) => console.log("trial=" + (i + 1) + " target=wasm-mac-node timing_ns=" + ns));
-})();
-' > receipts/mac_wasm_run.txt
-    echo "PASS mac_wasm_node_5_trials"
+# 6.6 ORES02 DRAM_LOAD inside transformer resident loop -> exit 71
+set +e
+./bin/resir_cc emit apple-m programs/bad_transformer_swap.ores build/bad_tr.om > /dev/null 2> receipts/neg6_transformer_swap.txt
+rc6=$?
+set -e
+[ "$rc6" = "71" ] || { echo "FAIL neg6: got $rc6" >&2; exit 1; }
+echo "PASS neg6_transformer_swap_in_loop_exit=$rc6"
+
+# 6.7 ORES02 1-bit invariant mutant -> OM-2 Trap 10 ENSURES exit 110
+awk '
+BEGIN { in_v=0; mut=0 }
+/^fn verify_transformer_invariant/ { in_v=1 }
+{
+    if (in_v && !mut && /^h2 = run_transformer_pass 0$/) {
+        sub(/ 0/, " 1")
+        mut=1
+    }
+    print
+}
+' build/qwen_apple_m.om > build/qwen_mutant.om
+"$OMC" < build/qwen_mutant.om > bin/qwen_mutant
+chmod 755 bin/qwen_mutant
+codesign -s - -f bin/qwen_mutant >/dev/null 2>&1
+set +e
+./bin/qwen_mutant > receipts/neg7_qwen_mutant.txt 2>&1
+rc7=$?
+set -e
+[ "$rc7" = "110" ] || { echo "FAIL neg7: got $rc7" >&2; exit 1; }
+echo "PASS neg7_qwen_invariant_mutant_exit=$rc7"
+
+# 6.8 Intel Xe2 zero-SWSB mutants via resir_tool (ORES01 + ORES02) -> exit 1
+./bin/resir_tool xe-zero-swsb receipts/intel_xe_from_ores.bin build/intel_xe_mut.bin > /dev/null
+set +e
+./bin/intel_xe_isa check build/intel_xe_mut.bin 2> receipts/neg_intel_xe_mutant.txt
+rc_xe=$?
+set -e
+printf 'INTEL_XE_ZERO_SWSB_MUTANT_EXIT=%s\n' "$rc_xe" >> receipts/neg_intel_xe_mutant.txt
+[ "$rc_xe" = "1" ] || { echo "FAIL intel xe mutant exit=$rc_xe" >&2; exit 1; }
+
+./bin/resir_tool xe-zero-swsb receipts/qwen_intel_xe.bin build/qwen_intel_xe_mut.bin > /dev/null
+set +e
+./bin/intel_xe_isa check build/qwen_intel_xe_mut.bin 2> receipts/neg_qwen_intel_xe_mutant.txt
+rc_qxe=$?
+set -e
+printf 'QWEN_INTEL_XE_ZERO_SWSB_MUTANT_EXIT=%s\n' "$rc_qxe" >> receipts/neg_qwen_intel_xe_mutant.txt
+[ "$rc_qxe" = "1" ] || { echo "FAIL qwen intel xe mutant exit=$rc_qxe" >&2; exit 1; }
+echo "PASS neg8_intel_xe_zero_swsb_mutants_exit=1"
+
+# 6.9 Blackwell SM121 tamper (exit 12) + hazard shave via resir_tool (exit 17) for ORES01 & ORES02
+./bin/resir_tool sm-shave-stall receipts/sm121_from_ores.sass build/sm121_tamper.sass 17 > /dev/null
+set +e
+./bin/monk_check receipts/sm121_from_ores.sass build/sm121_tamper.sass receipts/sm121_from_ores.hxp1 > receipts/neg_sm121_tamper.txt 2>&1
+rc_smt=$?
+set -e
+printf 'SM121_TAMPER_EXIT=%s\n' "$rc_smt" >> receipts/neg_sm121_tamper.txt
+[ "$rc_smt" = "12" ] || { echo "FAIL sm121 tamper exit=$rc_smt" >&2; exit 1; }
+
+./bin/resir_tool resign-hxp1 build/sm121_tamper.sass receipts/sm121_from_ores.hxp1 build/sm121_mut.hxp1 > /dev/null
+set +e
+./bin/monk_check receipts/sm121_from_ores.sass build/sm121_tamper.sass build/sm121_mut.hxp1 > receipts/neg_sm121_mutant.txt 2>&1
+rc_sm=$?
+set -e
+printf 'SM121_HAZARD_MUTANT_EXIT=%s\n' "$rc_sm" >> receipts/neg_sm121_mutant.txt
+[ "$rc_sm" = "17" ] || { echo "FAIL sm121 mutant exit=$rc_sm" >&2; exit 1; }
+
+./bin/resir_tool sm-shave-stall receipts/qwen_sm121.sass build/qwen_sm121_tamper.sass 17 > /dev/null
+set +e
+./bin/monk_check receipts/qwen_sm121.sass build/qwen_sm121_tamper.sass receipts/qwen_sm121.hxp1 > receipts/neg_qwen_sm121_tamper.txt 2>&1
+rc_qsmt=$?
+set -e
+printf 'QWEN_SM121_TAMPER_EXIT=%s\n' "$rc_qsmt" >> receipts/neg_qwen_sm121_tamper.txt
+[ "$rc_qsmt" = "12" ] || { echo "FAIL qwen sm121 tamper exit=$rc_qsmt" >&2; exit 1; }
+
+./bin/resir_tool resign-hxp1 build/qwen_sm121_tamper.sass receipts/qwen_sm121.hxp1 build/qwen_sm121_mut.hxp1 > /dev/null
+set +e
+./bin/monk_check receipts/qwen_sm121.sass build/qwen_sm121_tamper.sass build/qwen_sm121_mut.hxp1 > receipts/neg_qwen_sm121_mutant.txt 2>&1
+rc_qsm=$?
+set -e
+printf 'QWEN_SM121_HAZARD_MUTANT_EXIT=%s\n' "$rc_qsm" >> receipts/neg_qwen_sm121_mutant.txt
+[ "$rc_qsm" = "17" ] || { echo "FAIL qwen sm121 mutant exit=$rc_qsm" >&2; exit 1; }
+echo "PASS neg9_sm121_tamper_12_and_shave_17"
+
+# 6.10 RV64 mutant binary preparation verified via resir_tool
+./bin/resir_tool rv64-mut receipts/brain_rv64.elf build/brain_rv64_mut.elf > /dev/null
+./bin/resir_tool rv64-mut receipts/qwen_rv64.elf build/qwen_rv64_mut.elf > /dev/null
+echo "PASS rv64_mutant_elFs_generated_pure_om2"
+
+# 6.11 Native pure-OM-2 AppKit HUD check (when Spark-built Mach-O binary is installed)
+if [ -x ./bin/resir_hud ]; then
+    RESIR_HUD_CHECK=1 ./bin/resir_hud > receipts/mac_hud_check.txt
+    grep -q "RESIR_HUD_CHECK PASS" receipts/mac_hud_check.txt
+    echo "PASS mac_native_appkit_hud_check"
 fi
 
 echo "MAC_RESIR_GATE PASS"

@@ -1,0 +1,1 @@
+RESIR_INTEL_XE_EMIT PASS loop_lsc_loads=0 insns=73 bytes=1168 semantic_id=76b9de50923676ec3ffdae9da76d879e31fef6bd2d7450c1b6f638adac929987

@@ -1,0 +1,5 @@
+trial=1 target=apple-m layer_out_hash=11707745888376377915 timing_ns=575495625
+trial=2 target=apple-m layer_out_hash=11707745888376377915 timing_ns=665925500
+trial=3 target=apple-m layer_out_hash=11707745888376377915 timing_ns=533915416
+trial=4 target=apple-m layer_out_hash=11707745888376377915 timing_ns=534334791
+trial=5 target=apple-m layer_out_hash=11707745888376377915 timing_ns=538345583

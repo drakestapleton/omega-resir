@@ -1,1 +1,0 @@
-SPIRV_VAL_VULKAN1_3 PASS deterministic=1 spv_bytes=130592 disasm_lines=8772 gpu_silicon=NOT_RUN

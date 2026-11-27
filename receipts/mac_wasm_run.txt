@@ -1,6 +1,0 @@
-WASM_MAC_VERIFY PASS rev_err=0 avalanche_256b=131 hdist=[363,378,364,399,361,385,375,369]
-trial=1 target=wasm-mac-node timing_ns=3475834
-trial=2 target=wasm-mac-node timing_ns=1659500
-trial=3 target=wasm-mac-node timing_ns=1660333
-trial=4 target=wasm-mac-node timing_ns=1710709
-trial=5 target=wasm-mac-node timing_ns=1444791

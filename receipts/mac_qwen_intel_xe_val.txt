@@ -1,0 +1,1 @@
+INTEL_XE_ISA_CHECK PASS ores=ORES02 bytes=1168 loop_lsc_loads=0 gpu_silicon=NOT_RUN

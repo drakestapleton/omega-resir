@@ -1,0 +1,2 @@
+OMEGA_RESIR_HUD appkit=1 window=1 text_len=2617 chips=24 ores02_run=1 seed_magic=1 caps_magic=1
+RESIR_HUD_CHECK PASS

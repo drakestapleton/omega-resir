@@ -1,0 +1,13 @@
+OMCAPS01_PACK PASS bytes=167543 sections=9 payload_bytes=166975
+SEMANTIC_ID=76b9de50923676ec3ffdae9da76d879e31fef6bd2d7450c1b6f638adac929987
+OMCAPS01_INSPECT PASS bytes=167543 sections=9 payload_bytes=166975
+SEMANTIC_ID=76b9de50923676ec3ffdae9da76d879e31fef6bd2d7450c1b6f638adac929987
+SECTION 0 tag=ORES offset=568 length=216 sha256=76b9de50923676ec
+SECTION 1 tag=CHIP offset=784 length=4719 sha256=c76ff337d24857fb
+SECTION 2 tag=MACO offset=5503 length=51152 sha256=611708e0a61afedf
+SECTION 3 tag=A64E offset=56655 length=13484 sha256=5b5a8d9a8f71ffbc
+SECTION 4 tag=X64E offset=70139 length=95216 sha256=7fedd6e446cae0e8
+SECTION 5 tag=RV64 offset=165355 length=308 sha256=b3754adb9cf1fe5c
+SECTION 6 tag=XEEU offset=165663 length=1168 sha256=0da5cf6dd2275408
+SECTION 7 tag=SM21 offset=166831 length=512 sha256=31b92e8483ae818f
+SECTION 8 tag=HXP1 offset=167343 length=200 sha256=fbbc818bf98fe65e

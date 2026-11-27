@@ -1,5 +1,5 @@
-trial=1 target=rv64-qemu wall_ns=5830836 exit=0 steps=10000
-trial=2 target=rv64-qemu wall_ns=5239183 exit=0 steps=10000
-trial=3 target=rv64-qemu wall_ns=5541697 exit=0 steps=10000
-trial=4 target=rv64-qemu wall_ns=5756003 exit=0 steps=10000
-trial=5 target=rv64-qemu wall_ns=5874596 exit=0 steps=10000
+trial=1 target=rv64-qemu wall_ns=2765752 exit=0 steps=10000
+trial=2 target=rv64-qemu wall_ns=3857665 exit=0 steps=10000
+trial=3 target=rv64-qemu wall_ns=2824632 exit=0 steps=10000
+trial=4 target=rv64-qemu wall_ns=2559718 exit=0 steps=10000
+trial=5 target=rv64-qemu wall_ns=2326229 exit=0 steps=10000
