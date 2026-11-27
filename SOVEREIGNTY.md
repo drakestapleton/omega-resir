@@ -16,7 +16,7 @@ The following technologies are **permanently banned** from `omega-resir` source 
 ## Allowed Stack
 
 - **Compiler Seed:** Pinned pure-Omega `omc` (`68a590c37dfb1ec37a183f0032e02db1570db299266f574f65556edfc70feb9c` on macOS Apple Silicon; `85b84c6de85083e4d9d2368015c1ddcab3d863aada922be0e63d774dddf23134` on DGX Spark AArch64).
-- **Pure `.om` Sources:** `resir_cc.om`, `resir_tool.om`, `resir_capsule.om`, `resir_timer.om` (plus read-only `omega-mv` pure `.om` compositions: `sha256.om`, `target_desc.om`, `bw_enc_sm121.om`, `bw_hazard.om`, `hx_dec_ext.om`, `monk_check.om`, `isa.om`).
+- **Pure `.om` Sources:** `resir_cc.om`, `resir_tool.om`, `resir_capsule.om`, `resir_timer.om`, `resir_hud.om` (plus read-only `omega-mv` pure `.om` compositions: `sha256.om`, `target_desc.om`, `bw_enc_sm121.om`, `bw_hazard.om`, `hx_dec_ext.om`, `monk_check.om`, `isa.om`).
 - **Read-Only OS Inspection / Execution Oracles:** `sh`, `awk`, `sed`, `cmp`, `file`, `readelf`, `shasum`, `codesign`, `qemu-x86_64`, `qemu-riscv64`.
 
 ## Target Silicon Scope (Direct Native + Capsule + Seed)
