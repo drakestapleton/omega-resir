@@ -1,0 +1,228 @@
+# OMEGA-RESIR Lean 4 Formal Verification Receipt
+base_commit=d34a39ceca2f4635eceff7e9970cecc4147ab86c
+date_utc=2026-11-27T22:54:24Z
+toolchain=leanprover/lean4:v4.35.0
+lean_version=Lean (version 4.35.0, aarch64-unknown-linux-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)
+host=Linux aarch64
+oracle_only=true (zero runtime/product path dependency; pure Lean 4 Core/Init; zero network calls)
+
+## 1. Source SHA-256 Digests
+ca5f1f601d34c49079e38d7e7041eb0f2a9c227fbc1df0f404820069a052330c  proofs/lean-toolchain
+1cc50b6598310f63824814dc162f225e7f41a11b74d88318cac9b32129b69d27  proofs/lakefile.lean
+628cf2267929a53dd20ba9ace42ee02a91af40edad52133d61c4efbc3a1837f7  proofs/PhysicsContract.lean
+654be0a2d947969aa7980482eca0b31222b6badfc11ee5d0af827a13dd54cb59  proofs/AegisCap.lean
+d107323bb9aaf782b3009b14602b2f60019b2f19297483912de4f8dd69604b3f  proofs/ReversibleLive.lean
+eca1ae43b96e908c143ed49f5ecbc1b10cc460d84987ee15969c6fedf38fffce  proofs/ContainersMesh.lean
+7695306a0f4d5b57faa8ba851599f85e5478e254a475540db2be436aace17699  proofs/OmxTernary.lean
+16d04d91fd25ab74f7437b450891ecda6cfa4f5719f4441199524a031f63fa58  proofs/All.lean
+17974f46a7c39a37d037eda00b032be268b36ac0538dd697b03c9bd606461eaf  proofs/README.md
+
+## 2. Clean Build (lake clean && lake build)
+ℹ [2/8] Built ContainersMesh (4.0s)
+info: ContainersMesh.lean:465:0: 'OmegaResir.ContainersMesh.oressd01_strict_under_4kb' depends on axioms: [propext, Quot.sound]
+info: ContainersMesh.lean:466:0: 'OmegaResir.ContainersMesh.omcaps_v2_layout_sound' depends on axioms: [propext, Quot.sound]
+info: ContainersMesh.lean:467:0: 'OmegaResir.ContainersMesh.memo_empty_valid' depends on axioms: [propext, Quot.sound]
+info: ContainersMesh.lean:468:0: 'OmegaResir.ContainersMesh.omem_put_preserves_determinism' depends on axioms: [propext, Quot.sound]
+info: ContainersMesh.lean:469:0: 'OmegaResir.ContainersMesh.omem_put_rejects_equivocation' depends on axioms: [propext, Quot.sound]
+info: ContainersMesh.lean:470:0: 'OmegaResir.ContainersMesh.tsLeBool_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ContainersMesh.lean:471:0: 'OmegaResir.ContainersMesh.tsLt_trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ContainersMesh.lean:472:0: 'OmegaResir.ContainersMesh.tsLt_irrefl' depends on axioms: [propext, Quot.sound]
+info: ContainersMesh.lean:473:0: 'OmegaResir.ContainersMesh.tsLe_lt_trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ContainersMesh.lean:474:0: 'OmegaResir.ContainersMesh.tsLt_le_not' depends on axioms: [propext, Quot.sound]
+info: ContainersMesh.lean:475:0: 'OmegaResir.ContainersMesh.initReplayState_inv' depends on axioms: [propext, Quot.sound]
+info: ContainersMesh.lean:476:0: 'OmegaResir.ContainersMesh.omtn_watermark_strictly_advances' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ContainersMesh.lean:477:0: 'OmegaResir.ContainersMesh.omtn_accept_preserves_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ContainersMesh.lean:478:0: 'OmegaResir.ContainersMesh.omtn_replay_always_rejected' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ContainersMesh.lean:479:0: 'OmegaResir.ContainersMesh.neg_overlapping_capsule_rejected' depends on axioms: [propext]
+info: ContainersMesh.lean:480:0: 'OmegaResir.ContainersMesh.neg_omem_equivocation_rejected' depends on axioms: [propext]
+info: ContainersMesh.lean:481:0: 'OmegaResir.ContainersMesh.neg_omtn_replay_rejected' depends on axioms: [propext, Quot.sound]
+ℹ [3/8] Built ReversibleLive (4.2s)
+info: ReversibleLive.lean:340:0: 'OmegaResir.ReversibleLive.FeistelState.ext' depends on axioms: [Quot.sound]
+info: ReversibleLive.lean:341:0: 'OmegaResir.ReversibleLive.uint64_xor_cancel' depends on axioms: [propext, Quot.sound]
+info: ReversibleLive.lean:342:0: 'OmegaResir.ReversibleLive.feistel_rev_fwd' depends on axioms: [propext, Quot.sound]
+info: ReversibleLive.lean:343:0: 'OmegaResir.ReversibleLive.feistel_fwd_rev' depends on axioms: [propext, Quot.sound]
+info: ReversibleLive.lean:344:0: 'OmegaResir.ReversibleLive.feistel_multistep_unwind' depends on axioms: [propext, Quot.sound]
+info: ReversibleLive.lean:345:0: 'OmegaResir.ReversibleLive.pop64_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ReversibleLive.lean:346:0: 'OmegaResir.ReversibleLive.errBits_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ReversibleLive.lean:347:0: 'OmegaResir.ReversibleLive.feistel_zero_err_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ReversibleLive.lean:348:0: 'OmegaResir.ReversibleLive.omef01_concrete_zero_err_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ReversibleLive.lean:349:0: 'OmegaResir.ReversibleLive.hotswap_requires_proof' depends on axioms: [propext, Quot.sound]
+info: ReversibleLive.lean:350:0: 'OmegaResir.ReversibleLive.live_universal_exactness' does not depend on any axioms
+info: ReversibleLive.lean:351:0: 'OmegaResir.ReversibleLive.live_rollback_transitions_to_alarmed' depends on axioms: [propext]
+info: ReversibleLive.lean:352:0: 'OmegaResir.ReversibleLive.sparse_dot_eq_full_dot' depends on axioms: [propext]
+info: ReversibleLive.lean:353:0: 'OmegaResir.ReversibleLive.neg_mutated_rev_step_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ReversibleLive.lean:354:0: 'OmegaResir.ReversibleLive.neg_unproved_hotswap_refused' does not depend on any axioms
+ℹ [4/8] Built AegisCap (4.3s)
+info: AegisCap.lean:406:0: 'OmegaResir.AegisCap.aegOverlapCheck_false_iff_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: AegisCap.lean:407:0: 'OmegaResir.AegisCap.empty_table_valid' depends on axioms: [propext, Quot.sound]
+info: AegisCap.lean:408:0: 'OmegaResir.AegisCap.addRegion_preserves_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: AegisCap.lean:409:0: 'OmegaResir.AegisCap.aegis_access_safe_and_isolated' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: AegisCap.lean:410:0: 'OmegaResir.AegisCap.aegis_zero_raw_ptr' depends on axioms: [propext, Quot.sound]
+info: AegisCap.lean:411:0: 'OmegaResir.AegisCap.capMask_subsetBool_iff' depends on axioms: [propext]
+info: AegisCap.lean:412:0: 'OmegaResir.AegisCap.capMask_subset_refl' does not depend on any axioms
+info: AegisCap.lean:413:0: 'OmegaResir.AegisCap.capMask_subset_trans' does not depend on any axioms
+info: AegisCap.lean:414:0: 'OmegaResir.AegisCap.omcg_cap_attenuation_transitive' does not depend on any axioms
+info: AegisCap.lean:415:0: 'OmegaResir.AegisCap.omcg_dag_acyclic' depends on axioms: [propext, Quot.sound]
+info: AegisCap.lean:416:0: 'OmegaResir.AegisCap.omcg_budget_additive' depends on axioms: [propext, Quot.sound]
+info: AegisCap.lean:417:0: 'OmegaResir.AegisCap.omcg_budget_sound' depends on axioms: [propext, Quot.sound]
+info: AegisCap.lean:418:0: 'OmegaResir.AegisCap.neg_overlapping_regions_rejected' depends on axioms: [propext]
+info: AegisCap.lean:419:0: 'OmegaResir.AegisCap.neg_wrapping_and_oob_access_rejected' depends on axioms: [propext]
+info: AegisCap.lean:420:0: 'OmegaResir.AegisCap.neg_cap_escalation_rejected' depends on axioms: [propext]
+info: AegisCap.lean:421:0: 'OmegaResir.AegisCap.neg_budget_overflow_rejected' does not depend on any axioms
+ℹ [5/8] Built OmxTernary (4.3s)
+info: OmxTernary.lean:276:0: 'OmegaResir.OmxTernary.Trit.toDigit_lt_3' does not depend on any axioms
+info: OmxTernary.lean:277:0: 'OmegaResir.OmxTernary.Trit.ofDigit_toDigit' does not depend on any axioms
+info: OmxTernary.lean:278:0: 'OmegaResir.OmxTernary.Trit.toDigit_ofDigit' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:279:0: 'OmegaResir.OmxTernary.Trit.toDigit_eq_toInt_add_one' does not depend on any axioms
+info: OmxTernary.lean:280:0: 'OmegaResir.OmxTernary.encodeTrits_lt_243' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:281:0: 'OmegaResir.OmxTernary.div3Iter_eq_div_pow' depends on axioms: [propext]
+info: OmxTernary.lean:282:0: 'OmegaResir.OmxTernary.decode_encode_id' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:283:0: 'OmegaResir.OmxTernary.encode_decode_id' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:284:0: 'OmegaResir.OmxTernary.omx_encode_bijective' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:285:0: 'OmegaResir.OmxTernary.omx_decode_bijective' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:286:0: 'OmegaResir.OmxTernary.ternary_step_eq_mul' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:287:0: 'OmegaResir.OmxTernary.ternary_dot_eq_int_mul' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:288:0: 'OmegaResir.OmxTernary.packed_byte_dot_eq_int_mul' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:289:0: 'OmegaResir.OmxTernary.omx_admit_iff_in_image' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:290:0: 'OmegaResir.OmxTernary.omx_rejects_ge_243' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:291:0: 'OmegaResir.OmxTernary.neg_malformed_bytes_243_255_rejected' depends on axioms: [propext, Quot.sound]
+ℹ [6/8] Built PhysicsContract (4.9s)
+info: PhysicsContract.lean:611:0: 'OmegaResir.PhysicsContract.zero_swap_loop_invariant' depends on axioms: [propext, Quot.sound]
+info: PhysicsContract.lean:612:0: 'OmegaResir.PhysicsContract.anti_underreport_ge_derived' depends on axioms: [propext]
+info: PhysicsContract.lean:613:0: 'OmegaResir.PhysicsContract.anti_underreport_ge_explicit' depends on axioms: [propext]
+info: PhysicsContract.lean:614:0: 'OmegaResir.PhysicsContract.contract_fit_implies_both_fit' depends on axioms: [propext]
+info: PhysicsContract.lean:615:0: 'OmegaResir.PhysicsContract.chips24_all_positive_gpr' does not depend on any axioms
+info: PhysicsContract.lean:616:0: 'OmegaResir.PhysicsContract.chips24_all_positive_subgroup' does not depend on any axioms
+info: PhysicsContract.lean:617:0: 'OmegaResir.PhysicsContract.chips24_gpu_npu_have_smem' does not depend on any axioms
+info: PhysicsContract.lean:618:0: 'OmegaResir.PhysicsContract.tileLoop_tiled_fits' depends on axioms: [propext]
+info: PhysicsContract.lean:619:0: 'OmegaResir.PhysicsContract.hwContractOk_implies_limits' depends on axioms: [propext, Quot.sound]
+info: PhysicsContract.lean:620:0: 'OmegaResir.PhysicsContract.auto_tiled_transformer_sm121_exact' does not depend on any axioms
+info: PhysicsContract.lean:621:0: 'OmegaResir.PhysicsContract.auto_tiled_transformer_strix_halo_exact' does not depend on any axioms
+info: PhysicsContract.lean:622:0: 'OmegaResir.PhysicsContract.paretoLe_refl' depends on axioms: [propext]
+info: PhysicsContract.lean:623:0: 'OmegaResir.PhysicsContract.paretoLe_trans' depends on axioms: [propext, Quot.sound]
+info: PhysicsContract.lean:624:0: 'OmegaResir.PhysicsContract.paretoLe_of_lt' depends on axioms: [propext]
+info: PhysicsContract.lean:625:0: 'OmegaResir.PhysicsContract.paretoLe_of_not_lt' depends on axioms: [propext, Quot.sound]
+info: PhysicsContract.lean:626:0: 'OmegaResir.PhysicsContract.pareto_sound' depends on axioms: [propext, Quot.sound]
+info: PhysicsContract.lean:627:0: 'OmegaResir.PhysicsContract.pareto_optimal' depends on axioms: [propext, Quot.sound]
+info: PhysicsContract.lean:628:0: 'OmegaResir.PhysicsContract.pareto_infeasible_refuses' depends on axioms: [propext, Quot.sound]
+info: PhysicsContract.lean:629:0: 'OmegaResir.PhysicsContract.pareto_edge_sm121_selects_ternary' depends on axioms: [propext]
+info: PhysicsContract.lean:630:0: 'OmegaResir.PhysicsContract.pareto_edge_grace_selects_bf16' depends on axioms: [propext]
+info: PhysicsContract.lean:631:0: 'OmegaResir.PhysicsContract.neg_broken_swap_checker_violates_invariant' depends on axioms: [propext]
+info: PhysicsContract.lean:632:0: 'OmegaResir.PhysicsContract.neg_broken_underreport_admits_overflow' does not depend on any axioms
+info: PhysicsContract.lean:633:0: 'OmegaResir.PhysicsContract.neg_impossible_physics_refused' depends on axioms: [propext]
+✔ [7/8] Built All (211ms)
+Build completed successfully (8 jobs).
+LAKE_BUILD_EXIT=0
+
+## 3. Independent Kernel Verification (leanchecker All)
+LEANCHECKER_ALL_EXIT=0
+
+## 4. Complete Per-Module Compiler & #print axioms Verification
+--- PhysicsContract.lean ---
+'OmegaResir.PhysicsContract.zero_swap_loop_invariant' depends on axioms: [propext, Quot.sound]
+'OmegaResir.PhysicsContract.anti_underreport_ge_derived' depends on axioms: [propext]
+'OmegaResir.PhysicsContract.anti_underreport_ge_explicit' depends on axioms: [propext]
+'OmegaResir.PhysicsContract.contract_fit_implies_both_fit' depends on axioms: [propext]
+'OmegaResir.PhysicsContract.chips24_all_positive_gpr' does not depend on any axioms
+'OmegaResir.PhysicsContract.chips24_all_positive_subgroup' does not depend on any axioms
+'OmegaResir.PhysicsContract.chips24_gpu_npu_have_smem' does not depend on any axioms
+'OmegaResir.PhysicsContract.tileLoop_tiled_fits' depends on axioms: [propext]
+'OmegaResir.PhysicsContract.hwContractOk_implies_limits' depends on axioms: [propext, Quot.sound]
+'OmegaResir.PhysicsContract.auto_tiled_transformer_sm121_exact' does not depend on any axioms
+'OmegaResir.PhysicsContract.auto_tiled_transformer_strix_halo_exact' does not depend on any axioms
+'OmegaResir.PhysicsContract.paretoLe_refl' depends on axioms: [propext]
+'OmegaResir.PhysicsContract.paretoLe_trans' depends on axioms: [propext, Quot.sound]
+'OmegaResir.PhysicsContract.paretoLe_of_lt' depends on axioms: [propext]
+'OmegaResir.PhysicsContract.paretoLe_of_not_lt' depends on axioms: [propext, Quot.sound]
+'OmegaResir.PhysicsContract.pareto_sound' depends on axioms: [propext, Quot.sound]
+'OmegaResir.PhysicsContract.pareto_optimal' depends on axioms: [propext, Quot.sound]
+'OmegaResir.PhysicsContract.pareto_infeasible_refuses' depends on axioms: [propext, Quot.sound]
+'OmegaResir.PhysicsContract.pareto_edge_sm121_selects_ternary' depends on axioms: [propext]
+'OmegaResir.PhysicsContract.pareto_edge_grace_selects_bf16' depends on axioms: [propext]
+'OmegaResir.PhysicsContract.neg_broken_swap_checker_violates_invariant' depends on axioms: [propext]
+'OmegaResir.PhysicsContract.neg_broken_underreport_admits_overflow' does not depend on any axioms
+'OmegaResir.PhysicsContract.neg_impossible_physics_refused' depends on axioms: [propext]
+LEAN_PhysicsContract_EXIT=0
+--- AegisCap.lean ---
+'OmegaResir.AegisCap.aegOverlapCheck_false_iff_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaResir.AegisCap.empty_table_valid' depends on axioms: [propext, Quot.sound]
+'OmegaResir.AegisCap.addRegion_preserves_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaResir.AegisCap.aegis_access_safe_and_isolated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaResir.AegisCap.aegis_zero_raw_ptr' depends on axioms: [propext, Quot.sound]
+'OmegaResir.AegisCap.capMask_subsetBool_iff' depends on axioms: [propext]
+'OmegaResir.AegisCap.capMask_subset_refl' does not depend on any axioms
+'OmegaResir.AegisCap.capMask_subset_trans' does not depend on any axioms
+'OmegaResir.AegisCap.omcg_cap_attenuation_transitive' does not depend on any axioms
+'OmegaResir.AegisCap.omcg_dag_acyclic' depends on axioms: [propext, Quot.sound]
+'OmegaResir.AegisCap.omcg_budget_additive' depends on axioms: [propext, Quot.sound]
+'OmegaResir.AegisCap.omcg_budget_sound' depends on axioms: [propext, Quot.sound]
+'OmegaResir.AegisCap.neg_overlapping_regions_rejected' depends on axioms: [propext]
+'OmegaResir.AegisCap.neg_wrapping_and_oob_access_rejected' depends on axioms: [propext]
+'OmegaResir.AegisCap.neg_cap_escalation_rejected' depends on axioms: [propext]
+'OmegaResir.AegisCap.neg_budget_overflow_rejected' does not depend on any axioms
+LEAN_AegisCap_EXIT=0
+--- ReversibleLive.lean ---
+'OmegaResir.ReversibleLive.FeistelState.ext' depends on axioms: [Quot.sound]
+'OmegaResir.ReversibleLive.uint64_xor_cancel' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ReversibleLive.feistel_rev_fwd' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ReversibleLive.feistel_fwd_rev' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ReversibleLive.feistel_multistep_unwind' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ReversibleLive.pop64_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaResir.ReversibleLive.errBits_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaResir.ReversibleLive.feistel_zero_err_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaResir.ReversibleLive.omef01_concrete_zero_err_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaResir.ReversibleLive.hotswap_requires_proof' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ReversibleLive.live_universal_exactness' does not depend on any axioms
+'OmegaResir.ReversibleLive.live_rollback_transitions_to_alarmed' depends on axioms: [propext]
+'OmegaResir.ReversibleLive.sparse_dot_eq_full_dot' depends on axioms: [propext]
+'OmegaResir.ReversibleLive.neg_mutated_rev_step_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaResir.ReversibleLive.neg_unproved_hotswap_refused' does not depend on any axioms
+LEAN_ReversibleLive_EXIT=0
+--- ContainersMesh.lean ---
+'OmegaResir.ContainersMesh.oressd01_strict_under_4kb' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ContainersMesh.omcaps_v2_layout_sound' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ContainersMesh.memo_empty_valid' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ContainersMesh.omem_put_preserves_determinism' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ContainersMesh.omem_put_rejects_equivocation' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ContainersMesh.tsLeBool_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaResir.ContainersMesh.tsLt_trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaResir.ContainersMesh.tsLt_irrefl' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ContainersMesh.tsLe_lt_trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaResir.ContainersMesh.tsLt_le_not' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ContainersMesh.initReplayState_inv' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ContainersMesh.omtn_watermark_strictly_advances' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaResir.ContainersMesh.omtn_accept_preserves_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaResir.ContainersMesh.omtn_replay_always_rejected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaResir.ContainersMesh.neg_overlapping_capsule_rejected' depends on axioms: [propext]
+'OmegaResir.ContainersMesh.neg_omem_equivocation_rejected' depends on axioms: [propext]
+'OmegaResir.ContainersMesh.neg_omtn_replay_rejected' depends on axioms: [propext, Quot.sound]
+LEAN_ContainersMesh_EXIT=0
+--- OmxTernary.lean ---
+'OmegaResir.OmxTernary.Trit.toDigit_lt_3' does not depend on any axioms
+'OmegaResir.OmxTernary.Trit.ofDigit_toDigit' does not depend on any axioms
+'OmegaResir.OmxTernary.Trit.toDigit_ofDigit' depends on axioms: [propext, Quot.sound]
+'OmegaResir.OmxTernary.Trit.toDigit_eq_toInt_add_one' does not depend on any axioms
+'OmegaResir.OmxTernary.encodeTrits_lt_243' depends on axioms: [propext, Quot.sound]
+'OmegaResir.OmxTernary.div3Iter_eq_div_pow' depends on axioms: [propext]
+'OmegaResir.OmxTernary.decode_encode_id' depends on axioms: [propext, Quot.sound]
+'OmegaResir.OmxTernary.encode_decode_id' depends on axioms: [propext, Quot.sound]
+'OmegaResir.OmxTernary.omx_encode_bijective' depends on axioms: [propext, Quot.sound]
+'OmegaResir.OmxTernary.omx_decode_bijective' depends on axioms: [propext, Quot.sound]
+'OmegaResir.OmxTernary.ternary_step_eq_mul' depends on axioms: [propext, Quot.sound]
+'OmegaResir.OmxTernary.ternary_dot_eq_int_mul' depends on axioms: [propext, Quot.sound]
+'OmegaResir.OmxTernary.packed_byte_dot_eq_int_mul' depends on axioms: [propext, Quot.sound]
+'OmegaResir.OmxTernary.omx_admit_iff_in_image' depends on axioms: [propext, Quot.sound]
+'OmegaResir.OmxTernary.omx_rejects_ge_243' depends on axioms: [propext, Quot.sound]
+'OmegaResir.OmxTernary.neg_malformed_bytes_243_255_rejected' depends on axioms: [propext, Quot.sound]
+LEAN_OmxTernary_EXIT=0
+--- All.lean ---
+LEAN_All_EXIT=0
+
+## 5. Forbidden Construct & Non-Standard Axiom Audit
+theorem_count=87
+print_axioms_count=87
+FORBIDDEN_CONSTRUCTS=0
+NON_STANDARD_AXIOMS=0
+WARNINGS=0
+ERRORS=0
+LEAN4_VERIFY_GATE PASS
