@@ -1935,11 +1935,13 @@ fn rs_print_physics cid ulong to void
   rs_wr_all 1 rs_phy_k18
   if eq r TDK_OK
     rs_wr_all 1 rs_mat_pass
+    rs_wr_all 1 rs_nl
   else
     rs_wr_all 1 rs_mat_ref
     rs_wr_u64 1 r
+    rs_wr_all 1 rs_nl
+    exit RS_ERR_CONTRACT
   end
-  rs_wr_all 1 rs_nl
 end
 
 fn rs_has_si2_budget to bool
