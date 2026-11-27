@@ -1883,7 +1883,7 @@ fn rs_check_contract cid ulong fold_cpu_regs bool to ulong
     req_sm = get rs_phys 4
   end
   regs = get rs_phys 5
-  if fold_cpu_regs
+  if or fold_cpu_regs and eq get rs_phys 1 0 eq get rs_ch_smem cid 0
     regs = ulong 12
     put rs_phys 5 12
   end
