@@ -75,12 +75,17 @@ text p_ores03_spk "receipts/spark_ores03_run.txt"
 text p_ores03_con "receipts/ores03_contract.txt"
 text p_ores03_csp "receipts/spark_ores03_contract.txt"
 text p_spark_grace "receipts/spark_grace_run.txt"
+text p_rv64_run "receipts/spark_qwen_rv64_run.txt"
 text p_rv64_emu "receipts/spark_qwen_rv64_emu.txt"
 text p_rv64_par "receipts/rv64_parity.txt"
 text p_qwen_seed "receipts/qwen_layer_resident.seed"
 text p_qwen_caps "receipts/qwen_layer_resident.omcaps"
 text p_omtn_loc "receipts/omtn01_selftest.txt"
 text p_omtn_spk "receipts/spark_omtn_selftest.txt"
+text p_omtn_mesh "receipts/spark_omtn_mesh.txt"
+text p_memo_rec "receipts/memo_bench.txt"
+text p_live_rec "receipts/live_spec.txt"
+text p_tt_rec "receipts/timetravel_selftest.txt"
 text p_monk_mac "receipts/mac_qwen_sm121_monk.txt"
 text p_monk_spk "receipts/spark_qwen_sm121_monk.txt"
 text p_xe_mac "receipts/mac_qwen_intel_xe_val.txt"
@@ -122,7 +127,8 @@ text t_pkg_caps3 ", sem="
 text t_pkg_caps4 ", tamper -> exit 75)\n"
 text t_pkg_omtn_lbl "    OMTN01 Transport    :\n"
 
-text t_sec_gpu "[6] STATIC GPU VERIFICATION & HONEST SILICON BOUNDARY\n"
+text t_sec_live "[6] OMEGA-LIVE & TIME-TRAVEL (OMEM01 / OMSP01 / OMEF01)\n"
+text t_sec_gpu "[7] STATIC GPU VERIFICATION & HONEST SILICON BOUNDARY\n"
 text t_sec_foot "    Physical GPU cards (SM121 / Intel Xe2 / AMD): gpu_silicon=NOT_RUN on this host.\n"
 text t_indent "    "
 text t_miss "    (receipt not yet generated on this host)\n"
@@ -138,6 +144,9 @@ text u_l3 " ores02_run="
 text u_l3b " ores03_run="
 text u_l3c " rv64_rec="
 text u_l3d " omtn_rec="
+text u_l3e " memo_rec="
+text u_l3f " live_rec="
+text u_l3g " tt_rec="
 text u_l4 " seed_sha256="
 text u_l5 " caps_sha256="
 text u_l5b " caps_sec="
@@ -152,7 +161,7 @@ global g_f ulong 16
 global g_fbuf uchar 4194304
 global g_report uchar 65536
 global g_rep_len ulong 1
-global g_stats ulong 16
+global g_stats ulong 24
 global g_fsize ulong 1
 global g_row ulong 4
 
@@ -779,11 +788,16 @@ end
 if ne fbuf_u32 8 1
 ret 0
 end
-if ne fbuf_u32 12 0
+fl = fbuf_u32 12
+mlen = fbuf_u32 28
+if eq fl 0
+if ne mlen 0
 ret 0
 end
-if ne fbuf_u32 28 0
+else
+if or ne fl 1 ne mlen 32
 ret 0
+end
 end
 on = fbuf_u32 16
 cn = fbuf_u32 20
@@ -791,10 +805,11 @@ cc = fbuf_u32 24
 if or eq on 0 or eq cn 0 eq cc 0
 ret 0
 end
-if ne add 96 add on cn nb
+plen = add add on cn mlen
+if ne add 96 plen nb
 ret 0
 end
-hsh_hash2 0 64 96 add on cn
+hsh_hash2 0 64 96 plen
 if not dig_eq_fbuf 64 32
 ret 0
 end
@@ -952,7 +967,10 @@ append_lines_excerpt ng
 else
 rep_txt t_miss
 end
+nrv = read_file_buf p_rv64_run 8000
+if eq nrv 0
 nrv = read_file_buf p_rv64_par 8000
+end
 if eq nrv 0
 nrv = read_file_buf p_rv64_emu 8000
 end
@@ -1020,6 +1038,42 @@ put g_stats 9 1
 append_lines_excerpt ntn
 else
 put g_stats 9 0
+end
+nmsh = read_file_buf p_omtn_mesh 8000
+if gt nmsh 0
+put g_stats 9 1
+append_lines_excerpt nmsh
+end
+if eq get g_stats 9 0
+rep_txt t_miss
+end
+rep_txt t_nl
+end
+
+fn collect_live_and_tt to void
+rep_txt t_sec_live
+nm = read_file_buf p_memo_rec 4000
+if gt nm 0
+put g_stats 14 1
+append_lines_excerpt nm
+else
+put g_stats 14 0
+end
+nlv = read_file_buf p_live_rec 4000
+if gt nlv 0
+put g_stats 15 1
+append_lines_excerpt nlv
+else
+put g_stats 15 0
+end
+ntt = read_file_buf p_tt_rec 4000
+if gt ntt 0
+put g_stats 16 1
+append_lines_excerpt ntt
+else
+put g_stats 16 0
+end
+if and eq get g_stats 14 0 and eq get g_stats 15 0 eq get g_stats 16 0
 rep_txt t_miss
 end
 rep_txt t_nl
@@ -1065,6 +1119,7 @@ rep_txt t_nl
 
 collect_ores3_and_parity
 collect_pkg
+collect_live_and_tt
 collect_gpu
 rep_put 0
 end
@@ -1168,6 +1223,12 @@ wr_txt u_l3c
 wr_u64 get g_stats 8
 wr_txt u_l3d
 wr_u64 get g_stats 9
+wr_txt u_l3e
+wr_u64 get g_stats 14
+wr_txt u_l3f
+wr_u64 get g_stats 15
+wr_txt u_l3g
+wr_u64 get g_stats 16
 wr_txt u_l4
 wr_u64 get g_stats 2
 wr_txt u_l5

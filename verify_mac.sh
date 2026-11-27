@@ -17,11 +17,15 @@ cd "$ROOT"
 mkdir -p bin build receipts assets docs/evidence
 
 compose_resir_cc() {
-    for mod in resir_cc.om resir_ores3.om resir_rv64.om resir_xe.om resir_sm121.om; do
-        if [ -f "$mod" ]; then
-            cat "$mod"
-        fi
-    done
+    cat resir_cc.om
+    if [ -f resir_ores3.om ]; then
+        cat resir_ores3.om
+    fi
+    if [ -f resir_rv64.om ] && [ -f resir_xe.om ] && [ -f resir_sm121.om ]; then
+        cat resir_rv64.om resir_xe.om resir_sm121.om
+    elif [ -f resir_bk_legacy.om ]; then
+        cat resir_bk_legacy.om
+    fi
 }
 
 actual_omc=$(shasum -a 256 "$OMC" | awk '{print $1}')
@@ -93,6 +97,19 @@ codesign -s - -f bin/intel_xe_isa >/dev/null 2>&1
 { printf 'om2\n'; cat "$MV/seed/ng/sha256.om" resir_capsule.om; } | "$OMC" > build/resir_capsule.a64.elf
 { printf 'om2\n'; cat resir_timer.om; } | "$OMC" > build/resir_timer.a64.elf
 { printf 'target x86linux\nom2\n'; cat resir_timer.om; } | "$OMC" > build/resir_timer.x64.elf
+for mod_tool in resir_omtn resir_memo resir_live resir_timetravel; do
+    if [ -f "${mod_tool}.om" ]; then
+        { printf 'target a64macos\nom2\n'; cat "$MV/seed/ng/sha256.om" "${mod_tool}.om"; } > "build/${mod_tool}_mac.om"
+        "$OMC" < "build/${mod_tool}_mac.om" > "bin/${mod_tool}"
+        chmod 755 "bin/${mod_tool}"
+        codesign -s - -f "bin/${mod_tool}" >/dev/null 2>&1
+        { printf 'om2\n'; cat "$MV/seed/ng/sha256.om" "${mod_tool}.om"; } | "$OMC" > "build/${mod_tool}.a64.elf"
+    fi
+done
+if [ -f resir_run_linux.om ]; then
+    { printf 'om2\n'; cat "$MV/seed/ng/sha256.om" resir_run_linux.om; } | "$OMC" > build/resir_run_linux.a64.elf
+    { printf 'target x86linux\nom2\n'; cat "$MV/seed/ng/sha256.om" resir_run_linux.om; } | "$OMC" > build/resir_run_linux.x64.elf
+fi
 echo "PASS linux_cross_compile_checks_resir_cc_tool_capsule_timer"
 
 # 1. Full 24-target physical contract matrices (ORES01 + ORES02) from editable chips.tsv
@@ -396,6 +413,91 @@ echo "PASS neg9_sm121_tamper_12_and_shave_17"
 ./bin/resir_tool rv64-mut receipts/brain_rv64.elf build/brain_rv64_mut.elf > /dev/null
 ./bin/resir_tool rv64-mut receipts/qwen_rv64.elf build/qwen_rv64_mut.elf > /dev/null
 echo "PASS rv64_mutant_elFs_generated_pure_om2"
+
+# 6.10b Modular Track B3/B4/Pillar 3/OM3 + OMTN01 + OMEGA-LIVE + Time-Travel native Mac gates
+if [ -f resir_ores3.om ]; then
+    ./bin/resir_cc physics programs/auto_tiled_transformer.ores sm121 > receipts/ores03_contract.txt
+    grep -q "tiled=1" receipts/ores03_contract.txt
+    ./bin/resir_cc solve-physics programs/ores3_pareto_edge.ores sm121 >> receipts/ores03_contract.txt
+    grep -q "PARETO_SELECTED quant=TERNARY" receipts/ores03_contract.txt
+    set +e
+    ./bin/resir_cc physics programs/auto_tiled_transformer.ores spirv-vulkan > /dev/null 2>&1
+    rc_sv=$?
+    ./bin/resir_cc check-contract programs/bad_underreported_smem.ores sm121 > /dev/null 2>&1
+    rc_us=$?
+    ./bin/resir_cc solve-physics programs/bad_impossible_physics.ores sm121 > /dev/null 2>&1
+    rc_ip=$?
+    ./bin/resir_cc check-contract programs/bad_aegis_overlap.ores sm121 > /dev/null 2>&1
+    rc_ao=$?
+    ./bin/resir_cc check-contract programs/bad_aegis_bounds.ores sm121 > /dev/null 2>&1
+    rc_ab=$?
+    ./bin/resir_cc check-contract programs/bad_aegis_raw_ptr.ores sm121 > /dev/null 2>&1
+    rc_ar=$?
+    set -e
+    [ "$rc_sv" = "72" ] && [ "$rc_us" = "72" ] && [ "$rc_ip" = "72" ] || { echo "FAIL mac B3/P3 physics $rc_sv/$rc_us/$rc_ip" >&2; exit 1; }
+    [ "$rc_ao" = "77" ] && [ "$rc_ab" = "77" ] && [ "$rc_ar" = "77" ] || { echo "FAIL mac Aegis $rc_ao/$rc_ab/$rc_ar" >&2; exit 1; }
+    for mode in w4 ternary nvfp4 bit1; do
+        prog="programs/omega_ores3_${mode}.ores"
+        ./bin/resir_cc emit-weights "$prog" "build/ores3_${mode}.omwt" > /dev/null
+        ./bin/resir_cc verify-weights "build/ores3_${mode}.omwt" > /dev/null
+        ./bin/resir_cc emit apple-m "$prog" "build/ores3_${mode}_mac.om" > /dev/null
+        "$OMC" < "build/ores3_${mode}_mac.om" > "bin/ores3_${mode}_mac"
+        chmod 755 "bin/ores3_${mode}_mac"
+        codesign -s - -f "bin/ores3_${mode}_mac" >/dev/null 2>&1
+        "./bin/ores3_${mode}_mac" "build/ores3_${mode}.omwt" > "build/ores3_${mode}_mac.out"
+        grep -q "RESIR_ORES03_GATE PASS" "build/ores3_${mode}_mac.out"
+    done
+    cp build/ores3_ternary_mac.out receipts/ores03_run.txt
+    ./bin/resir_tool flip-byte build/ores3_w4.omwt build/ores3_w4_bad.omwt 64 01 > /dev/null
+    set +e
+    ./bin/resir_cc verify-weights build/ores3_w4_bad.omwt > /dev/null 2>&1
+    rc_wt1=$?
+    ./bin/ores3_w4_mac build/ores3_w4_bad.omwt > /dev/null 2>&1
+    rc_wt2=$?
+    set -e
+    [ "$rc_wt1" = "76" ] && [ "$rc_wt2" = "76" ] || { echo "FAIL mac OMWT tamper $rc_wt1/$rc_wt2" >&2; exit 1; }
+    echo "PASS mac_ores03_pareto_aegis_omwt_gates"
+fi
+if [ -x ./bin/resir_omtn ]; then
+    ./bin/resir_omtn selftest > receipts/omtn01_selftest.txt
+    grep -q "OMTN01_SELFTEST PASS" receipts/omtn01_selftest.txt
+    echo "PASS mac_omtn01_selftest"
+fi
+if [ -x ./bin/resir_memo ]; then
+    ./bin/resir_memo bench build/bench.omem > receipts/memo_bench.txt
+    grep -q "OMEM01_BENCH PASS" receipts/memo_bench.txt
+    ./bin/resir_tool flip-byte build/bench.omem build/bench_bad.omem 90 01 > /dev/null
+    set +e
+    ./bin/resir_memo verify build/bench_bad.omem > /dev/null 2>&1
+    rc_mt=$?
+    set -e
+    [ "$rc_mt" = "77" ] || { echo "FAIL mac OMEM01 tamper exit=$rc_mt" >&2; exit 1; }
+    echo "PASS mac_omem01_memo_and_tamper_77"
+fi
+if [ -x ./bin/resir_live ]; then
+    ./bin/resir_live run build/live_spec.omsp > receipts/live_spec.txt
+    grep -q "OMSP01_LIVE PASS" receipts/live_spec.txt
+    ./bin/resir_live verify-proof build/live_spec.omsp > /dev/null
+    ./bin/resir_live emit-unproved build/live_unproved.omsp > /dev/null
+    set +e
+    ./bin/resir_live verify-proof build/live_unproved.omsp > /dev/null 2>&1
+    rc_lu=$?
+    set -e
+    [ "$rc_lu" = "78" ] || { echo "FAIL mac OMSP01 unproved exit=$rc_lu" >&2; exit 1; }
+    echo "PASS mac_omsp01_live_and_unproved_78"
+fi
+if [ -x ./bin/resir_timetravel ]; then
+    mkdir -p build/tt_work
+    ./bin/resir_timetravel self-test build/tt_work > receipts/timetravel_selftest.txt
+    grep -q "REPLAY_PARITY=EXACT" receipts/timetravel_selftest.txt
+    grep -q "CAUSAL_ROOT_STEP=23" receipts/timetravel_selftest.txt
+    set +e
+    ./bin/resir_timetravel replay build/tt_work/selftest_tamper.omef > /dev/null 2>&1
+    rc_tt=$?
+    set -e
+    [ "$rc_tt" = "79" ] || { echo "FAIL mac OMEF01 tamper exit=$rc_tt" >&2; exit 1; }
+    echo "PASS mac_omef01_timetravel_and_tamper_79"
+fi
 
 # 6.11 Native pure-OM-2 AppKit HUD check (when Spark-built Mach-O binary is installed)
 if [ -x ./bin/resir_hud ]; then

@@ -32,11 +32,15 @@ if [ "$actual_sha" != "$PIN_SPARK_OMC" ]; then
 fi
 
 compose_resir_cc() {
-    for mod in resir_cc.om resir_ores3.om resir_rv64.om resir_xe.om resir_sm121.om; do
-        if [ -f "$mod" ]; then
-            cat "$mod"
-        fi
-    done
+    cat resir_cc.om
+    if [ -f resir_ores3.om ]; then
+        cat resir_ores3.om
+    fi
+    if [ -f resir_rv64.om ] && [ -f resir_xe.om ] && [ -f resir_sm121.om ]; then
+        cat resir_rv64.om resir_xe.om resir_sm121.om
+    elif [ -f resir_bk_legacy.om ]; then
+        cat resir_bk_legacy.om
+    fi
 }
 
 if [ -f "$CANON/seed/ng/target/chips.tsv" ]; then
@@ -107,6 +111,43 @@ file build/resir_cc.a64macos | grep -q "Mach-O 64-bit arm64"
 file build/resir_tool.a64macos | grep -q "Mach-O 64-bit arm64"
 file build/resir_capsule.a64macos | grep -q "Mach-O 64-bit arm64"
 file build/resir_timer.x64.elf | grep -q "ELF 64-bit.*x86-64"
+
+# Optional modular pure-OM-2 tools (Track B5 / Pillars 1, 2, 4, 5)
+if [ -f resir_omtn.om ]; then
+    { printf 'om2\n'; cat "$CANON/seed/ng/sha256.om" resir_omtn.om; } | "$OMC" > bin/resir_omtn.tmp
+    chmod +x bin/resir_omtn.tmp && mv -f bin/resir_omtn.tmp bin/resir_omtn
+    { printf 'target a64macos\nom2\n'; cat "$CANON/seed/ng/sha256.om" resir_omtn.om; } | "$OMC" > build/resir_omtn.a64macos
+    { printf 'target x86linux\nom2\n'; cat "$CANON/seed/ng/sha256.om" resir_omtn.om; } | "$OMC" > build/resir_omtn.x64.elf
+    file build/resir_omtn.a64macos | grep -q "Mach-O 64-bit arm64"
+    file build/resir_omtn.x64.elf | grep -q "ELF 64-bit.*x86-64"
+fi
+if [ -f resir_run_linux.om ]; then
+    { printf 'om2\n'; cat "$CANON/seed/ng/sha256.om" resir_run_linux.om; } | "$OMC" > bin/resir_run_linux.tmp
+    chmod +x bin/resir_run_linux.tmp && mv -f bin/resir_run_linux.tmp bin/resir_run_linux
+    { printf 'target x86linux\nom2\n'; cat "$CANON/seed/ng/sha256.om" resir_run_linux.om; } | "$OMC" > build/resir_run_linux.x64.elf
+    file build/resir_run_linux.x64.elf | grep -q "ELF 64-bit.*x86-64"
+fi
+if [ -f resir_memo.om ]; then
+    { printf 'om2\n'; cat "$CANON/seed/ng/sha256.om" resir_memo.om; } | "$OMC" > bin/resir_memo.tmp
+    chmod +x bin/resir_memo.tmp && mv -f bin/resir_memo.tmp bin/resir_memo
+    { printf 'target a64macos\nom2\n'; cat "$CANON/seed/ng/sha256.om" resir_memo.om; } | "$OMC" > build/resir_memo.a64macos
+    file build/resir_memo.a64macos | grep -q "Mach-O 64-bit arm64"
+fi
+if [ -f resir_live.om ]; then
+    { printf 'om2\n'; cat "$CANON/seed/ng/sha256.om" resir_live.om; } | "$OMC" > bin/resir_live.tmp
+    chmod +x bin/resir_live.tmp && mv -f bin/resir_live.tmp bin/resir_live
+    { printf 'target a64macos\nom2\n'; cat "$CANON/seed/ng/sha256.om" resir_live.om; } | "$OMC" > build/resir_live.a64macos
+    file build/resir_live.a64macos | grep -q "Mach-O 64-bit arm64"
+fi
+if [ -f resir_timetravel.om ]; then
+    { printf 'om2\n'; cat "$CANON/seed/ng/sha256.om" resir_timetravel.om; } | "$OMC" > bin/resir_timetravel.tmp
+    chmod +x bin/resir_timetravel.tmp && mv -f bin/resir_timetravel.tmp bin/resir_timetravel
+    { printf 'target a64macos\nom2\n'; cat "$CANON/seed/ng/sha256.om" resir_timetravel.om; } | "$OMC" > build/resir_timetravel.a64macos
+    { printf 'target x86linux\nom2\n'; cat "$CANON/seed/ng/sha256.om" resir_timetravel.om; } | "$OMC" > build/resir_timetravel.x64.elf
+    chmod +x build/resir_timetravel.x64.elf
+    file build/resir_timetravel.a64macos | grep -q "Mach-O 64-bit arm64"
+    file build/resir_timetravel.x64.elf | grep -q "ELF 64-bit.*x86-64"
+fi
 
 if [ -f "$CANON/seed/ng/src/ir.om" ] && [ -f "$CANON/seed/ng/src/main.om" ]; then
     cat "$CANON/seed/ng/src/ir.om" "$CANON/seed/ng/src/front.om" "$CANON/seed/ng/src/opt.om" "$CANON/seed/ng/src/a64.om" "$CANON/seed/ng/src/main.om" | "$OMC" > build/ng.tmp
@@ -252,22 +293,35 @@ done
 
 ./bin/resir_cc emit rv64-rvv programs/qwen_layer_resident.ores receipts/qwen_rv64.elf > receipts/spark_qwen_rv64_emit.txt
 chmod +x receipts/qwen_rv64.elf
+if [ -f resir_rv64.om ]; then
+    qemu-riscv64 ./receipts/qwen_rv64.elf > receipts/spark_qwen_rv64_run.txt
+    grep -q "RESIR_TRANSFORMER_GATE PASS" receipts/spark_qwen_rv64_run.txt
+    qwen_rv64_h=$(grep "^LAYER_OUT_HASH=" receipts/spark_qwen_rv64_run.txt | cut -d= -f2)
+    [ "$qwen_grace_h" = "$qwen_rv64_h" ] || { echo "FAIL 3-way bit-exact parity grace=$qwen_grace_h rv64=$qwen_rv64_h" >&2; exit 1; }
+fi
 : > receipts/spark_qwen_rv64_emu.txt
 for trial in 1 2 3 4 5; do
-    ns=$(./bin/resir_timer "$QEMU_RV64" ./receipts/qwen_rv64.elf)
+    ns=$(./bin/resir_timer "$QEMU_RV64" ./receipts/qwen_rv64.elf | tail -n 1)
     printf 'trial=%s target=rv64-qemu wall_ns=%s exit=0 steps=10000\n' "$trial" "$ns" >> receipts/spark_qwen_rv64_emu.txt
 done
 ./bin/resir_tool rv64-mut receipts/qwen_rv64.elf build/qwen_rv64_mut.elf > /dev/null
 chmod +x build/qwen_rv64_mut.elf
 set +e
-qemu-riscv64 ./build/qwen_rv64_mut.elf
+qemu-riscv64 ./build/qwen_rv64_mut.elf > /dev/null 2>&1
 rc_qrv=$?
 set -e
 printf 'QWEN_RV64_1BIT_REV_MUTANT_EXIT=%s\n' "$rc_qrv" > receipts/neg_qwen_rv64_mutant.txt
 [ "$rc_qrv" != "0" ] || { echo "FAIL qwen rv64 mutant exited 0" >&2; exit 1; }
+if [ -f resir_rv64.om ]; then
+    [ "$rc_qrv" = "110" ] || { echo "FAIL full RV64 mutant expected exit=110 got=$rc_qrv" >&2; exit 1; }
+fi
 
 ./bin/resir_cc emit intel-xe2 programs/qwen_layer_resident.ores receipts/qwen_intel_xe.bin > receipts/spark_qwen_intel_xe_emit.txt
 ./bin/intel_xe_isa check receipts/qwen_intel_xe.bin
+if [ -f resir_xe.om ]; then
+    ./bin/resir_cc emit intel-xe3-ptl programs/qwen_layer_resident.ores build/qwen_intel_xe3.bin > /dev/null
+    ./bin/intel_xe_isa check build/qwen_intel_xe3.bin
+fi
 printf 'INTEL_XE_ISA_CHECK PASS ores=ORES02 bytes=%s loop_lsc_loads=0 gpu_silicon=NOT_RUN\n' \
     "$(wc -c < receipts/qwen_intel_xe.bin)" > receipts/spark_qwen_intel_xe_val.txt
 ./bin/resir_tool xe-zero-swsb receipts/qwen_intel_xe.bin build/qwen_intel_xe_mut.bin > /dev/null
@@ -281,6 +335,12 @@ printf 'QWEN_INTEL_XE_ZERO_SWSB_MUTANT_EXIT=%s\n' "$rc_qxe" >> receipts/neg_qwen
 ./bin/resir_cc emit sm121 programs/qwen_layer_resident.ores receipts/qwen_sm121.sass receipts/qwen_sm121.hxp1 > receipts/spark_qwen_sm121_emit.txt
 ./bin/monk_check receipts/qwen_sm121.sass receipts/qwen_sm121.sass receipts/qwen_sm121.hxp1 > receipts/spark_qwen_sm121_monk.txt
 grep -q "MONK PASS .* hazards=0" receipts/spark_qwen_sm121_monk.txt
+if [ -f resir_sm121.om ]; then
+    for smt in apu-gb10 spark-ring rtx5090; do
+        ./bin/resir_cc emit "$smt" programs/qwen_layer_resident.ores "build/qwen_${smt}.sass" "build/qwen_${smt}.hxp1" > /dev/null
+        ./bin/monk_check "build/qwen_${smt}.sass" "build/qwen_${smt}.sass" "build/qwen_${smt}.hxp1" | grep -q "MONK PASS .* hazards=0"
+    done
+fi
 ./bin/resir_tool sm-shave-stall receipts/qwen_sm121.sass build/qwen_sm121_tamper.sass 17 > /dev/null
 set +e
 ./bin/monk_check receipts/qwen_sm121.sass build/qwen_sm121_tamper.sass receipts/qwen_sm121.hxp1 > receipts/neg_qwen_sm121_tamper.txt 2>&1
@@ -362,6 +422,222 @@ set +e
 rc7=$?
 set -e
 [ "$rc7" = "110" ] || { echo "FAIL qwen mutant exit=$rc7" >&2; exit 1; }
+
+# 9. Track B3 + B4 + Pillar 3 + OM-3 Aegis (ORES03 + OMWT01)
+if [ -f resir_ores3.om ]; then
+    ./bin/resir_cc physics programs/auto_tiled_transformer.ores sm121 > receipts/spark_ores03_contract.txt
+    grep -q "tiled=1" receipts/spark_ores03_contract.txt
+    ./bin/resir_cc physics programs/auto_tiled_transformer.ores amd-strix-halo >> receipts/spark_ores03_contract.txt
+    set +e
+    ./bin/resir_cc physics programs/auto_tiled_transformer.ores spirv-vulkan > /dev/null 2>&1
+    rc_sv=$?
+    ./bin/resir_cc check-contract programs/bad_underreported_smem.ores sm121 > /dev/null 2>&1
+    rc_us=$?
+    ./bin/resir_cc check-contract programs/bad_aegis_overlap.ores sm121 > /dev/null 2>&1
+    rc_ao=$?
+    ./bin/resir_cc check-contract programs/bad_aegis_bounds.ores sm121 > /dev/null 2>&1
+    rc_ab=$?
+    ./bin/resir_cc check-contract programs/bad_aegis_raw_ptr.ores sm121 > /dev/null 2>&1
+    rc_ar=$?
+    set -e
+    [ "$rc_sv" = "72" ] && [ "$rc_us" = "72" ] || { echo "FAIL B3 physics neg sv=$rc_sv us=$rc_us" >&2; exit 1; }
+    [ "$rc_ao" = "77" ] && [ "$rc_ab" = "77" ] && [ "$rc_ar" = "77" ] || { echo "FAIL Aegis neg ao=$rc_ao ab=$rc_ab ar=$rc_ar" >&2; exit 1; }
+
+    # Pillar 3 SI2 Pareto Physics Realization Solver
+    ./bin/resir_cc solve-physics programs/ores3_pareto_edge.ores sm121 >> receipts/spark_ores03_contract.txt
+    grep -q "PARETO_SELECTED quant=TERNARY" receipts/spark_ores03_contract.txt
+    ./bin/resir_cc solve-physics programs/ores3_pareto_edge.ores grace-x925 >> receipts/spark_ores03_contract.txt
+    grep -q "PARETO_SELECTED quant=BF16" receipts/spark_ores03_contract.txt
+    ./bin/resir_cc emit-weights programs/ores3_pareto_edge.ores build/pareto_edge.omwt grace-x925 > /dev/null
+    ./bin/resir_cc emit grace-x925 programs/ores3_pareto_edge.ores build/pareto_edge.om > /dev/null
+    "$OMC" < build/pareto_edge.om > bin/pareto_edge.tmp
+    chmod +x bin/pareto_edge.tmp && mv -f bin/pareto_edge.tmp bin/pareto_edge
+    ./bin/pareto_edge build/pareto_edge.omwt | grep -q "RESIR_ORES03_GATE PASS"
+    set +e
+    ./bin/resir_cc solve-physics programs/bad_impossible_physics.ores sm121 > /dev/null 2>&1
+    rc_ip1=$?
+    ./bin/resir_cc check-contract programs/bad_impossible_physics.ores sm121 > /dev/null 2>&1
+    rc_ip2=$?
+    ./bin/resir_cc emit grace-x925 programs/bad_impossible_physics.ores build/bad_ip.om > /dev/null 2>&1
+    rc_ip3=$?
+    set -e
+    [ "$rc_ip1" = "72" ] && [ "$rc_ip2" = "72" ] && [ "$rc_ip3" = "72" ] || { echo "FAIL Pillar 3 impossible physics $rc_ip1/$rc_ip2/$rc_ip3" >&2; exit 1; }
+
+    # Track B4 ORES03 + OMWT01 across W4, TERNARY (OMX), NVFP4, BIT1 + Grace/x86-64 parity
+    for mode in w4 ternary nvfp4 bit1; do
+        prog="programs/omega_ores3_${mode}.ores"
+        ./bin/resir_cc emit-weights "$prog" "build/ores3_${mode}.omwt" > /dev/null
+        ./bin/resir_cc verify-weights "build/ores3_${mode}.omwt" > /dev/null
+        ./bin/resir_cc emit apple-m "$prog" "build/ores3_${mode}_mac.om" > /dev/null
+        "$OMC" < "build/ores3_${mode}_mac.om" > "build/ores3_${mode}.macho"
+        file "build/ores3_${mode}.macho" | grep -q "Mach-O 64-bit arm64"
+        ./bin/resir_cc emit grace-x925 "$prog" "build/ores3_${mode}_grace.om" > /dev/null
+        "$OMC" < "build/ores3_${mode}_grace.om" > "bin/ores3_${mode}_grace.tmp"
+        chmod +x "bin/ores3_${mode}_grace.tmp" && mv -f "bin/ores3_${mode}_grace.tmp" "bin/ores3_${mode}_grace"
+        "./bin/ores3_${mode}_grace" "build/ores3_${mode}.omwt" > "build/ores3_${mode}_grace.out"
+        grep -q "RESIR_ORES03_GATE PASS" "build/ores3_${mode}_grace.out"
+        ./bin/resir_cc emit intel-x64 "$prog" "build/ores3_${mode}_x64.om" > /dev/null
+        "$OMC" < "build/ores3_${mode}_x64.om" > "bin/ores3_${mode}_x64.tmp"
+        chmod +x "bin/ores3_${mode}_x64.tmp" && mv -f "bin/ores3_${mode}_x64.tmp" "bin/ores3_${mode}_x64"
+        qemu-x86_64 "./bin/ores3_${mode}_x64" "build/ores3_${mode}.omwt" > "build/ores3_${mode}_x64.out"
+        grep -q "RESIR_ORES03_GATE PASS" "build/ores3_${mode}_x64.out"
+        g_tsh=$(grep "^TOKEN_SEQ_HASH=" "build/ores3_${mode}_grace.out" | cut -d= -f2)
+        x_tsh=$(grep "^TOKEN_SEQ_HASH=" "build/ores3_${mode}_x64.out" | cut -d= -f2)
+        g_lsh=$(grep "^LOGIT_STATE_HASH=" "build/ores3_${mode}_grace.out" | cut -d= -f2)
+        x_lsh=$(grep "^LOGIT_STATE_HASH=" "build/ores3_${mode}_x64.out" | cut -d= -f2)
+        [ "$g_tsh" = "$x_tsh" ] && [ "$g_lsh" = "$x_lsh" ] || { echo "FAIL ORES03 parity mode=$mode" >&2; exit 1; }
+    done
+    cp build/ores3_ternary_grace.out receipts/spark_ores03_run.txt
+
+    # ORES03 GPU static verification (gpu_silicon=NOT_RUN)
+    ./bin/resir_cc emit intel-xe2 programs/omega_ores3_w4.ores build/ores3_xe.bin > /dev/null
+    ./bin/intel_xe_isa check build/ores3_xe.bin
+    ./bin/resir_cc emit sm121 programs/omega_ores3_w4.ores build/ores3_sm121.sass build/ores3_sm121.hxp1 > /dev/null
+    ./bin/monk_check build/ores3_sm121.sass build/ores3_sm121.sass build/ores3_sm121.hxp1 | grep -q "MONK PASS .* hazards=0"
+
+    # OMWT01 tamper (exit 76 offline & runtime) + ORES03 invariant mutant (exit 110)
+    ./bin/resir_tool flip-byte build/ores3_w4.omwt build/ores3_w4_bad.omwt 64 01 > /dev/null
+    set +e
+    ./bin/resir_cc verify-weights build/ores3_w4_bad.omwt > /dev/null 2>&1
+    rc_wt1=$?
+    ./bin/ores3_w4_grace build/ores3_w4_bad.omwt > /dev/null 2>&1
+    rc_wt2=$?
+    set -e
+    [ "$rc_wt1" = "76" ] && [ "$rc_wt2" = "76" ] || { echo "FAIL OMWT tamper $rc_wt1/$rc_wt2" >&2; exit 1; }
+    awk '
+    BEGIN { in_v=0; mut=0 }
+    /^fn verify_ores3_invariant/ { in_v=1 }
+    {
+        if (in_v && !mut && /^lh2 = run_autoregressive n_pr 0$/) {
+            sub(/ 0$/, " 1")
+            mut=1
+        }
+        print
+    }
+    ' build/ores3_w4_grace.om > build/ores3_mutant.om
+    "$OMC" < build/ores3_mutant.om > bin/ores3_mutant.tmp
+    chmod +x bin/ores3_mutant.tmp && mv -f bin/ores3_mutant.tmp bin/ores3_mutant
+    set +e
+    ./bin/ores3_mutant build/ores3_w4.omwt > /dev/null 2>&1
+    rc_o3m=$?
+    set -e
+    [ "$rc_o3m" = "110" ] || { echo "FAIL ORES03 mutant exit=$rc_o3m" >&2; exit 1; }
+fi
+
+# 10. Track B5 + Pillar 5 (OMTN01 Transport, OMCAPS01 v2 Runner, Zero-Trust Mesh)
+if [ -x ./bin/resir_omtn ]; then
+    ./bin/resir_omtn selftest > receipts/omtn01_selftest.txt
+    grep -q "OMTN01_SELFTEST PASS" receipts/omtn01_selftest.txt
+    OMTN_KEY="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    ./bin/resir_omtn seal "$OMTN_KEY" 1 1 1 receipts/qwen_layer_resident.seed build/qwen.omtn > /dev/null
+    ./bin/resir_omtn open "$OMTN_KEY" 1 1 build/qwen.omtn build/qwen_unsealed.seed > /dev/null
+    cmp -s receipts/qwen_layer_resident.seed build/qwen_unsealed.seed
+    ./bin/resir_tool flip-byte build/qwen.omtn build/qwen_bad.omtn 60 01 > /dev/null
+    rm -f build/qwen_tamper_out.seed build/qwen_replay_out.seed
+    set +e
+    ./bin/resir_omtn open "$OMTN_KEY" 1 1 build/qwen_bad.omtn build/qwen_tamper_out.seed > /dev/null 2>&1
+    rc_ot=$?
+    ./bin/resir_omtn open "$OMTN_KEY" 1 2 build/qwen.omtn build/qwen_replay_out.seed > /dev/null 2>&1
+    rc_or=$?
+    set -e
+    [ "$rc_ot" = "77" ] && [ ! -e build/qwen_tamper_out.seed ] || { echo "FAIL OMTN tamper rc=$rc_ot" >&2; exit 1; }
+    [ "$rc_or" = "77" ] && [ ! -e build/qwen_replay_out.seed ] || { echo "FAIL OMTN replay rc=$rc_or" >&2; exit 1; }
+fi
+if [ -x ./bin/resir_run_linux ]; then
+    ./bin/resir_run_linux run receipts/qwen_layer_resident.omcaps | grep -q "LAYER_OUT_HASH=${qwen_grace_h}"
+    ./bin/resir_run_linux run receipts/qwen_layer_resident.omcaps --compile --cc ./bin/resir_cc --omc "$OMC" | grep -q "LAYER_OUT_HASH=${qwen_grace_h}"
+    set +e
+    ./bin/resir_run_linux run build/qwen_bad.omcaps > /dev/null 2>&1
+    rc_rc=$?
+    set -e
+    [ "$rc_rc" = "75" ] || { echo "FAIL resir_run_linux tamper exit=$rc_rc" >&2; exit 1; }
+    ./bin/resir_run_linux tcp-loopback receipts/qwen_layer_resident.seed build/tcp_rx.seed > /dev/null
+    cmp -s receipts/qwen_layer_resident.seed build/tcp_rx.seed
+    if [ -x ./bin/resir_omtn ]; then
+        mkdir -p build/mesh_work
+        ./bin/resir_run_linux mesh-loopback receipts/qwen_layer_resident.seed \
+            0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef build/mesh_work \
+            --cc ./bin/resir_cc --omc "$OMC" --tool ./bin/resir_tool --omtn ./bin/resir_omtn > receipts/spark_omtn_mesh.txt
+        grep -q "OMTN01_MESH_LOOPBACK PASS" receipts/spark_omtn_mesh.txt
+        grep -q "tamper_rcpt_exit=77" receipts/spark_omtn_mesh.txt
+    fi
+fi
+if [ -f resir_ores3.om ] && [ -f build/ores3_w4.omwt ]; then
+    ./bin/resir_tool seed-pack programs/omega_ores3_w4.ores chips.tsv build/ores3_w4_wt.seed build/ores3_w4.omwt > /dev/null
+    [ "$(wc -c < build/ores3_w4_wt.seed | tr -d ' ')" -lt 4096 ]
+    ./bin/resir_tool seed-verify build/ores3_w4_wt.seed build/ores3_w4.omwt > /dev/null
+    set +e
+    ./bin/resir_tool seed-verify build/ores3_w4_wt.seed build/ores3_w4_bad.omwt > /dev/null 2>&1
+    rc_sw=$?
+    set -e
+    [ "$rc_sw" = "74" ] || { echo "FAIL seed OMWT mismatch exit=$rc_sw" >&2; exit 1; }
+    ./bin/resir_capsule pack build/ores3_v2.omcaps ORES=programs/omega_ores3_w4.ores CHIP=chips.tsv OMWT=build/ores3_w4.omwt A64E=bin/ores3_w4_grace > /dev/null
+    ./bin/resir_capsule verify build/ores3_v2.omcaps > /dev/null
+    ./bin/resir_tool flip-byte build/ores3_v2.omcaps build/ores3_v2_bad.omcaps 80 01 > /dev/null
+    set +e
+    ./bin/resir_capsule verify build/ores3_v2_bad.omcaps > /dev/null 2>&1
+    rc_v2=$?
+    set -e
+    [ "$rc_v2" = "75" ] || { echo "FAIL OMCAPS01 v2 header tamper exit=$rc_v2" >&2; exit 1; }
+fi
+
+# 11. OMEGA-LIVE Pillars 1 & 2 (OMEM01 Pure Memoization + OMSP01 Live Specialization)
+if [ -x ./bin/resir_memo ]; then
+    SEM_TEST="76b9de50923676ec3ffdae9da76d879e31fef6bd2d7450c1b6f638adac929987"
+    ./bin/resir_memo init build/test.omem > /dev/null
+    ./bin/resir_memo put build/test.omem "$SEM_TEST" programs/qwen_layer_resident.ores receipts/spark_qwen_grace_run.txt > /dev/null
+    ./bin/resir_memo get build/test.omem "$SEM_TEST" programs/qwen_layer_resident.ores build/memo_got.txt > /dev/null
+    cmp -s receipts/spark_qwen_grace_run.txt build/memo_got.txt
+    ./bin/resir_memo verify build/test.omem > /dev/null
+    ./bin/resir_memo bench build/bench.omem > receipts/memo_bench.txt
+    grep -q "OMEM01_BENCH PASS" receipts/memo_bench.txt
+    grep -q "bit_exact=1 err_bits=0" receipts/memo_bench.txt
+    set +e
+    ./bin/resir_memo get build/test.omem "$SEM_TEST" programs/sovereign_brain.ores build/memo_miss.txt > /dev/null 2>&1
+    rc_mm=$?
+    ./bin/resir_memo put build/test.omem "$SEM_TEST" programs/qwen_layer_resident.ores programs/sovereign_brain.ores > /dev/null 2>&1
+    rc_meq=$?
+    set -e
+    [ "$rc_mm" = "1" ] && [ "$rc_meq" = "77" ] || { echo "FAIL OMEM01 miss/equiv $rc_mm/$rc_meq" >&2; exit 1; }
+    ./bin/resir_tool flip-byte build/test.omem build/test_bad.omem 90 01 > /dev/null
+    set +e
+    ./bin/resir_memo get build/test_bad.omem "$SEM_TEST" programs/qwen_layer_resident.ores build/memo_bad.txt > /dev/null 2>&1
+    rc_mt=$?
+    set -e
+    [ "$rc_mt" = "77" ] || { echo "FAIL OMEM01 tamper exit=$rc_mt" >&2; exit 1; }
+fi
+if [ -x ./bin/resir_live ]; then
+    ./bin/resir_live run build/live_spec.omsp > receipts/live_spec.txt
+    grep -q "OMSP01_LIVE PASS" receipts/live_spec.txt
+    grep -q "err_bits=0" receipts/live_spec.txt
+    grep -q "rollback_triggered=1" receipts/live_spec.txt
+    ./bin/resir_live verify-proof build/live_spec.omsp > /dev/null
+    ./bin/resir_live emit-unproved build/live_unproved.omsp > /dev/null
+    ./bin/resir_tool flip-byte build/live_spec.omsp build/live_bad.omsp 64 01 > /dev/null
+    set +e
+    ./bin/resir_live verify-proof build/live_unproved.omsp > /dev/null 2>&1
+    rc_lu=$?
+    ./bin/resir_live verify-proof build/live_bad.omsp > /dev/null 2>&1
+    rc_lb=$?
+    set -e
+    [ "$rc_lu" = "78" ] && [ "$rc_lb" = "78" ] || { echo "FAIL OMSP01 neg $rc_lu/$rc_lb" >&2; exit 1; }
+fi
+
+# 12. Pillar 4 Time-Travel (OMEF01 Reversible & Counterfactual Execution)
+if [ -x ./bin/resir_timetravel ]; then
+    mkdir -p build/tt_work build/tt_work_x64
+    ./bin/resir_timetravel self-test build/tt_work > receipts/timetravel_selftest.txt
+    grep -q "REPLAY_PARITY=EXACT" receipts/timetravel_selftest.txt
+    grep -q "CAUSAL_ROOT_STEP=23" receipts/timetravel_selftest.txt
+    grep -q "COUNTERFACTUAL_HEALED=YES" receipts/timetravel_selftest.txt
+    set +e
+    ./bin/resir_timetravel replay build/tt_work/selftest_tamper.omef > /dev/null 2>&1
+    rc_tt=$?
+    set -e
+    [ "$rc_tt" = "79" ] || { echo "FAIL OMEF01 tamper exit=$rc_tt" >&2; exit 1; }
+    qemu-x86_64 ./build/resir_timetravel.x64.elf self-test build/tt_work_x64 > /dev/null
+    cmp -s build/tt_work/selftest.omef build/tt_work_x64/selftest.omef
+fi
 
 sample_hwmon "AFTER" >> receipts/spark_hwmon_telemetry.txt
 echo "SPARK_RESIR_GATE PASS"
