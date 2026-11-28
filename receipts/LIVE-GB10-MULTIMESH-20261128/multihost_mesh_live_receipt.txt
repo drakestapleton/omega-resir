@@ -1,0 +1,19 @@
+=== OMEGA RESIR LANE 2 LIVE 3-HOST SILICON MESH RECEIPT ===
+HOSTS mac=100.64.0.1:19483(arm64) spark=100.64.0.2:14323(aarch64) hub=100.64.0.3:19484(aarch64-pi5)
+TRANSPORT OMTN01(SHA-256-CTR + HMAC-SHA256) WIRE=BINARY_TCP ZERO_HTTP=1 ZERO_WEB=1
+SPARK_DAEMON=MESH_SERVE_READY ip=100.64.0.2 port=14323 chip=grace-x925
+HUB_DAEMON=MESH_SERVE_READY ip=100.64.0.3 port=19484 chip=grace-a725
+MAC_DAEMON=MESH_MAC_READY ip= port=19483
+POS mac_to_spark_prebuilt dst=100.64.0.2:14323 type=1 ep=1 seq=1 MESH_MAC_SEND type=1 status=0 reply_bytes=660 omrc01=VERIFIED out="LAYER_OUT_HASH=11707745888376377915 "
+POS mac_to_spark_coa dst=100.64.0.2:14323 type=2 ep=1 seq=2 MESH_MAC_SEND type=2 status=0 reply_bytes=698 omrc01=VERIFIED out="LAYER_OUT_HASH=11707745888376377915 "
+POS mac_to_spark_seed_job dst=100.64.0.2:14323 type=3 ep=1 seq=3 MESH_MAC_SEND type=3 status=0 reply_bytes=601 omrc01=VERIFIED out="LAYER_OUT_HASH=11707745888376377915 "
+POS mac_to_spark_seed_omwt dst=100.64.0.2:14323 type=5 ep=1 seq=4 MESH_MAC_SEND type=5 status=0 reply_bytes=438 omrc01=VERIFIED out="ORESSD01_VERIFY PASS bytes=2466 ores_bytes=477 chips=24 ir=ORES03 semantic_id=477d7b41ac6f6cf26a744d3f01201479720674a91a571e33fc90d6b5d01c10ea omwt_sha256=d6ac2db84bb989ed3688e4464e7500d7e383a92185e00060bfa7efee7317a85b "
+POS mac_to_spark_capgraph dst=100.64.0.2:14323 type=4 ep=1 seq=5 MESH_MAC_SEND type=4 status=0 reply_bytes=390 omrc01=VERIFIED out="OMCG01_COMPOSE PASS nodes=3 edges=2 power_mw=28000/30000 ram_bytes=65536/131072 cap_mask=0x1f graph_sha256=9a67812783087494696736bfb594092a6f4455c41fa0b01f878ad260721f55b0 "
+POS mac_to_hub_prebuilt dst=100.64.0.3:19484 type=1 ep=1 seq=1 MESH_MAC_SEND type=1 status=0 reply_bytes=660 omrc01=VERIFIED out="LAYER_OUT_HASH=11707745888376377915 "
+POS mac_to_hub_coa dst=100.64.0.3:19484 type=2 ep=1 seq=2 MESH_MAC_SEND type=2 status=0 reply_bytes=698 omrc01=VERIFIED out="LAYER_OUT_HASH=11707745888376377915 "
+POS mac_to_hub_seed_job dst=100.64.0.3:19484 type=3 ep=1 seq=3 MESH_MAC_SEND type=3 status=0 reply_bytes=601 omrc01=VERIFIED out="LAYER_OUT_HASH=11707745888376377915 "
+POS spark_to_hub_prebuilt dst=100.64.0.3:19484 type=1 ep=1 seq=4 MESH_TCP_SEND type=1 status=0 reply_bytes=660 omrc01=VERIFIED LAYER_OUT_HASH=11707745888376377915
+POS spark_to_hub_coa dst=100.64.0.3:19484 type=2 ep=1 seq=5 MESH_TCP_SEND type=2 status=0 reply_bytes=698 omrc01=VERIFIED LAYER_OUT_HASH=11707745888376377915
+POS spark_to_mac_prebuilt dst=100.64.0.1:19483 type=1 ep=1 seq=1 MESH_TCP_SEND type=1 status=0 reply_bytes=598 omrc01=VERIFIED LAYER_OUT_HASH=11707745888376377915
+POS spark_to_mac_coa dst=100.64.0.1:19483 type=2 ep=1 seq=2 MESH_TCP_SEND type=2 status=0 reply_bytes=598 omrc01=VERIFIED LAYER_OUT_HASH=11707745888376377915
+LANE2_LIVE_MULTIMESH PASS

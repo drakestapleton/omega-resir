@@ -268,6 +268,13 @@ text rs_m_erv "emit-rv64-elf"
 text rs_m_exe "emit-intel-xe"
 text rs_m_epo "emit-portable-unit"
 text rs_m_esm "emit-sm121"
+text rs_m_egb10 "emit-gb10"
+text rs_gb_k0 "o2-qgemm"
+text rs_gb_k1 "o3-qgemm"
+text rs_gb_k2 "rmsnorm"
+text rs_gb_k3 "rope"
+text rs_gb_k4 "gqa"
+text rs_gb_k5 "swiglu-res"
 
 text rs_kw_ores "ORES01"
 text rs_kw_name "NAME"
@@ -2641,6 +2648,35 @@ fn rs_need_args need ulong to void
   end
 end
 
+fn rs_parse_gb10_kind arg_idx ulong to ulong
+  kl = argread arg_idx rs_targ 0 63
+  if le kl 0
+    rs_wr_all 2 rs_err_use
+    exit RS_ERR_PARSE
+  end
+  uk = ulong kl
+  if rs_str_eq 1 uk rs_gb_k0
+    ret 0
+  end
+  if rs_str_eq 1 uk rs_gb_k1
+    ret 1
+  end
+  if rs_str_eq 1 uk rs_gb_k2
+    ret 2
+  end
+  if rs_str_eq 1 uk rs_gb_k3
+    ret 3
+  end
+  if rs_str_eq 1 uk rs_gb_k4
+    ret 4
+  end
+  if rs_str_eq 1 uk rs_gb_k5
+    ret 5
+  end
+  rs_wr_all 2 rs_err_use
+  exit RS_ERR_PARSE
+end
+
 fn main to int
   rs_init_chips_cli
   b = get rs_arg_base 0
@@ -2668,6 +2704,15 @@ fn main to int
       ret 64
     end
     rs_dispatch_cid cid add b 4 add b 5
+    ret 0
+  end
+
+  if rs_str_eq 0 um rs_m_egb10
+    rs_need_args 6
+    k_idx = rs_parse_gb10_kind add b 2
+    rs_load_ores add b 3
+    rs_parse_ores
+    rs_emit_sm121_gb10 k_idx rs_find_lit rs_t_sm add b 4 add b 5
     ret 0
   end
 

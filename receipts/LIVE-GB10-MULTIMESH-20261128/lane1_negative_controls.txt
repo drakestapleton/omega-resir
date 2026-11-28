@@ -1,0 +1,9 @@
+=== OMEGA RESIR LANE 1 NEGATIVE CONTROLS RECEIPT ===
+NEG_SYNTHETIC_IMAD_SWAP expected=79 actual=79 msg="SM121_OPCODE_AUDIT FAIL code=79 reason=iadd3_imad_swap_or_membar pc=114 " PASS
+NEG_MONK_TAMPER expected=12 actual=12 msg="MONK REJECT code=12 reason=digest-spoof " PASS
+NEG_MONK_HAZARD_SHAVE expected=17 actual=17 msg="MONK REJECT code=17 reason=sm121-hazard " PASS
+NEG_SLAB_UNPROVED expected=78 actual=78 msg="RESIR_GB10_SLAB FAIL code=78 reason=unproved_or_tampered_slab " PASS
+NEG_SLAB_OMSP_TAMPER expected=78 actual=78 msg="RESIR_GB10_SLAB FAIL code=78 reason=unproved_or_tampered_slab " PASS
+NEG_SLAB_OMWT_TAMPER expected=78 actual=78 msg="RESIR_GB10_SLAB FAIL code=78 reason=unproved_or_tampered_slab " PASS
+NEG_LIVE_GB10_MUTANT expected=110 actual=110 msg="GB10_STAGE load_kernels_ok GB10_STAGE upload_weights_ok GB10_RESIDENT_KERNEL PASS kernel=2 GB10_RESIDENT_KERNEL PASS kernel=3 GB10_QGEMM_W4_64x64 PASS err_bits=0 sample0=-6464 GB10_QGEMM_OMWT_32x32 PASS err_bits=0 sample0=650 GB10_QGEMM_OMWT_64x32 PASS err_bits=0 sample0=-1621 " PASS
+LANE1_ALL_NEGATIVE_CONTROLS_PASS=1

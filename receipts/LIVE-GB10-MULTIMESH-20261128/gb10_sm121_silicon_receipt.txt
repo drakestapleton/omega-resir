@@ -1,0 +1,58 @@
+=== OMEGA RESIR LIVE GB10 SM121 SILICON GATE RECEIPT ===
+HOST=spark-b87b KERNEL=7.0.0-1019-nvidia ARCH=aarch64
+SPARK_WINDOW_ID=20261128T145606Z-952466
+SPARK_RECEIPT_JSON=/home/drakestapleton/yardsticks/receipts/2026-11-28-resir-gb10-live.json
+RUNNER_DYNAMIC_DEPS=ZERO_DYNAMIC_DEPS
+PRE_XID=0 POST_XID=0 XID_DELTA=0
+GPU_PRE="NVIDIA GB10, 5.13 W, 43, 208 MHz" GPU_POST="NVIDIA GB10, 5.36 W, 43, 208 MHz"
+GPU_PEAK_POWER_W=7.33 GPU_PEAK_TEMP_C=43 POWER_CEILING_W=80.0 UNDER_80W=1
+THERMAL_ZONES_MC_PRE="54400 45600 54400 52000 45700 44700 45500 "
+THERMAL_ZONES_MC_POST="48100 45200 45700 46600 48100 44800 45400 "
+PARITY_ORES02_3WAY grace=11707745888376377915 rv64gc=11707745888376377915 gb10_sm121=11707745888376377915 MATCH=EXACT
+PARITY_ORES03_DECODE grace_tok=653247469852397510 x64_tok=653247469852397510 gb10_tok=653247469852397510 grace_logit=15087661846506593323 x64_logit=15087661846506593323 gb10_logit=15087661846506593323 text=" EMpR_EM" rv64_full_layer_hash=10516150881389728467 MATCH=EXACT
+--- LIVE GB10 RUNNER OUTPUT ---
+GB10_STAGE load_kernels_ok
+GB10_STAGE upload_weights_ok
+GB10_RESIDENT_KERNEL PASS kernel=2
+GB10_RESIDENT_KERNEL PASS kernel=3
+GB10_QGEMM_W4_64x64 PASS err_bits=0 sample0=-6464
+GB10_QGEMM_OMWT_32x32 PASS err_bits=0 sample0=650
+GB10_QGEMM_OMWT_64x32 PASS err_bits=0 sample0=-1621
+GB10_ORES02_LAYER_OUT_HASH=11707745888376377915
+GB10_ORES03_TOKEN_SEQ_HASH=653247469852397510
+GB10_ORES03_LOGIT_STATE_HASH=15087661846506593323
+GB10_ORES03_TEXT= EMpR_EM
+HARDWARE_SILICON_RECEIPT=1
+RESIR_GB10_SILICON_GATE PASS workload_scope=FULL_WORKLOAD_GPU_PASS workload_kind=gemm payload_bytes=16384 gpu_silicon=PASS_GB10 err_bits=0
+{
+ "name": "resir-gb10-live",
+ "cmd": "./bin/resir_gb10_run run build/gb10_test programs/qwen_layer_resident.ores build/ores3_w4.omwt build/live_spec.omsp",
+ "exit": 0,
+ "git_head": "dbd6075",
+ "start": "2026-11-28T14:56:10.694544Z",
+ "seconds": 0.430,
+ "samples": 1,
+ "wall_W_mean": 70.0,
+ "wall_J": 30.07548809,
+ "idle_W_before": 70.0,
+ "incremental_J": 0.0,
+ "gpu_W_mean": 6.66,
+ "gpu_util_mean": 0.0,
+ "load1_start": "7.21",
+ "load1_end": "7.21",
+ "mem_avail_kB_start": "109338804",
+ "mem_avail_kB_end": "109338804",
+ "lock_holders_max": 1,
+ "nvrm_errors_delta": 0,
+ "note": "wall W = UPS ups.load x 10 (CP1500PFCLCD, 1 percent steps, ~2 s); whole UPS output, not the Spark alone",
+ "window_id": "20261128T145606Z-952466",
+ "calibration": null
+}
+receipt: /home/drakestapleton/yardsticks/receipts/2026-11-28-resir-gb10-live.json
+gpu_silicon=PASS_GB10 HARDWARE_SILICON_RECEIPT=1
+LANE1_GB10_SILICON_GATE PASS
+POSTFLIP_MAC_EMIT=RESIR_SM121_EMIT PASS insns=128 bytes=2048 loop_ldg=0 gpu_silicon=PASS_GB10 HARDWARE_SILICON_RECEIPT=1 semantic_id=76b9de50923676ec3ffdae9da76d879e31fef6bd2d7450c1b6f638adac929987
+POSTFLIP_MAC_MONK=MONK PASS rung=91d6d02feb4da1e8866773efd932b1b733461ef0ebc760d7050d01ff53bd680d insns=128 swapped=0 stall_ref=738 stall_cand=738 hazards=0
+POSTFLIP_SPARK_EMIT=RESIR_SM121_EMIT PASS insns=128 bytes=2048 loop_ldg=0 gpu_silicon=PASS_GB10 HARDWARE_SILICON_RECEIPT=1 semantic_id=76b9de50923676ec3ffdae9da76d879e31fef6bd2d7450c1b6f638adac929987
+POSTFLIP_SPARK_MONK=MONK PASS rung=91d6d02feb4da1e8866773efd932b1b733461ef0ebc760d7050d01ff53bd680d insns=128 swapped=0 stall_ref=738 stall_cand=738 hazards=0
+POSTFLIP_SPARK_AUDIT=SM121_OPCODE_AUDIT PASS insns=128 iadd3=1 imad=0 imad_wide=0 membar=1 exit=1 iadd3_imad_swap_bugs=0

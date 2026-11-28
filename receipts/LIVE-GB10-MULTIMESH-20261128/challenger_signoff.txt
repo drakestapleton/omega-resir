@@ -1,0 +1,45 @@
+=== OMEGA-RESIR INDEPENDENT CHALLENGER AUDIT SIGN-OFF ===
+DATE_UTC=2026-11-28T14:58:42Z
+AUDITOR=Independent Challenger Auditor (read-only research subagent)
+SCOPE=omega-resir Lane 1 (Live GB10 SM121 Silicon Gate) + Lane 2 (Live 3-Host Silicon Mesh)
+
+[1. SOVEREIGNTY & PURITY CHECK]
+- Verified SOVEREIGNTY.md compliance across resir_sm121.om, resir_cc.om, resir_gb10_run.om,
+  resir_mesh_linux.om, resir_mesh_mac.om, verify_live_gb10_lane1.sh, verify_live_multimesh_lane2.sh.
+- ZERO C, C++, GCC, Clang, Python, Node.js, JavaScript, TypeScript, HTML, CSS, HTTP/REST servers,
+  CUDA, ptxas, libcuda.so.1, or Docker anywhere in source, tooling, or gates.
+- resir_mesh_mac.om uses pure seeded OM-2 (@ng a64 macho) with /usr/lib/libSystem.B.dylib.
+
+[2. LANE 1: LIVE GB10 SM121 SILICON GATE]
+- Hardware host: spark-b87b (Linux 7.0.0-1019-nvidia aarch64), serialized spark-window 20261128T145606Z-952466.
+- Dynamic dependencies of bin/resir_gb10_run: ZERO_DYNAMIC_DEPS.
+- Fault & power telemetry: PRE_XID=0 POST_XID=0 XID_DELTA=0 nvrm_errors_delta=0,
+  GPU_PEAK_POWER_W=7.33 W (< 80.0 W, UNDER_80W=1), GPU_PEAK_TEMP_C=43 C.
+- Kernels audited: all 9 kernels pass SM121_OPCODE_AUDIT (iadd3_imad_swap_bugs=0) and
+  monk_check (hazards=0); o1 and all 6 new kernels pass sm121dis --pairs (rc=0, unk=0).
+- Bit-exact live GB10 parity:
+  - GB10_RESIDENT_KERNEL PASS kernel=2 & kernel=3
+  - GB10_QGEMM_W4_64x64 PASS err_bits=0 sample0=-6464
+  - GB10_QGEMM_OMWT_32x32 PASS err_bits=0 sample0=650
+  - GB10_QGEMM_OMWT_64x32 PASS err_bits=0 sample0=-1621
+  - PARITY_ORES02_3WAY: grace=11707745888376377915 rv64gc=11707745888376377915 gb10_sm121=11707745888376377915 MATCH=EXACT
+  - PARITY_ORES03_DECODE: grace=x64=gb10 TOKEN_SEQ_HASH=653247469852397510 LOGIT_STATE_HASH=15087661846506593323 text=" EMpR_EM" MATCH=EXACT
+- Lane 1 negative controls: IMAD swap (exit 79), monk tamper (exit 12), monk hazard shave (exit 17),
+  unproved/tampered OMSP01/OMWT01 slab (exit 78), live GB10 mutant kernel (exit 110).
+
+[3. LANE 2: LIVE 3-HOST SILICON MESH]
+- Pure OMTN01 (SHA-256-CTR + HMAC-SHA256) + OMCAPS01 + ORESSD01 + OMCG01 binary TCP over Tailscale (ZERO_HTTP=1, ZERO_WEB=1).
+- Live 3-host matrix: MacBook (100.64.0.1:19483 arm64) <-> DGX Spark (100.64.0.2:14323 aarch64) <-> Pi 5 hub (100.64.0.3:19484 aarch64-pi5).
+- Verified prebuilt, compile-on-arrival (--compile), <4KB ORESSD01 seed (OMJB01), ORESSD01+OMWT01, and OMCG01 capsules
+  with OMRC01 receipt verification and LAYER_OUT_HASH=11707745888376377915 across all peers.
+- Over-the-wire adversarial controls: 1-byte OMCAPS01 flip (exit 75), OMWT weight mismatch (exit 74),
+  replayed (epoch, nonce_seq) frame (exit 77 across all 3 hosts), rogue OMCG01 capability escalation (exit 72 ERR_CAP_MONOTONICITY across all 3 hosts).
+
+[4. EPISTEMIC HONESTY & BOUNDARIES]
+- resir_sm121.om flipped to emit gpu_silicon=PASS_GB10 HARDWARE_SILICON_RECEIPT=1 only after live GB10 receipt passed,
+  with post-flip Mac & Spark resir_cc + monk_check + audit-sass outputs recorded.
+- resir_xe.om remains gpu_silicon=NOT_RUN.
+- Prior receipts/SHA256SUMS.txt is unmodified in git and all prior receipts remain bit-for-bit intact.
+- omega-mv repositories untouched.
+
+CHALLENGER_VERDICT=PASS workload_scope=FULL_WORKLOAD_GPU_PASS workload_kind=gemm payload_bytes=16384 open_bugs=0

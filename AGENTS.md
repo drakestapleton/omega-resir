@@ -41,3 +41,7 @@ Every `.om` file in this repository MUST compile identically with pinned `omc` (
 - MacBook gate: `sh verify_mac.sh` -> MUST print `MAC_RESIR_GATE PASS`.
 - DGX Spark gate: `sh verify_spark.sh` -> MUST print `SPARK_RESIR_GATE PASS`.
 - Never claim hardware silicon GPU execution unless an immutable hardware receipt exists; static/ISA/Monk verification on GPU binaries must always state `gpu_silicon=NOT_RUN` when unexecuted on physical GPU cards.
+- Live GB10 SM121 gate (Spark): `sh verify_live_gb10_lane1.sh` -> MUST pass inside serialized `spark-window` with `XID_DELTA=0`, `PEAK_W < 80.0`, `iadd3_imad_swap_bugs=0`, bit-exact 3-way `ORES02`/`ORES03` parity, and print `SPARK_LANE1_VERIFICATION PASS`.
+- Live 3-host mesh gate (MacBook <-> Spark <-> Pi 5 `hub`): `sh verify_live_multimesh_lane2.sh` -> MUST print `LANE2_LIVE_MULTIMESH PASS` (`OMTN01` TCP on allowed Spark Tailscale ports `14318–14323`).
+- **`resir_cc` compose order:** Always compose `resir_cc.om` **before** `resir_ores3.om resir_rv64.om resir_xe.om resir_sm121.om` (after `sha256.om`, `target_desc.om`, `bw_enc_sm121.om`), and do **not** link `gpu/intel/xe/isa.om` into `resir_cc`.
+- **Prior receipt immutability:** When adding new milestone verification runs, store new receipts under a dated `receipts/<MILESTONE>/` subdirectory with its own `SHA256SUMS.txt` and verify existing `receipts/SHA256SUMS.txt` prior entries remain `OK` (do not overwrite prior `receipts/*.txt` unless regenerating a full baseline release).
