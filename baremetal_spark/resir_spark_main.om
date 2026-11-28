@@ -33,6 +33,8 @@ const SPK_GB20B_BDF ulong 64424509696
 const SPK_FMC_HASH_SZ ulong 48
 const SPK_FMC_PKEY_SZ ulong 384
 const SPK_FMC_SIG_SZ ulong 384
+const SPK_FBHUB0_FLUSH_LO ulong 0x008a1d58
+const SPK_FBHUB0_FLUSH_HI ulong 0x008a1d5c
 
 const SPK_E_GIC ulong 101
 const SPK_E_ITS ulong 102
@@ -118,6 +120,16 @@ text spk_fb_p " ppsl="
 text spk_fb_f " fmt="
 text spk_fb_sc " scale="
 text spk_fb_none "[SPARK FB] headless (no UEFI GOP)\n"
+text spk_s2d_a "[SEC2 DIAG] rc=0x"
+text spk_s2d_t " task=0x"
+text spk_s2d_e " err=0x"
+text spk_s2d_h " hwcfg2=0x"
+text spk_s2d_m " mb0=0x"
+text spk_s2d_v " smmu_ev=0x"
+text spk_s2d_e0 " evt0=0x"
+text spk_s2d_ea " evta=0x"
+text spk_s2d_f " fmc=0x"
+text spk_s2d_p " args=0x"
 text spk_fail_a "[SPARK FAIL stage="
 text spk_fail_b " code="
 text spk_fail_c "] sub="
@@ -1447,6 +1459,49 @@ end
 ret eq get bstate 0 9
 end
 
+fn spk_diag_sec2 rc long to void
+ev = smmu_drain_events 1
+uart_puts spk_s2d_a
+uart_puthex spk_err_u rc
+uart_puts spk_s2d_t
+uart_puthex get s2out 2
+uart_puts spk_s2d_e
+uart_puthex get s2out 3
+uart_puts spk_s2d_h
+uart_puthex get gout 8
+uart_puts spk_s2d_m
+uart_puthex get gout 9
+uart_puts spk_s2d_v
+uart_puthex spk_err_u ev
+uart_puts spk_s2d_e0
+uart_puthex get smmu_inst_last_evt 1
+uart_puts spk_s2d_ea
+uart_puthex get smmu_inst_last_addr 1
+uart_puts spk_s2d_f
+uart_puthex abpa 14
+uart_puts spk_s2d_p
+uart_puthex abpa 15
+uart_puts u_nl
+end
+
+fn spk_stage4_prog_flush sgpu long to bool
+flush_pa = dma_alloc_nc 1 4096
+if eq flush_pa 0
+spk_fail_d 4 SPK_E_ARENA 4 0
+ret false
+end
+spk_zero_pa flush_pa 4096
+rc = smmu_map_span sgpu flush_pa 4096 0
+if ne rc SMMU_OK
+spk_fail_d 4 SPK_E_ARENA 5 spk_err_u rc
+ret false
+end
+bmbarwr32 SPK_FBHUB0_FLUSH_HI and shr flush_pa 32 0x000fffff
+bmbarwr32 SPK_FBHUB0_FLUSH_LO and flush_pa 0xffffff00
+bmdsb
+ret true
+end
+
 fn spk_stage4_gsp_boot sgpu long to bool
 arena_pa = dma_alloc_nc 20480 65536
 heap_pa = dma_alloc_nc 34048 65536
@@ -1491,7 +1546,12 @@ put s2cfg 5 1
 put s2cfg 6 1
 rc = s2boot uint GB20B_VAL_BOOT42
 if ne rc EOK
+spk_diag_sec2 rc
+if eq rc -13
+spk_fail_d 4 SPK_E_SEC2 2 get s2out 3
+else
 spk_fail_d 4 SPK_E_SEC2 1 spk_err_u rc
+end
 ret false
 end
 put bstate 0 4
@@ -1531,6 +1591,9 @@ spk_zero_pa notify_pa 4096
 rc = smmu_map_span sgpu notify_pa 4096 0
 if ne rc SMMU_OK
 spk_fail_d 4 SPK_E_FWELF 6 spk_err_u rc
+ret false
+end
+if not spk_stage4_prog_flush sgpu
 ret false
 end
 if not spk_stage4_sysinfo notify_pa

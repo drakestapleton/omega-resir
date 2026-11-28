@@ -3,36 +3,67 @@ status=QEMU-VERIFIED
 gpu_silicon=NOT_RUN (awaiting physical console cold-boot)
 driver=ZERO_LINUX_ZERO_NVIDIA_KO_ZERO_LIBCUDA
 toolchain=100%_PURE_SEEDED_OM2_ZERO_PYTHON_ZERO_C
-base_commit=15eaeecf
+base_commit=d3fd1612
 canon_omega_mv_commit=9604db523570e9fee95a1e08852861a668dc2a33
 pinned_spark_omc_sha256=85b84c6de85083e4d9d2368015c1ddcab3d863aada922be0e63d774dddf23134
 
-=== SOURCE FILES (OWNED BY spark-efi-metal) ===
-baremetal_spark/resir_spark_main.om          sha256=dd454336e0f14a7f379a28b52ec54080318a397de78ac9e5f3ba1d7db073e98d
-baremetal_spark/build_resir_spark_efi.sh     sha256=67c35ed9b68cbd484ab38b5aebf07de64a412a1fdced77e549bc18172b3e415a
-baremetal_spark/resir_silicon_sass_emit.om   sha256=222ea321c6b514d6c2c52d765ec9f52c78a8410e7a07a97a22f63d5e21ed7dcd
-baremetal_spark/mk_qemu_nvme_disk.om         sha256=4c48020cc8266f176b7b2c419e6ae4cd7827e973dfb22797f20fe708eca672e7
+=== PHYSICAL GB10 STAGE 1-4 SILICON FIXES (17 PURE-OM-2 OVERRIDES IN baremetal_spark/gb10_silicon/, ZERO omega-mv EDITS) ===
+1.  plat_gb10.om: restrict GB20B PCIe probe strictly to 10de:2e12
+2.  bar0_mmio.om: expand MMIO region table to 32 slots for all 16 MCFG segments
+3.  mmu.om: MMU_MAX_PT_FRAMES=1024, mmu_map_nc_region, 4 GiB NC pool with 512 MiB fallback
+4.  smmuv3.om: 16 streams / 64 spans
+5.  gpt_ro.om: ARM64_ROOT (B921B045) + Microsoft Basic Data (EBD0A0A2) fallback for live Spark nvme0n1p2 + first_u>=3
+6.  rtl8127.om + bare_a64efi.om: 200 ms reset timeout, CMDTXEN|CMDRXEN, rtlbar, cpurelax
+7.  fb_con.om + uart.om + sparkefi_resir.om: UEFI GOP 8x8 framebuffer console + yellow-on-crimson HDMI panic/fail WFE hold on physical hardware (fast PSCI reset on headless QEMU)
+8.  pcie.om: walk PCIe Extended Capabilities (0x100..0xffc) inside pcie_enable_endpoint to clear ATS (0x000f bit 15) and PASID (0x001b bits 2:0) before BusMaster enable (prevents SMMUv3-B C_BAD_ATS_TREQ / C_BAD_SUBSTREAMID when STE.EATS=0 / STE.S1CDMax=0)
+9.  arena_bm.om: WprMeta target=2 (GSP_DMA_TARGET_NONCOHERENT_SYSTEM)
+10. boot.om + irqbm.om: drain >=4096 non-fatal async GSP-RM events (quarantine only 0x101c), SWGEN1 filter in mode 1
+11. gmmu_bm.om + params.om + rmchan.om: bmdelayus 1 in mminval, ALL_CHANNELS pain[6]<=3, VAS vaBase=2 GiB
+12. resir_spark_main.om: Trap-5-safe spk_err_u/spk_err_i + spk_fail_d, 16 KiB IORT buffer, 128 KiB PRP burst spk_load_bnd_fast + 64-bit SHA-256, full 580.173.02 GspSystemInfo + notify_pa + SET_GUEST_SYSTEM_INFO (VGX 43.19), NV_PFB_FBHUB0_PCIE_FLUSH_SYSMEM_ADDR_HI/LO (0x008a1d5c/0x008a1d58) before s2boot, s2cfg=[2,2,500000,500000,1,1,1], [SEC2 DIAG] + SPK_E_SEC2 sub=2 reporting exact s2out[3] + SMMU-B EVENTQ on failure, bstaticn=1792, bbudget=500000, uncached pb_pa/nc_base (pcf=1) & wall-clock RM polls.
+
+=== SOURCE FILES (OWNED BY omega-resir/baremetal_spark/) ===
+baremetal_spark/resir_spark_main.om              sha256=e9a95aa646b40c30d1002bfa2022346425407f4335ab57805a5e957ff42ce003
+baremetal_spark/build_resir_spark_efi.sh         sha256=685c69af4af388fc34ae40790eced89764ae371668985a616237cdf15b818be0
+baremetal_spark/resir_silicon_sass_emit.om       sha256=222ea321c6b514d6c2c52d765ec9f52c78a8410e7a07a97a22f63d5e21ed7dcd
+baremetal_spark/mk_qemu_nvme_disk.om             sha256=302da107655da25cecd1d3f533caaee7e4a9ec415ce006388bc14a51e0cde681
+baremetal_spark/gb10_silicon/arena_bm.om         sha256=1c4335c7dcf699940f7666268ac5c3da6d23b342223ff8c73d0f924e1e5a3c54
+baremetal_spark/gb10_silicon/bar0_mmio.om        sha256=f8de1a34d0d4d349b1232083f86570f20ea1361211fb18866fb1db59cf8245dd
+baremetal_spark/gb10_silicon/bare_a64efi.om      sha256=dab6d9c393360f6df66dd4757f45d8cc236e43909a3049cff656ae2f8b4de8e2
+baremetal_spark/gb10_silicon/boot.om             sha256=ef056daa375eae4aaa06747ded1ea370d9edd3d9eaf5c86c322a19f8d7a7002a
+baremetal_spark/gb10_silicon/fb_con.om           sha256=f567f010eb05e67eafe0421c7c403c4b3bcb4a7dc64ef4f7b479afa49875d93c
+baremetal_spark/gb10_silicon/gmmu_bm.om          sha256=b77fed93dabb1cbc2f821ab7804a44253e66b99f0c8ad44ad8664f5cf75ce7e8
+baremetal_spark/gb10_silicon/gpt_ro.om           sha256=ac47c58bf3975013901be397842595176f9e0fa1722383fe94e98b35d9cddb46
+baremetal_spark/gb10_silicon/irqbm.om            sha256=3a82e81f198586d80951adbf114903b5202286fc6c3431e25e73fe0e7c952304
+baremetal_spark/gb10_silicon/mmu.om              sha256=7f02f0bf880b040d6141748225f2bd71a024455b0d2679c2dffb56e738b20f71
+baremetal_spark/gb10_silicon/params.om           sha256=8bbc6791d8bf8aa549df99c8af197f492f33bd73cf533123a755c3a952ca2f5e
+baremetal_spark/gb10_silicon/pcie.om             sha256=983c948c9111412ec75ed1be977132bc4dffc3be2bcd480b331c41b4bda7e1ca
+baremetal_spark/gb10_silicon/plat_gb10.om        sha256=658c762813469324d73c602aca23ad01ef8dac3243a5ff8a563a36d989bfd97d
+baremetal_spark/gb10_silicon/rmchan.om           sha256=8d3408a401c4187f1fe1fe896fe8108a47329c748b3bf2beb5085a4b4cf6ae02
+baremetal_spark/gb10_silicon/rtl8127.om          sha256=e36cee0ea5c3e09259048b47be21ade24cf3ff11380d3f5400f8f99026994f26
+baremetal_spark/gb10_silicon/smmuv3.om           sha256=33bc7f2870eb7fe83668cdf34ed8be3751a52571989028dee96ab04894a225cf
+baremetal_spark/gb10_silicon/sparkefi_resir.om   sha256=7845bf30259912ef7df4e1625f3565d3efbc3e9f53ba065046cd86205bc710cb
+baremetal_spark/gb10_silicon/uart.om             sha256=57281dbc08d0165dcd10fe4d48085dcdf82d98502094018b19aaa1d66131e5c3
 
 === STAGED ARTIFACTS (/tmp/resir-spark-stage/) ===
 /tmp/resir-spark-stage/RESIR-SPARK.EFI
   profile=PLAT=gb10 (production DGX Spark GB10 bare-metal UEFI application)
-  bytes=619520
-  pe32plus=Machine=0xaa64 Subsystem=EFI_APP FileSize=619520 B SizeOfImage=10592256 B
+  bytes=662528
+  pe32plus=Machine=0xaa64 Subsystem=EFI_APP FileSize=662528 B SizeOfImage=10641408 B
   file=PE32+ executable (EFI application) Aarch64, for MS Windows, 2 sections
-  sha256=8bb42a589e279938a27edd168bf5aeb232d7e8096a1e78a4ff227f5ac2532ff8
+  sha256=882b54fdd76b00bb51e7019a5b87aa34b941b391db57fe9ac411ff3fa4c5bcd4
 
 /tmp/resir-spark-stage/RESIR-SPARK-QEMU.EFI
   profile=PLAT=qemu (QEMU virt,iommu=smmuv3 verification gate only; never staged on hardware)
-  bytes=619520
-  pe32plus=Machine=0xaa64 Subsystem=EFI_APP FileSize=619520 B SizeOfImage=10592256 B
+  bytes=662528
+  pe32plus=Machine=0xaa64 Subsystem=EFI_APP FileSize=662528 B SizeOfImage=10641408 B
   file=PE32+ executable (EFI application) Aarch64, for MS Windows, 2 sections
-  sha256=85d14dce5156025fd125270f04b0ea734df25c63de601db396a085d57847eb28
+  sha256=3fb71335058116c7df9ca70e6d458826d5da9c7e8a5d354472f713451bb5b6a1
 
 /tmp/resir-spark-stage/resir-spark-boot.img
   profile=Pure-OM-2 bootable 96 MiB GPT + FAT32 ESP (AIENUX) with \EFI\BOOT\BOOTAA64.EFI (=RESIR-SPARK.EFI) + STARTUP.NSH
   bytes=100663296
   file=DOS/MBR boot sector; partition 1 : ID=0xee, startsector 1, 196607 sectors, extended partition table (last)
-  sha256=fdc575201554896bba2e39529e7a38097da3b115b41280d94ddb107821e927d2
+  sha256=7ae55ed1a2b80c36035d2cb878c0ce2939cc071f1c7f64c322a4b39e4af754ee
 
 /tmp/resir-spark-stage/resir_silicon.sass
   profile=ORES01 16-iter resident loop (R40..R43 zeroed, IMAD.IADD R12+=1, @!P0 BRA 0x150) + GB10 Trap #4 MEMBAR.ALL.SYS + STG.E.STRONG.SYS sentinel 0x52455349 at out_va+16
@@ -56,13 +87,14 @@ nvdisasm -b SM121 key instructions verified on resir_silicon.sass:
   /*02e0..0300*/ IMAD.IADD R12, R15, 0x1, R12 ; ISETP.GE.U32.AND P0, PT, R12, R13, PT ; @!P0 BRA 0x150 ;
   /*0350..03b0*/ MOV R24, 0x52455349 ; NOP ; MEMBAR.ALL.SYS ; STG.E.STRONG.SYS desc[UR4][R4.64], R24 ; NOP ; MEMBAR.ALL.SYS ; EXIT ;
 
-=== LIVE QEMU AAVMF UEFI BOOT LOGS (QEMU-VERIFIED; 0 PANIC) ===
+=== LIVE QEMU AAVMF UEFI BOOT LOGS (4/4 QEMU-VERIFIED; 0 PANIC) ===
 --- Test 1: RESIR-SPARK-QEMU.EFI (PLAT=qemu, 20-core virt+gicv3+its+smmuv3+nvme+edu) ---
 [RESIR-SPARK 1/5] UEFI->EL1h MMU GICv3+ITS 20-core SMP
+[SPARK FB] headless (no UEFI GOP)
 EL1_ALIVE current_el=1 mair=0x00000000440004ff sctlr=0x0000000030d01805 tcr=0x0000000500803510
  GICV3_OK rev=3
  ITS_OK cmds=12
- SMP_ONLINE online=20 expected=20 failed=0 boot_ms=6834
+ SMP_ONLINE online=20 expected=20 failed=0 boot_ms=7016
 [RESIR-SPARK 2/5] PCIe MCFG/ECAM(Bus 0..1) SMMUv3 A/B/C BAR0-MMIO(mode=1) irqbm(iqmode=2)
 [SPARK QEMU] stage 2 GPU stand-in edu 1234:11e8: GB20B PMC_BOOT_0 check + IRQ bind STUB
 [SPARK QEMU] stage 2 SMMUv3 streams live: gpu-standin sid=0x0000000000000010 nvme sid=0x0000000000000008
@@ -72,9 +104,10 @@ EL1_ALIVE current_el=1 mair=0x00000000440004ff sctlr=0x0000000030d01805 tcr=0x00
 [RESIR SASS] ores02_bytes=2048 sha256=3f32d4120243da9d60685287c7dc04392d848a39f039a88af12c51d52ebacfa5 MATCH
 [RESIR SASS] silicon_kernel_bytes=1024 membar_all_sys=1 sha256=09ace164820f81eac100f15d4b3150a6791cccf0b01331f29d8e8df1bfedd50e MATCH
 RESIR_SPARK_QEMU_E2E_PASS real=stage1,stage2(pcie+smmuv3+streams+bme),stage3(nvme+gpt+ext4+omfwbnd1-sha256),resir_sass(bw_enc_sm121+sha256) stubbed=gb20b-regs,stage3-net,stage4,stage5-silicon gpu_silicon=NOT_RUN
+PASS qemu_resir_qemu_efi (Stages 1-3 + embedded RESIR SASS/SHA-256 self-check)
 
 --- Test 2: Negative Control (1-byte tampered OMFWBND1 bundle on pure-OM-2 NVMe disk) ---
-[SPARK FAIL stage=3 code=304]
+[SPARK FAIL stage=3 code=304] sub=6 aux=0x0000000000000001
 PASS qemu_resir_tamper_neg (Stage 3 fail-closed code=304)
 
 --- Test 3: Production RESIR-SPARK.EFI booted directly from 96 MiB GPT+FAT32 resir-spark-boot.img ---
@@ -82,35 +115,37 @@ PASS qemu_resir_tamper_neg (Stage 3 fail-closed code=304)
 EL1_ALIVE current_el=1 mair=0x00000000440004ff sctlr=0x0000000030d01805 tcr=0x0000000500803510
  GICV3_OK rev=3
  ITS_OK cmds=12
- SMP_ONLINE online=20 expected=20 failed=0 boot_ms=6794
+ SMP_ONLINE online=20 expected=20 failed=0 boot_ms=6954
 [RESIR-SPARK 2/5] PCIe MCFG/ECAM(Bus 0..1) SMMUv3 A/B/C BAR0-MMIO(mode=1) irqbm(iqmode=2)
-[SPARK FAIL stage=2 code=201]
+[SPARK FAIL stage=2 code=201] sub=1 aux=0x0000000000000001
 PASS qemu_prod_gb10_boot_img (96 MiB GPT+FAT32 USB -> RESIR-SPARK.EFI Stage 1 20/20 SMP -> clean fail-closed Stage 2 code=201 SPK_E_NO_GB20B, 0 PANIC)
 
-=== DRAKE 4-STEP PHYSICAL CONSOLE STAGING CHECKLIST (sda1 AIENOSRECOV + UART 0x16A00000) ===
+--- Test 4: Microsoft Basic Data GPT (EBD0A0A2) + UEFI GOP -device ramfb ---
+[RESIR-SPARK 1/5] UEFI->EL1h MMU GICv3+ITS 20-core SMP
+[SPARK FB] gop_ok base=0x000000013c430000 w=800 h=600 ppsl=800 fmt=1 scale=1
+EL1_ALIVE current_el=1 mair=0x00000000440004ff sctlr=0x0000000030d01805 tcr=0x0000000500803510
+ SMP_ONLINE online=20 expected=20 failed=0 boot_ms=7065
+RESIR_SPARK_QEMU_E2E_PASS real=stage1,stage2(pcie+smmuv3+streams+bme),stage3(nvme+gpt+ext4+omfwbnd1-sha256),resir_sass(bw_enc_sm121+sha256) stubbed=gb20b-regs,stage3-net,stage4,stage5-silicon gpu_silicon=NOT_RUN
+PASS qemu_resir_basicdata_ramfb (EBD0A0A2 Basic Data GPT + UEFI GOP ramfb + RESIR SASS PASS)
+
+=== DRAKE 4-STEP PHYSICAL CONSOLE COLD-BOOT CHECKLIST (sda1 AIENOSRECOV + HDMI / UART 0x16A00000) ===
 WARNING: Run ONLY at the physical DGX Spark console. Never modifies nvme0n1p1 Ubuntu ESP or BootOrder/Boot0001.
 
-Step 1 -- Verify staged SHA-256 & read-only AIENOSRECOV USB partition:
-  sha256sum -c /tmp/resir-spark-stage/SHA256SUMS.txt
-  lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT /dev/sda1
-
-Step 2 -- Stage RESIR-SPARK.EFI onto sda1 (AIENOSRECOV) without touching Ubuntu nvme0n1p1:
-  sudo mkdir -p /mnt/aienosrecov && sudo mount /dev/disk/by-label/AIENOSRECOV /mnt/aienosrecov
-  sudo mkdir -p /mnt/aienosrecov/EFI/BOOT
-  sudo cp /tmp/resir-spark-stage/RESIR-SPARK.EFI /mnt/aienosrecov/EFI/BOOT/BOOTAA64.EFI
-  printf 'fs0:\\EFI\\BOOT\\BOOTAA64.EFI\r\n' | sudo tee /mnt/aienosrecov/STARTUP.NSH >/dev/null
-  sha256sum /mnt/aienosrecov/EFI/BOOT/BOOTAA64.EFI && sync && sudo umount /mnt/aienosrecov
-
-Step 3 -- Attach serial console to Spark 16550 UART 0x16A00000 (115200 8N1) on your Mac/host:
+Step 1 -- Attach USB-UART adapter to Spark UART 0x16A00000 (115200 8N1) and/or HDMI monitor:
   # macOS (USB-UART adapter): screen /dev/cu.usbserial-* 115200
-  # Linux (USB-UART adapter): picocom -b 115200 /dev/ttyUSB0
-  # Expected receipt lines on UART 0x16A00000:
+  # HDMI monitor shows live GOP console and holds yellow-on-crimson in WFE on any failure.
+
+Step 2 -- Full cold AC power-cycle Spark (NEVER warm-reboot after GPU init):
+  ssh spark 'sudo poweroff'
+  # Wait for LED off, unplug AC power for 10 seconds, plug back in, power on.
+
+Step 3 -- Enter AMI UEFI Boot Menu (F7 / F11 / Del) and select:
+  UEFI: USB USB Hard Drive, Partition 1 (AIENOSRECOV)
+
+Step 4 -- Capture UART / HDMI receipt:
+  # Expected pass lines:
   #   [RESIR-SPARK 1/5] .. [RESIR-SPARK 5/5]
   #   RESIR_SPARK_SILICON_RECEIPT status=PASS driver=ZERO_LINUX_ZERO_NVIDIA_KO
   #     gpu_boot0=0x1bb000a1 gpu_boot42=0x1bba1000 gsp_bstate=9 ... sentinel=0x52455349
-  #   RESIR_SPARK_SILICON_GATE PASS
-
-Step 4 -- Cold-boot from AIENOSRECOV USB via UEFI Boot Menu (F11 / Boot Override):
-  sudo systemctl reboot --firmware-setup
-  # In UEFI Boot Manager, select the AIENOSRECOV USB drive (one-shot boot).
-  # After reading RESIR_SPARK_SILICON_GATE PASS on UART, power-cycle or reset returns straight to Ubuntu Linux.
+  #   RESIR_SPARK_SILICON_GATE PASS (plus audible EC fan spin)
+  # Power-cycle afterwards drops straight back into Ubuntu Linux.

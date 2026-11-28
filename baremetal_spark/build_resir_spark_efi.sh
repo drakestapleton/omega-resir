@@ -87,6 +87,7 @@ ln -sf "$GB10_OVR/uart.om" "$COMP/aienux/kernel/arm64/uart.om"
 
 for f in "$CANON/aienux/kernel/hal/"*; do ln -s "$f" "$COMP/aienux/kernel/hal/"; done
 ln -sf "$GB10_OVR/bar0_mmio.om" "$COMP/aienux/kernel/hal/bar0_mmio.om"
+ln -sf "$GB10_OVR/pcie.om" "$COMP/aienux/kernel/hal/pcie.om"
 ln -sf "$GB10_OVR/smmuv3.om" "$COMP/aienux/kernel/hal/smmuv3.om"
 
 for f in "$CANON/aienux/disk/"*; do ln -s "$f" "$COMP/aienux/disk/"; done
