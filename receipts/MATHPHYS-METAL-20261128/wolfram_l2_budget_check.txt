@@ -1,0 +1,27 @@
+=== WOLFRAM MATH-CHECK RECEIPT (Direct-to-Metal Math & Physics L2 Residency Budget) ===
+Tool: mcp__wolfram_WolframLanguageEvaluator
+Date: 2026-11-28
+
+Query:
+  L2 = 24 * 1024 * 1024 = 25165824 B
+  Helix matrix geometry: V=4096, D=384, F=1536, L=8 (p8=15728640) and L=16 (p16=29884416)
+  rowTern[r, c] = r * (2 + Ceiling[c / 5])
+  rowW4[r, c]   = r * (2 + Ceiling[c / 2])
+  crystal_F64_D384_W4 = 80 + 384*8 + (64*384)/2 + ((64*384)/32)*2
+
+Exact Wolfram Results:
+  L2_bytes                                    = 25165824
+  p8_matrix_params                            = 15728640
+  p16_matrix_params                           = 29884416
+  helix8_OMX_ternary_bytes                    = 3217408 (3.068 MiB, 12.78% of 24 MiB L2)
+  helix16_OMX_ternary_bytes                   = 6111232 (5.828 MiB, 24.28% of 24 MiB L2)
+  helix8_W4_MiB                               = 7.561 MiB (31.50% of 24 MiB L2)
+  helix16_W4_bytes                            = 15060992 (14.36 MiB, 59.85% of 24 MiB L2)
+  crystal_F64_D384_W4_bytes                   = 16976 B
+  crystals_remaining_in_L2_after_helix16_tern = 1122
+  compression_vs_687MB_f64_ckpt               = 117.9x
+
+Cross-Check Against Spark Pure-OM-2 resir_helix_pack.om:
+  helix16_omx_ternary.omwt payload = 6111232 B (EXACT 0-byte delta)
+  helix16_w4.omwt          payload = 15060992 B (EXACT 0-byte delta)
+MATH_CHECK PASS

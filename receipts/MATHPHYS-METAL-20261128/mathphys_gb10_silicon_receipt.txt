@@ -1,0 +1,51 @@
+=== OMEGA RESIR x HELIX LIVE GB10 SM121 DIRECT-SILICON RECEIPT ===
+HOST=spark-b87b KERNEL=7.0.0-1019-nvidia ARCH=aarch64
+SPARK_WINDOW_ID=20261128T171713Z-f7a802
+RUNNER_DYNAMIC_DEPS=ZERO_DYNAMIC_DEPS
+PRE_XID=0 POST_XID=0 XID_DELTA=0
+GPU_PRE="NVIDIA GB10, 4.83 W, 40, 208 MHz" GPU_POST="NVIDIA GB10, 4.89 W, 40, 208 MHz"
+GPU_PEAK_POWER_W=6.64 GPU_PEAK_TEMP_C=40 POWER_CEILING_W=80.0 UNDER_80W=1
+PARITY_ORES02_3WAY grace=11707745888376377915 rv64gc=11707745888376377915 gb10_sm121=11707745888376377915 MATCH=EXACT
+PARITY_MATHPHYS_ORES03_3WAY grace_tok=11777076888923305916 x64_tok=11777076888923305916 gb10_tok=11777076888923305916 grace_logit=9165240203603432086 x64_logit=9165240203603432086 gb10_logit=9165240203603432086 text="RRRRRRRR" MATCH=EXACT
+NEG_LIVE_GB10_MUTANT expected=110 actual=110 PASS
+--- LIVE GB10 RUNNER OUTPUT ---
+GB10_STAGE load_kernels_ok
+GB10_STAGE upload_weights_ok
+GB10_RESIDENT_KERNEL PASS kernel=2
+GB10_RESIDENT_KERNEL PASS kernel=3
+GB10_QGEMM_W4_64x64 PASS err_bits=0 sample0=-6464
+GB10_QGEMM_OMWT_32x32 PASS err_bits=0 sample0=-231
+GB10_QGEMM_OMWT_64x32 PASS err_bits=0 sample0=68
+GB10_ORES02_LAYER_OUT_HASH=11707745888376377915
+GB10_ORES03_TOKEN_SEQ_HASH=11777076888923305916
+GB10_ORES03_LOGIT_STATE_HASH=9165240203603432086
+GB10_ORES03_TEXT=RRRRRRRR
+HARDWARE_SILICON_RECEIPT=1
+RESIR_MATHPHYS_GB10_GATE PASS workload_scope=FULL_WORKLOAD_GPU_PASS workload_kind=transformer layers=16 tokens=29 gemm_shape=64x64 payload_bytes=15060992 l2_resident_ternary_bytes=6111232 gpu_silicon=PASS_GB10 err_bits=0
+{
+ "name": "mathphys-direct-metal",
+ "cmd": "/home/drakestapleton/workspace/omega-resir/build/mathphys_metal/resir_mp_gb10 run build/gb10_test programs/qwen_layer_resident.ores /home/drakestapleton/workspace/omega-resir/build/mathphys_metal/mp_tile_w4.omwt build/live_spec.omsp",
+ "exit": 0,
+ "git_head": "dbd6075",
+ "start": "2026-11-28T17:17:17.822635Z",
+ "seconds": 0.429,
+ "samples": 1,
+ "wall_W_mean": 50.0,
+ "wall_J": 21.44498825,
+ "idle_W_before": 50.0,
+ "incremental_J": 0.0,
+ "gpu_W_mean": 6.41,
+ "gpu_util_mean": 21.0,
+ "load1_start": "5.48",
+ "load1_end": "5.48",
+ "mem_avail_kB_start": "109581600",
+ "mem_avail_kB_end": "109581600",
+ "lock_holders_max": 1,
+ "nvrm_errors_delta": 0,
+ "note": "wall W = UPS ups.load x 10 (CP1500PFCLCD, 1 percent steps, ~2 s); whole UPS output, not the Spark alone",
+ "window_id": "20261128T171713Z-f7a802",
+ "calibration": null
+}
+receipt: /home/drakestapleton/yardsticks/receipts/2026-11-28-mathphys-direct-metal.json
+workload_scope=FULL_WORKLOAD_GPU_PASS workload_kind=transformer layers=16 tokens=29 gemm_shape=64x64 payload_bytes=15060992 l2_resident_ternary_bytes=6111232 crystals_verified=256 xid_delta=0 gpu_silicon=PASS_GB10
+MATHPHYS_GB10_SILICON_GATE PASS

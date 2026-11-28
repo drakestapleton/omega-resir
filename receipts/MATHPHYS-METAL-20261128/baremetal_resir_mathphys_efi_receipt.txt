@@ -1,0 +1,48 @@
+=== [1/7] Pin & Verify Spark omc (85b84c6de85083e4d9d2368015c1ddcab3d863aada922be0e63d774dddf23134) ===
+PASS pinned_omc sha256=85b84c6de85083e4d9d2368015c1ddcab3d863aada922be0e63d774dddf23134
+=== [2/7] Build Pure-OM-2 Tools (sparkefi, spark-image, monk_check, resir_mp_stage5_emit, mk_qemu_nvme_disk) ===
+PASS pure_om2_tools_built (5/5 compiled by pinned omc)
+=== [3/7] Verify Monk Check (hazards=0) + Tamper Negative Control on Stage 5 MathPhys SASS ===
+RESIR_MP_STAGE5_SASS_EMIT PASS insns=64 bytes=1024 sentinel=0x4d505253 membar_all_sys=1 loop_ldg=0 gpu_silicon=NOT_RUN sha256=54e126d0852b1ea2ec8659950bf5572fea25c360671e198e99c227e56f1f363e
+MONK PASS rung=753c7544ace74a5dace784b29866cc9584354e94a76e9a363c779f920a123fbb insns=64 swapped=0 stall_ref=363 stall_cand=363 hazards=0
+PASS monk_neg_tamper exit=12
+=== [4/7] Prepare Read-Only Symlink Composition Tree & Build PE32+ EFI Apps ===
+PASS build_spark_efi: /home/drakestapleton/workspace/omega-resir/build/mathphys_metal/efi_stage/RESIR-MATHPHYS.EFI (PLAT=gb10)
+  PE32+ Machine=0xaa64 Subsystem=EFI_APP FileSize=662528 B SizeOfImage=10641408 B
+  sha256=d0eba6a1da1ee0801d0ac4e5d25e70995f9bb6320378e30bb1f90a6305ca8c87
+PASS build_spark_efi: /home/drakestapleton/workspace/omega-resir/build/mathphys_metal/efi_stage/RESIR-MATHPHYS-QEMU.EFI (PLAT=qemu)
+  PE32+ Machine=0xaa64 Subsystem=EFI_APP FileSize=662528 B SizeOfImage=10641408 B
+  sha256=52c78f19e9b659f904e0546f3142124938cf25332bda549e6f0b43da66e3b5f9
+=== [5/7] Build Pure-OM-2 Bootable 96 MiB GPT+FAT32 USB Image (resir-mathphys-boot.img) ===
+PASS usb_boot_image path=/home/drakestapleton/workspace/omega-resir/build/mathphys_metal/efi_stage/resir-mathphys-boot.img bytes=100663296 sha256=f4201e2ce0c04783e7ea20ff8606b9e9163e73c440fb273591cf765fa7ff9e75
+=== [6/7] Live 20-Core QEMU AAVMF UEFI Verification (QEMU-VERIFIED; gpu_silicon=NOT_RUN) ===
+PASS mk_qemu_nvme_disk (pure-OM2): blocks=8192 bundle_bytes=516096 tamper=0
+PASS mk_qemu_nvme_disk (pure-OM2): blocks=8192 bundle_bytes=516096 tamper=1
+[RESIR-MATHPHYS 1/5] UEFI->EL1h MMU GICv3+ITS 20-core SMP
+[SPARK FB] headless (no UEFI GOP)
+EL1_ALIVE current_el=1 mair=0x00000000440004ff sctlr=0x0000000030d01805 tcr=0x0000000500803510
+ GICV3_OK rev=3
+ ITS_OK cmds=12
+ SMP_ONLINE online=20 expected=20 failed=0 boot_ms=6999
+[RESIR-MATHPHYS 2/5] PCIe MCFG/ECAM(Bus 0..1) SMMUv3 A/B/C BAR0-MMIO(mode=1) irqbm(iqmode=2)
+[SPARK QEMU] stage 2 GPU stand-in edu 1234:11e8: GB20B PMC_BOOT_0 check + IRQ bind STUB
+[SPARK QEMU] stage 2 SMMUv3 streams live: gpu-standin sid=0x0000000000000010 nvme sid=0x0000000000000008
+[RESIR-MATHPHYS 3/5] RO-NVMe GPT ext4 80MiB OMFWBND1(TOC+SHA256) RTL8127
+[SPARK QEMU] stage 3 bundle verified; RTL8127/TCP STUB (no QEMU model)
+[RESIR SASS] ores01_bytes=896 sha256=d1d6ed99a59765f8ad88d2001f9bd29c19a6305889b9ef37ae69f3ba82cf80cc MATCH
+[RESIR SASS] ores02_bytes=2048 sha256=3f32d4120243da9d60685287c7dc04392d848a39f039a88af12c51d52ebacfa5 MATCH
+[RESIR SASS] silicon_kernel_bytes=1024 membar_all_sys=1 sha256=54e126d0852b1ea2ec8659950bf5572fea25c360671e198e99c227e56f1f363e MATCH
+RESIR_MATHPHYS_QEMU_E2E_PASS real=stage1,stage2(pcie+smmuv3+streams+bme),stage3(nvme+gpt+ext4+omfwbnd1-sha256),resir_sass(bw_enc_sm121+sha256) stubbed=gb20b-regs,stage3-net,stage4,stage5-silicon gpu_silicon=NOT_RUN
+PASS qemu_mp_qemu_efi (Stages 1-3 + Stage 5 MathPhys SASS SHA-256 self-check)
+PASS qemu_mp_tamper_neg (Stage 3 fail-closed code=304)
+PASS qemu_mp_prod_boot_img (96 MiB GPT+FAT32 USB -> Stage 1 20/20 SMP -> clean fail-closed Stage 2 code=201)
+PASS mk_qemu_nvme_disk (pure-OM2): blocks=8192 bundle_bytes=516096 tamper=0
+PASS qemu_mp_basicdata_ramfb (EBD0A0A2 Basic Data GPT + UEFI GOP ramfb + Stage 5 MathPhys SASS PASS)
+=== [7/7] Stage SHA-256 Manifest ===
+d0eba6a1da1ee0801d0ac4e5d25e70995f9bb6320378e30bb1f90a6305ca8c87  RESIR-MATHPHYS.EFI
+52c78f19e9b659f904e0546f3142124938cf25332bda549e6f0b43da66e3b5f9  RESIR-MATHPHYS-QEMU.EFI
+f4201e2ce0c04783e7ea20ff8606b9e9163e73c440fb273591cf765fa7ff9e75  resir-mathphys-boot.img
+54e126d0852b1ea2ec8659950bf5572fea25c360671e198e99c227e56f1f363e  resir_mp_stage5.sass
+0a6bb165ebc23b2a3c366d25d8c42c429111128c3d358c4a08ec1f7682255254  resir_mp_stage5.hxp1
+verdict=NOT_RUN qemu_gate=PASS gpu_silicon=NOT_RUN (QEMU-VERIFIED; awaiting physical console cold-boot)
+RESIR_MATHPHYS_EFI_BUILD_AND_QEMU_GATE PASS (QEMU-VERIFIED; gpu_silicon=NOT_RUN)

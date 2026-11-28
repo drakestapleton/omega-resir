@@ -1,0 +1,34 @@
+=== LEAN 4 FORMAL VERIFICATION RECEIPT (proofs/ResidentMathPhys.lean) ===
+sorry_count=0 native_decide_count=0 standard_axioms_only=true
+broken_model_controls: neg_l2_overflow_k1123, neg_wattcbf_breach_85w, neg_illegal_trit_243, neg_tampered_crystal_refused, neg_swap_in_loop_refused — 5/5 refuted PASS
+ℹ [2/3] Replayed OmxTernary
+info: OmxTernary.lean:276:0: 'OmegaResir.OmxTernary.Trit.toDigit_lt_3' does not depend on any axioms
+info: OmxTernary.lean:277:0: 'OmegaResir.OmxTernary.Trit.ofDigit_toDigit' does not depend on any axioms
+info: OmxTernary.lean:278:0: 'OmegaResir.OmxTernary.Trit.toDigit_ofDigit' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:279:0: 'OmegaResir.OmxTernary.Trit.toDigit_eq_toInt_add_one' does not depend on any axioms
+info: OmxTernary.lean:280:0: 'OmegaResir.OmxTernary.encodeTrits_lt_243' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:281:0: 'OmegaResir.OmxTernary.div3Iter_eq_div_pow' depends on axioms: [propext]
+info: OmxTernary.lean:282:0: 'OmegaResir.OmxTernary.decode_encode_id' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:283:0: 'OmegaResir.OmxTernary.encode_decode_id' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:284:0: 'OmegaResir.OmxTernary.omx_encode_bijective' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:285:0: 'OmegaResir.OmxTernary.omx_decode_bijective' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:286:0: 'OmegaResir.OmxTernary.ternary_step_eq_mul' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:287:0: 'OmegaResir.OmxTernary.ternary_dot_eq_int_mul' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:288:0: 'OmegaResir.OmxTernary.packed_byte_dot_eq_int_mul' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:289:0: 'OmegaResir.OmxTernary.omx_admit_iff_in_image' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:290:0: 'OmegaResir.OmxTernary.omx_rejects_ge_243' depends on axioms: [propext, Quot.sound]
+info: OmxTernary.lean:291:0: 'OmegaResir.OmxTernary.neg_malformed_bytes_243_255_rejected' depends on axioms: [propext, Quot.sound]
+✔ [3/3] Built ResidentMathPhys (272ms)
+Build completed successfully (3 jobs).
+'OmegaResir.ResidentMathPhys.helix16_ternary_l2_resident' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ResidentMathPhys.helix16_w4_with_256_crystals_l2_resident' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ResidentMathPhys.ternary_compression_gt_110x' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ResidentMathPhys.pareto_wattcbf_dominance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaResir.ResidentMathPhys.crystal_trit_fail_closed' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ResidentMathPhys.encoded_trits_always_admitted' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ResidentMathPhys.neg_l2_overflow_k1123' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ResidentMathPhys.neg_wattcbf_breach_85w' depends on axioms: [propext, Quot.sound]
+'OmegaResir.ResidentMathPhys.neg_illegal_trit_243' does not depend on any axioms
+'OmegaResir.ResidentMathPhys.neg_tampered_crystal_refused' does not depend on any axioms
+'OmegaResir.ResidentMathPhys.neg_swap_in_loop_refused' depends on axioms: [propext, Quot.sound]
+LEAN4_RESIDENT_MATHPHYS_GATE PASS

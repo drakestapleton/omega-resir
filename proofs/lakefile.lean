@@ -7,4 +7,4 @@ package «omega-resir-proofs» where
 
 @[default_target]
 lean_lib «OmegaResirProofs» where
-  roots := #[`PhysicsContract, `AegisCap, `ReversibleLive, `ContainersMesh, `OmxTernary, `All]
+  roots := #[`PhysicsContract, `AegisCap, `ReversibleLive, `ContainersMesh, `OmxTernary, `ResidentMathPhys, `All]
