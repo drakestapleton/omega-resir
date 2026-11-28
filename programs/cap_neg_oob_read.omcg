@@ -1,0 +1,6 @@
+OMCG01
+GRAPH_NAME cap_neg_oob_read
+MAX_POWER_MW 10000
+MAX_RAM_BYTES 16384
+GRAPH_CAP_MASK 0x1f
+NODE bad_oob programs/cap_bad_oob_access.ores f6a25cf68bf6f4d60b5e2fdc54a0866afdd7f42afc40017626e9e68073c29952 0x1f 4000 4096 1 0 4096

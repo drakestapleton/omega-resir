@@ -1,0 +1,73 @@
+=== M2 OMEV01 STANDALONE SELFTEST RECEIPT ===
+timestamp_utc=2026-11-27T22:53:07Z
+pinned_omc_sha256=85b84c6de85083e4d9d2368015c1ddcab3d863aada922be0e63d774dddf23134
+resir_evolve_om_sha256=9bcaba9c622989ba3f020d6e8853853947035b3b3cdef9c037556da2469b3932
+programs_evolve_base_ores_sha256=4657299bdbe2ea08427d0958c8c4408fea43304effa274b460155b8dc68af1c7
+spark_elf_sha256=367cd3b288d8b4d3985b90abdfa64a797139af691bd2e1c555aab66251fd8ed2
+spark_elf_file=ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, no section header
+a64macos_macho_sha256=4cc331f371aab7341e5c8c669f51babbc1e62adc693f9894edc53b46151b7a43
+a64macos_macho_file=Mach-O 64-bit arm64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE>
+a64macos_exec=NOT_RUN_ON_LINUX_HOST (cross-compiled cleanly via omc target a64macos)
+gpu_silicon=NOT_RUN
+
+--- resir_evolve selftest build_autopoiesis/m2/st ---
+OMEV01_SELFTEST PASS synth_power=PASS synth_packet=PASS evolve_power=PASS evolve_packet=PASS verify_vaccine=PASS tamper_omef=REFUSED tamper_omsp=REFUSED tamper_omem=REFUSED equivocation=REFUSED oversize_oressd=REFUSED tamper_omtn=REFUSED wrong_key=REFUSED
+
+--- Artifact Sizes ---
+1936 build_autopoiesis/m2/st_pw.omef
+1848 build_autopoiesis/m2/st_pkt.omef
+ 186 build_autopoiesis/m2/st_pw_guarded.ores
+ 184 build_autopoiesis/m2/st_pkt_guarded.ores
+ 288 build_autopoiesis/m2/st_pw.omsp
+ 882 build_autopoiesis/m2/st.omem
+2143 build_autopoiesis/m2/st_pw.seed
+2223 build_autopoiesis/m2/st_pw.omtn
+9690 total
+
+--- CLI Negative Tamper, Oversize, Constraint & Validation Controls ---
+OMEV01_ERR code=79 reason=omef01_tamper_or_replay_mismatch
+neg_omef_exit=79
+OMEV01_ERR code=78 reason=omsp01_unproved_or_tampered
+neg_omsp_exit=78
+OMEV01_ERR code=78 reason=omsp01_unproved_or_tampered
+neg_omsp_289_exit=78
+OMEV01_ERR code=77 reason=memo_or_omtn_tamper_or_equivocation
+neg_memo_exit=77
+OMEV01_ERR code=77 reason=memo_or_omtn_tamper_or_equivocation
+neg_omtn_exit=77
+OMEV01_ERR code=77 reason=memo_or_omtn_tamper_or_equivocation
+neg_wrong_key_exit=77
+OMEV01_ERR code=74 reason=invalid_or_oversize_oressd01
+neg_oversize_oressd_exit=74
+OMEV01_ERR code=71 reason=err_swap_in_loop
+neg_dram_load_exit=71
+OMEV01_ERR code=77 reason=unsafe_or_banned_ores_op
+neg_raw_ptr_exit=77
+OMEV01_ERR code=77 reason=unsafe_or_banned_ores_op
+neg_net_send_exit=77
+OMEV01_ERR code=77 reason=unsafe_or_banned_ores_op
+neg_fs_write_exit=77
+OMEV01_ERR code=70 reason=io_or_args
+neg_garbage_ores_exit=70
+OMEV01_ERR code=70 reason=io_or_args
+neg_only6_ores_exit=70
+OMEV01_ERR code=70 reason=io_or_args
+neg_bad_dims_exit=70
+OMEV01_ERR code=70 reason=io_or_args
+neg_bad_dims65_exit=70
+OMEV01_ERR code=72 reason=infeasible_physics_contract
+neg_power_mw_1_exit=72
+OMEV01_ERR code=72 reason=infeasible_physics_contract
+neg_deadline_us_1_exit=72
+OMEV01_ERR code=72 reason=infeasible_physics_contract
+neg_max_err_q16_1_exit=72
+OMEV01_ERR code=77 reason=unsafe_or_banned_ores_op
+neg_aegis_overlap_exit=77
+OMEV01_ERR code=70 reason=io_or_args
+neg_dup_power_mw_exit=70
+OMEV01_ERR code=70 reason=io_or_args
+neg_dup_deadline_us_exit=70
+OMEV01_ERR code=70 reason=io_or_args
+neg_dup_max_err_q16_exit=70
+OMEV01_ERR code=72 reason=infeasible_physics_contract
+neg_nv3000_exit=72

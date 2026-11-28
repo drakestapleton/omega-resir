@@ -1,0 +1,6 @@
+OMCG01
+GRAPH_NAME cap_neg_intra_overlap
+MAX_POWER_MW 30000
+MAX_RAM_BYTES 131072
+GRAPH_CAP_MASK 0x1f
+NODE bad_ovl programs/cap_bad_region_overlap.ores d5f1a2301ffe4c198c8b0aafbf294295009d9fe193fb328544f292b1884420fd 0x1f 4000 32768 1 0 32768

@@ -1,0 +1,4 @@
+BADIR01
+NAME e2e_bad_malformed
+DIM 1024
+OP MATMUL_WAVE
