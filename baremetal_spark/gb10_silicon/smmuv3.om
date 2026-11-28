@@ -46,11 +46,14 @@ note ARM IHI 0070H.a §6.3: EVENTQ_PROD/CONS are on Page 1 (0x100a8 / 0x100ac), 
 const SMMU_REG_EVTQ_PROD ulong 0x100a8
 const SMMU_REG_EVTQ_CONS ulong 0x100ac
 
+const SMMU_IDR0_ATS ulong 0x0400
 const SMMU_CR0_SMMUEN ulong 0x01
 const SMMU_CR0_EVTQEN ulong 0x04
 const SMMU_CR0_CMDQEN ulong 0x08
+const SMMU_CR0_ATSCHK ulong 0x10
 const SMMU_CR0_QUEUES ulong 0x0c
 const SMMU_CR0_ALL ulong 0x0d
+const SMMU_STE1_EATS_TRANS ulong 0x10000000
 const SMMU_GBPA_UPDATE ulong 0x80000000
 const SMMU_GBPA_ABORT ulong 0x00100000
 const SMMU_BASE_RA ulong 0x4000000000000000
@@ -79,6 +82,8 @@ const SMMU_CMD_CFGI_STE ulong 0x03
 const SMMU_CMD_CFGI_ALL ulong 0x04
 const SMMU_CMD_CFGI_CD_ALL ulong 0x06
 const SMMU_CMD_TLBI_NSNH_ALL ulong 0x30
+const SMMU_CMD_ATC_INV ulong 0x40
+const SMMU_ATC_INV_ALL ulong 52
 const SMMU_CMD_SYNC ulong 0x46
 
 note Stage-1 PTE leaf attributes:
@@ -156,8 +161,10 @@ note and fails closed.
 global smmu_inst_qerr ulong 3
 note Mode 1: last CMDQ PROD value actually written to SMMU_CMDQ_PROD (commands up to here are issued).
 global smmu_inst_hwprod ulong 3
-note Per-stream IORT CCA (1 = IO-coherent root complex)
+note Per-stream IORT CCA (1 = IO-coherent root complex) and ATS enablement (STE.EATS=0b01)
 global smmu_str_cca ulong 16
+global smmu_str_ats ulong 16
+global smmu_inst_ats ulong 3
 note Mode 1 page-table/L2-STE page pool: 0=base PA, 1=pages, 2=used
 global smmu_pt_pool ulong 3
 
@@ -188,6 +195,7 @@ put smmu_inst_pend i 0
 put smmu_inst_last_addr i 0
 put smmu_inst_qerr i 0
 put smmu_inst_hwprod i 0
+put smmu_inst_ats i 0
 end
 for p ulong 3
 put smmu_pt_pool p 0
@@ -198,6 +206,7 @@ put smmu_str_inst j 0
 put smmu_str_sid j 0
 put smmu_str_ttbr j 0
 put smmu_str_cca j 0
+put smmu_str_ats j 0
 end
 for k ulong SMMU_MAX_SPANS
 put smmu_sp_live k 0
@@ -604,15 +613,19 @@ smmu_rollback_cr0 h
 ret sr
 end
 put smmu_trace inst or get smmu_trace inst 0x20
-rc = bmmio_w32 h SMMU_REG_CR0 SMMU_CR0_ALL
+cr0_en = SMMU_CR0_ALL
+if and smmu_hw ne get smmu_inst_ats inst 0
+cr0_en = or cr0_en SMMU_CR0_ATSCHK
+end
+rc = bmmio_w32 h SMMU_REG_CR0 cr0_en
 if ne rc BMMIO_OK
 smmu_rollback_cr0 h
 ret SMMU_ECR0
 end
 if eq get bmmio_mode 0 0
-z = bmmio_w32 h SMMU_REG_CR0ACK SMMU_CR0_ALL
+z = bmmio_w32 h SMMU_REG_CR0ACK cr0_en
 end
-if not smmu_poll_eq h SMMU_REG_CR0ACK SMMU_CR0_ALL SMMU_CR0_ALL
+if not smmu_poll_eq h SMMU_REG_CR0ACK cr0_en cr0_en
 smmu_rollback_cr0 h
 ret SMMU_ECR0
 end
@@ -662,6 +675,30 @@ end
 ret ge and shr idr1 16 0x1f SMMU_Q_LOG2SIZE
 end
 
+fn smmu_probe_ats inst ulong h long to void
+ats = ulong 0
+if smmu_hw
+if ne and bmmio_r32 h SMMU_REG_IDR0 SMMU_IDR0_ATS 0
+ats = ulong 1
+end
+end
+put smmu_inst_ats inst ats
+end
+
+fn smmu_stream_wants_ats inst ulong sid ulong to ulong
+if not smmu_hw
+ret 0
+end
+if eq get smmu_inst_ats inst 0
+ret 0
+end
+note DGX Spark ACPI IORT declares ats_attr=1 exclusively on RC seg 0xf (GB20B SMMUv3-B SID 0x100).
+if and eq inst 1 eq sid 0x100
+ret 1
+end
+ret 0
+end
+
 note Deterministic SMMUv3 bring-up (instances A=0 and B=1; refuses C=2 which must stay abort-only).
 note Exact sequence: quiesce check -> IDR0.S1P==1 & ST_LEVEL==1 & IDR1.SIDSIZE>=min_bits & CMDQS/EVENTQS>=4 ->
 note CR0=0 -> CR0ACK==0 -> GBPA.ABORT|Update -> GBPA.Update==0 ->
@@ -705,6 +742,7 @@ end
 if not smmu_idr_ok h min_bits
 ret SMMU_EIDR
 end
+smmu_probe_ats inst h
 put smmu_trace inst 0x01
 rc = bmmio_w32 h SMMU_REG_CR0 0
 if ne rc BMMIO_OK
@@ -784,7 +822,8 @@ note CD word 0: T0SZ=16 (4-level 48-bit matching pagetable.om) | TG0=0 (4K) | IR
 note   EPD1=1<<30 | V=1<<31 | IPS=2<<32 (40-bit) | ENDI=0 (little-endian!) | AA64=1<<41 | R=1<<45 | A=1<<46
 note   = 0x00006202c0000010.
 note STE word 0: V=1 | Config=5<<1 (Stage-1 translate) | S1ContextPtr=(cd_pa & ~0x3f).
-note STE words 1..7: 0 (S1CIR=0, S1COR=0, S1CSH=0 -> Normal-NC CD, no WB attribute mismatch).
+note STE word 1: EATS=0b01 (0x10000000, Full ATS) when smmu_str_ats[slot]!=0 (GB20B SMMU-B SID 0x100);
+note   0 otherwise (S1CIR=0, S1COR=0, S1CSH=0 -> Normal-NC CD, no WB attribute mismatch). STE words 2..7: 0.
 fn smmu_encode_ste_cd slot ulong cd_pa ulong ttbr0_pa ulong to void
 base = mul slot 8
 put smmu_cd_words base 0x00006202c0000010
@@ -793,8 +832,13 @@ put smmu_cd_words add base 2 0
 put smmu_cd_words add base 3 SMMU_CD_MAIR0
 ste0 = or ulong 11 and cd_pa 0x000fffffffffffc0
 put smmu_ste_words base ste0
-for w ulong 7
-put smmu_ste_words add base add w 1 0
+ste1 = ulong 0
+if ne get smmu_str_ats slot 0
+ste1 = SMMU_STE1_EATS_TRANS
+end
+put smmu_ste_words add base 1 ste1
+for w ulong 6
+put smmu_ste_words add base add w 2 0
 end
 end
 
@@ -930,6 +974,7 @@ end
 put smmu_str_live n 0
 put smmu_str_ttbr n 0
 put smmu_str_cca n 0
+put smmu_str_ats n 0
 end
 
 note Open a confined stream for PCI (seg, rid) via iort.om, auto-mapping any covering IORT RMRs.
@@ -989,6 +1034,7 @@ if ne rr SMMU_OK
 smmu_abandon_stream n inst sid cd_pa
 ret rr
 end
+put smmu_str_ats n smmu_stream_wants_ats inst sid
 smmu_encode_ste_cd n cd_pa ttbr0_pa
 if smmu_hw
 wr = smmu_hw_write_ste inst sid n cd_pa
@@ -1062,6 +1108,7 @@ if ne rr SMMU_OK
 smmu_abandon_stream n inst sid cd_pa
 ret rr
 end
+put smmu_str_ats n 0
 smmu_encode_ste_cd n cd_pa ttbr0_pa
 if smmu_hw
 wr = smmu_hw_write_ste inst sid n cd_pa
@@ -1179,6 +1226,9 @@ end
 put smmu_sp_live i 0
 cpufence
 smmu_cmd_push inst SMMU_CMD_TLBI_NSNH_ALL 0
+if and smmu_hw ne get smmu_str_ats slot 0
+smmu_cmd_push inst or SMMU_CMD_ATC_INV shl get smmu_str_sid slot 32 SMMU_ATC_INV_ALL
+end
 ret smmu_cmd_sync inst
 end
 end

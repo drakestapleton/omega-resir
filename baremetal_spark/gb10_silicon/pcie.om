@@ -18,6 +18,7 @@ const PCIE_MSIX_ENABLE uint 0x8000
 const PCIE_ECAP_ATS uint 0x000f
 const PCIE_ECAP_PASID uint 0x001b
 const PCIE_ATS_ENABLE uint 0x8000
+const PCIE_ATS_CTL_MASK uint 0x801f
 const PCIE_PASID_MASK uint 0x0007
 
 const PCIE_OK long 0
@@ -506,6 +507,10 @@ put pcie_quiesced_cnt 0 qcnt
 ret PCIE_OK
 end
 
+fn pcie_is_gb20b seg uint bus ulong dev ulong fn_num ulong to bool
+ret and eq seg 15 and eq bus 1 and eq dev 0 eq fn_num 0
+end
+
 fn pcie_clear_ecap_ctl seg uint bus ulong dev ulong fn_num ulong off ulong mask uint to long
 ctl = pcie_cfg_r16 seg bus dev fn_num off
 if ne get bmmio_err 0 BMMIO_OK
@@ -515,6 +520,18 @@ if eq and ctl mask 0
 ret PCIE_OK
 end
 nctl = and ctl not mask
+ret pcie_cfg_w16 seg bus dev fn_num off nctl
+end
+
+fn pcie_enable_ats_ctl seg uint bus ulong dev ulong fn_num ulong off ulong to long
+ctl = pcie_cfg_r16 seg bus dev fn_num off
+if ne get bmmio_err 0 BMMIO_OK
+ret PCIE_EMMIO
+end
+nctl = or and ctl not PCIE_ATS_CTL_MASK PCIE_ATS_ENABLE
+if eq nctl ctl
+ret PCIE_OK
+end
 ret pcie_cfg_w16 seg bus dev fn_num off nctl
 end
 
@@ -534,12 +551,19 @@ ret 0
 end
 cid = uint and hdr 0xffff
 if eq cid PCIE_ECAP_ATS
+rc = long 0
+if pcie_is_gb20b seg bus dev fn_num
+note GB20B (000f:01:00.0) has IORT ats_attr=1 and SMMUv3-B STE.EATS=0b01; enable ATS with STU=0 (4 KiB).
+rc = pcie_enable_ats_ctl seg bus dev fn_num add ecap 6
+else
 rc = pcie_clear_ecap_ctl seg bus dev fn_num add ecap 6 PCIE_ATS_ENABLE
+end
 if ne rc PCIE_OK
 ret rc
 end
 end
 if eq cid PCIE_ECAP_PASID
+note STE.S1CDMax=0 (single CD, no SubstreamIDs), so PASID stays disabled on all endpoints.
 rc = pcie_clear_ecap_ctl seg bus dev fn_num add ecap 6 PCIE_PASID_MASK
 if ne rc PCIE_OK
 ret rc
@@ -558,9 +582,9 @@ end
 ret long nxt
 end
 
-note Disable PCIe Extended Cap ATS (0x000f) and PASID (0x001b) before enabling BusMaster:
-note smmuv3.om programs STE.EATS=0 and STE.S1CDMax=0, so any ATS/PASID transaction from GB20B
-note (000f:01:00.0) would be aborted by SMMUv3-B (C_BAD_ATS_TREQ / C_BAD_SUBSTREAMID).
+note Configure PCIe Extended Cap ATS (0x000f) and PASID (0x001b) before enabling BusMaster:
+note GB20B (000f:01:00.0) enables ATS (STU=0, 4 KiB) to match SMMUv3-B STE.EATS=0b01 and IORT ats_attr=1;
+note all other endpoints disable ATS, and all endpoints disable PASID (matching STE.S1CDMax=0).
 fn pcie_disable_ats_pasid seg uint bus ulong dev ulong fn_num ulong to long
 ecap = ulong 256
 steps = ulong 0
