@@ -2,7 +2,7 @@
 
 ![Omega Resir Architecture Overview](assets/omega-resir-hero-twitter.jpg)
 
-> **Public Lighthouse & Sovereign Purity Notice:** Nothing is for sale here. There is no login, no waitlist, no SDK installer, no HTTP server, no HTML/CSS/JavaScript/Node.js, no WebAssembly JS runner, no SQLite/Redis, no background phone-home, no telemetry, and zero C/LLVM/CUDA dependency. Every tool in this repo (all 14 `.om` modules) is 100% pure seeded Omega (`OM-2`). See [AGENTS.md](AGENTS.md) and [SOVEREIGNTY.md](SOVEREIGNTY.md).
+> **Public Lighthouse & Sovereign Purity Notice:** Nothing is for sale here. There is no login, no waitlist, no SDK installer, no HTTP server, no HTML/CSS/JavaScript/Node.js, no WebAssembly JS runner, no SQLite/Redis, no background phone-home, no telemetry, and zero C/LLVM/CUDA dependency. Every tool in this repo (all 21 `.om` modules) is 100% pure seeded Omega (`OM-2`). See [AGENTS.md](AGENTS.md) and [SOVEREIGNTY.md](SOVEREIGNTY.md).
 
 **The everyday problem this solves:**  
 Normally, running the same math across laptops, servers, RISC-V chips, and GPUs means juggling C++/LLVM toolchains, Python wrappers, browser shims, and vendor GPU SDKs — and hoping a hot loop doesn't silently spill into slow system memory at runtime.
@@ -30,7 +30,7 @@ Write a short math recipe once ([programs/sovereign_brain.ores](programs/soverei
 
 ---
 
-## 2. Pure Seeded `OM-2` Files in This Repo (14 Modules)
+## 2. Pure Seeded `OM-2` Files in This Repo (21 Modules)
 
 | File | Role | Target / Host |
 |---|---|---|
@@ -48,6 +48,13 @@ Write a short math recipe once ([programs/sovereign_brain.ores](programs/soverei
 | [resir_timetravel.om](resir_timetravel.om) | Pillar 4: `OMEF01` hash-chained reversible execution, backwards causal bisection, and counterfactual universe forking (tamper `exit 79`) | `omc` (`a64macos`, Linux `aarch64`, `x86linux`) |
 | [resir_timer.om](resir_timer.om) | Pure-`OM-2` nanosecond process execution timer (`monons` + `fork` + `execprog` + `waitpid`) for Linux QEMU trials | `omc` (Linux `aarch64` & `x86linux`) |
 | [resir_hud.om](resir_hud.om) | Pure-`OM-2` native macOS AppKit inspector with built-in FIPS 180-4 SHA-256 verification (`ORESSD01`/`OMCAPS01` v1&v2) & dynamic `chips.tsv` parsing | `@ng a64 macho` (`target macos`) |
+| [resir_baremetal.om](resir_baremetal.om) | Pure-`OM-2` bare-metal DGX Spark EFI image & UEFI boot/disk payload orchestrator (`SPARK_OM.EFI` staging) | `omc` (`a64macos` & Linux `aarch64`) |
+| [resir_capgraph.om](resir_capgraph.om) | Pure-`OM-2` capability graph gate verifier (`OMCG01` compile-time privilege & effect algebra) | `omc` (`a64macos` & Linux `aarch64`) |
+| [resir_efi_payload.om](resir_efi_payload.om) | Standalone pure-`OM-2` AArch64 PE/COFF UEFI kernel & GOP framebuffer payload | `omc` (`a64macos` & Linux `aarch64`) |
+| [resir_evolve.om](resir_evolve.om) | Five-pillar self-evolution verifier uniting `OMEM01`, `OMSP01`, `OMEF01`, `OMCG01`, and `ORESSD01` | `omc` (`a64macos` & Linux `aarch64`) |
+| [resir_r3_proof.om](resir_r3_proof.om) | Warm-basin recovery & brownout fault-tolerance proof gate (`r3` invariance & determinism receipts) | `omc` (`a64macos` & Linux `aarch64`) |
+| [resir_bot.om](resir_bot.om) | Portable pure-`OM-2` autonomous droid brain, `OMBTJ01` reversible self-healer, honesty & purity auditor (`gpu_silicon=NOT_RUN` guard, `OMCG01` refusal) | `omc` (`a64macos`, Linux `aarch64`, `x86linux`) |
+| [resir_bot_linux.om](resir_bot_linux.om) | Linux-only pure-`OM-2` autonomous droid runner (`getdnts` repo walker, `execpure` Landlock+seccomp+prlimit64 probes, `fork`/`execprog`, TCP `:18090`/`:18097`/`:18092` probe) | `omc` (Linux `aarch64` & `x86linux`) |
 | [chips.tsv](chips.tsv) | Editable 15-column, 24-chip physical hardware dictionary (byte-identical to `omega-mv/seed/ng/target/chips.tsv`) | Loaded live at runtime |
 
 Read-only `.om` modules composed directly from `omega-mv` (never modified here): `seed/ng/sha256.om`, `seed/ng/target/target_desc.om`, `om/encoder/bw_enc_sm121.om`, `gpu/nvidia/om/codegen/bw_hazard.om`, `seed/helix/hx_dec_ext.om`, `seed/helix/monk_check.om`, `gpu/intel/xe/isa.om`.
@@ -79,7 +86,7 @@ Full baseline receipt tables and Wolfram calculations live in [docs/evidence/BEN
 
 | Verify It Yourself Today (DGX Spark + MacBook) | What Is Honest-to-God NOT Run Yet |
 |---|---|
-| Run `sh verify_spark.sh` from any directory on DGX Spark (repo-root portable; honors optional `OMEGA_MV` / `OMC` overrides) to rebuild all 14 pure-`OM-2` modules, cross-compile `target a64macos` + `@ng a64 macho` `resir_hud.om`, run `ORES01`/`ORES02`/`ORES03`, 3-way Grace/x86-64/RV64 parity, SI2 Pareto physics, OM-3 Aegis, `ORESSD01`/`OMCAPS01` v2/`OMTN01` Zero-Trust Mesh, `OMEM01`, `OMSP01`, `OMEF01`, and all negative controls. | **Physical GPU card execution (`sm121`, `intel-xe2`, `intel-xe3-ptl`, `amd-*`) is `NOT_RUN`.** Today on Spark, PCI `000f:01:00.0` sits `driver=UNBOUND` (`nvidia-smi` fails), so GPU outputs are verified strictly by static `intel_xe_isa` and `monk_check` proof gates — **never** presented as live GPU silicon timings. |
+| Run `sh verify_spark.sh` from any directory on DGX Spark (repo-root portable; honors optional `OMEGA_MV` / `OMC` overrides) to rebuild all 21 pure-`OM-2` modules, cross-compile `target a64macos` + `@ng a64 macho` `resir_hud.om`, run `ORES01`/`ORES02`/`ORES03`, 3-way Grace/x86-64/RV64 parity, SI2 Pareto physics, OM-3 Aegis, `ORESSD01`/`OMCAPS01` v2/`OMTN01` Zero-Trust Mesh, `OMEM01`, `OMSP01`, `OMEF01`, `resir_bot`/`resir_bot_linux` droid gates, and all negative controls. | **Physical GPU card execution (`sm121`, `intel-xe2`, `intel-xe3-ptl`, `amd-*`) of `omega-resir`'s generated GPU outputs is `NOT_RUN`.** In `omega-resir`, GPU outputs are verified strictly by static `intel_xe_isa` and `monk_check` proof gates — **never** presented as live GPU silicon timings. |
 | Verify every receipt & source hash from repo root: `sha256sum -c receipts/SHA256SUMS.txt` (or `shasum -a 256 -c receipts/SHA256SUMS.txt` on macOS). | **Native macOS runtime execution of the newly added Pillars 1–5 tools and upgraded `resir_hud` AppKit window is `NOT_RUN` on Spark** (verified via `target a64macos` / `@ng a64 macho` cross-compile + Linux logic harness on Spark; run `sh verify_mac.sh` on Apple Silicon to execute natively). |
 
 ---

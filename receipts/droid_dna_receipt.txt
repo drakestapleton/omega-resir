@@ -1,0 +1,14 @@
+RESIR_DROID_DNA_RECEIPT PASS gpu_silicon=NOT_RUN
+model_base=omega-v2.ck (L=8 D=384 V=4096 T=256)
+tokenizer=merges4096.bin
+corpus_txt_bytes=59027
+corpus_tok_bytes=77246
+corpus_tok_sha256=ac5bf2a064d1926d5476897bd95a49c036c983a207f2fe8a546ff23ec800cb9c
+strand_format=OLLMSP02_W4_SPIRAL_2048
+strand_local_path=~/.local/share/omega-droids/strands/resir-upkeep.sp2
+strand_bytes=18512
+strand_sha256=6e174c9fc6b885ae9e57c24ee389a75d235375a13268693fb4370360b0f21789
+spcryst_result=SPCRYST 8 384 64 1 4 1024 7347732 5090846 18432 17072
+spweval_1x8_result=SPWEVAL 1 1 8 6988002 4627668 6676314
+tamper_1bit_rc=61
+note_binary_ckpt=NOT_COMMITTED (kept outside git under ~/.local/share/omega-droids/strands/)

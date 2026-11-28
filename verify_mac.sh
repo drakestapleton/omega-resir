@@ -97,7 +97,7 @@ codesign -s - -f bin/intel_xe_isa >/dev/null 2>&1
 { printf 'om2\n'; cat "$MV/seed/ng/sha256.om" resir_capsule.om; } | "$OMC" > build/resir_capsule.a64.elf
 { printf 'om2\n'; cat resir_timer.om; } | "$OMC" > build/resir_timer.a64.elf
 { printf 'target x86linux\nom2\n'; cat resir_timer.om; } | "$OMC" > build/resir_timer.x64.elf
-for mod_tool in resir_omtn resir_memo resir_live resir_timetravel; do
+for mod_tool in resir_omtn resir_memo resir_live resir_timetravel resir_bot; do
     if [ -f "${mod_tool}.om" ]; then
         { printf 'target a64macos\nom2\n'; cat "$MV/seed/ng/sha256.om" "${mod_tool}.om"; } > "build/${mod_tool}_mac.om"
         "$OMC" < "build/${mod_tool}_mac.om" > "bin/${mod_tool}"
@@ -110,7 +110,33 @@ if [ -f resir_run_linux.om ]; then
     { printf 'om2\n'; cat "$MV/seed/ng/sha256.om" resir_run_linux.om; } | "$OMC" > build/resir_run_linux.a64.elf
     { printf 'target x86linux\nom2\n'; cat "$MV/seed/ng/sha256.om" resir_run_linux.om; } | "$OMC" > build/resir_run_linux.x64.elf
 fi
+if [ -f resir_bot_linux.om ]; then
+    { printf 'om2\n'; cat "$MV/seed/ng/sha256.om" resir_bot_linux.om; } | "$OMC" > build/resir_bot_linux.a64.elf
+fi
+if [ -f resir_bot.om ]; then
+    { printf 'target x86linux\nom2\n'; cat "$MV/seed/ng/sha256.om" resir_bot.om; } | "$OMC" > build/resir_bot.x64.elf
+fi
 echo "PASS linux_cross_compile_checks_resir_cc_tool_capsule_timer"
+
+# 0.5 Sovereign Droid Brain (resir_bot selftest, OMCG01 neg controls, honesty guard, repo integrity audit)
+if [ -x ./bin/resir_bot ]; then
+    rm -rf /tmp/mac_resir_bot_st && mkdir -p /tmp/mac_resir_bot_st/programs /tmp/mac_resir_bot_st/receipts
+    ./bin/resir_bot selftest /tmp/mac_resir_bot_st | grep -q "RESIR_DROID_SELFTEST PASS"
+    set +e
+    ./bin/resir_bot check-cap ../omega-mv/omc read > /dev/null 2>&1
+    rc_bc=$?
+    ./bin/resir_bot check-cap evil.py write > /dev/null 2>&1
+    rc_bp=$?
+    printf 'gpu_silicon=PASS\n' > build/bad_honesty.txt
+    ./bin/resir_bot check-honesty build/bad_honesty.txt > /dev/null 2>&1
+    rc_bh=$?
+    set -e
+    [ "$rc_bc" = "72" ] && [ "$rc_bp" = "73" ] && [ "$rc_bh" = "79" ] || { echo "FAIL mac resir_bot neg controls $rc_bc/$rc_bp/$rc_bh" >&2; exit 1; }
+    git ls-files > build/mac_resir_inv.txt
+    ./bin/resir_bot audit . build/mac_resir_inv.txt > build/mac_droid_audit.txt
+    grep -q "status=CLEAN" build/mac_droid_audit.txt
+    echo "PASS mac_resir_bot_droid_audit"
+fi
 
 # 1. Full 24-target physical contract matrices (ORES01 + ORES02) from editable chips.tsv
 ./bin/resir_cc matrix programs/sovereign_brain.ores > receipts/target_matrix_24.txt

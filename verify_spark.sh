@@ -72,8 +72,6 @@ sample_hwmon() {
     printf '\n'
 }
 
-sample_hwmon "BEFORE" > receipts/spark_hwmon_telemetry.txt
-
 # Build 100% pure seeded-OM-2 tools & checkers (zero Node/Python/C)
 {
     printf 'om2\n'
@@ -148,6 +146,50 @@ if [ -f resir_timetravel.om ]; then
     file build/resir_timetravel.a64macos | grep -q "Mach-O 64-bit arm64"
     file build/resir_timetravel.x64.elf | grep -q "ELF 64-bit.*x86-64"
 fi
+if [ -f resir_bot.om ]; then
+    { printf 'om2\n'; cat "$CANON/seed/ng/sha256.om" resir_bot.om; } | "$OMC" > bin/resir_bot.tmp
+    chmod +x bin/resir_bot.tmp && mv -f bin/resir_bot.tmp bin/resir_bot
+    { printf 'target a64macos\nom2\n'; cat "$CANON/seed/ng/sha256.om" resir_bot.om; } | "$OMC" > build/resir_bot.a64macos
+    { printf 'target x86linux\nom2\n'; cat "$CANON/seed/ng/sha256.om" resir_bot.om; } | "$OMC" > build/resir_bot.x64.elf
+    chmod +x build/resir_bot.x64.elf
+    file build/resir_bot.a64macos | grep -q "Mach-O 64-bit arm64"
+    file build/resir_bot.x64.elf | grep -q "ELF 64-bit.*x86-64"
+fi
+if [ -f resir_bot_linux.om ]; then
+    { printf 'om2\n'; cat "$CANON/seed/ng/sha256.om" resir_bot_linux.om; } | "$OMC" > bin/resir_bot_linux.tmp
+    chmod +x bin/resir_bot_linux.tmp && mv -f bin/resir_bot_linux.tmp bin/resir_bot_linux
+    { printf 'target x86linux\nom2\n'; cat "$CANON/seed/ng/sha256.om" resir_bot_linux.om; } | "$OMC" > build/resir_bot_linux.x64.elf
+    file build/resir_bot_linux.x64.elf | grep -q "ELF 64-bit.*x86-64"
+fi
+
+# 0.1 Autonomous Droid Gate (runs BEFORE benchmarks overwrite live telemetry/timing receipts)
+if [ -x ./bin/resir_bot ] && [ -x ./bin/resir_bot_linux ]; then
+    rm -rf /tmp/spark_resir_bot_st /tmp/spark_resir_bot_x64_st /tmp/spark_resir_bot_linux_st
+    mkdir -p /tmp/spark_resir_bot_st/programs /tmp/spark_resir_bot_st/receipts \
+             /tmp/spark_resir_bot_x64_st/programs /tmp/spark_resir_bot_x64_st/receipts \
+             /tmp/spark_resir_bot_linux_st/programs /tmp/spark_resir_bot_linux_st/receipts
+    ./bin/resir_bot selftest /tmp/spark_resir_bot_st | grep -q "RESIR_DROID_SELFTEST PASS"
+    qemu-x86_64 ./build/resir_bot.x64.elf selftest /tmp/spark_resir_bot_x64_st | grep -q "RESIR_DROID_SELFTEST PASS"
+    ./bin/resir_bot_linux selftest /tmp/spark_resir_bot_linux_st ./bin/resir_bot | grep -q "RESIR_DROID_LINUX_SELFTEST PASS"
+    set +e
+    ./bin/resir_bot check-cap ../omega-mv/omc read > /dev/null 2>&1
+    rc_sbc=$?
+    ./bin/resir_bot check-cap evil.py write > /dev/null 2>&1
+    rc_sbp=$?
+    printf 'gpu_silicon=PASS\n' > build/bad_honesty.txt
+    ./bin/resir_bot check-honesty build/bad_honesty.txt > /dev/null 2>&1
+    rc_sbh=$?
+    ./bin/resir_bot_linux run-cmd /bin/sh -c true > /dev/null 2>&1
+    rc_slx=$?
+    set -e
+    [ "$rc_sbc" = "72" ] && [ "$rc_sbp" = "73" ] && [ "$rc_sbh" = "79" ] && [ "$rc_slx" = "72" ] || { echo "FAIL spark resir_bot neg controls $rc_sbc/$rc_sbp/$rc_sbh/$rc_slx" >&2; exit 1; }
+    ./bin/resir_bot_linux scan . build/spark_resir_inv.txt | grep -q "OMBT01_SCAN "
+    ./bin/resir_bot audit . build/spark_resir_inv.txt > build/spark_droid_audit.txt
+    grep -q "status=CLEAN" build/spark_droid_audit.txt
+    echo "PASS spark_resir_bot_and_linux_droid_gate"
+fi
+
+sample_hwmon "BEFORE" > receipts/spark_hwmon_telemetry.txt
 
 if [ -f "$CANON/seed/ng/src/ir.om" ] && [ -f "$CANON/seed/ng/src/main.om" ]; then
     cat "$CANON/seed/ng/src/ir.om" "$CANON/seed/ng/src/front.om" "$CANON/seed/ng/src/opt.om" "$CANON/seed/ng/src/a64.om" "$CANON/seed/ng/src/main.om" | "$OMC" > build/ng.tmp
