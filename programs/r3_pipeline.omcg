@@ -1,0 +1,8 @@
+OMCG01
+GRAPH_NAME r3_pipeline
+MAX_POWER_MW 30000
+MAX_RAM_BYTES 65536
+GRAPH_CAP_MASK 0x1f
+NODE r3_quant_layer programs/r3_quant_layer.ores d068d3d53456f401b9f9d2fd3afa1957e26957f43f0a3ada41a724aeed91df02 0x1f 16000 32768 1 0 32768
+NODE r3_thermal_adapter programs/r3_thermal_adapter.ores 72df0061dfa30f7f696f3aa6e5bb2a937d8a3795c3b681d1a7bbb11789f2b1b5 0x1f 12000 16384 6 32768 16384
+EDGE r3_quant_layer r3_thermal_adapter 72df0061dfa30f7f696f3aa6e5bb2a937d8a3795c3b681d1a7bbb11789f2b1b5 0x1f 12000 16384 6 32768 16384

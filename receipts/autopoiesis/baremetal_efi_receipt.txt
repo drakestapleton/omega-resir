@@ -1,0 +1,25 @@
+OMEGA_RESIR_BAREMETAL_EFI_RECEIPT_V1
+timestamp_utc=2026-11-27T22:47:07Z
+pinned_omc_sha256=85b84c6de85083e4d9d2368015c1ddcab3d863aada922be0e63d774dddf23134
+resir_baremetal_spark_sha256=78db28a32ef75835a05d7a79430b0a56206879a1304f394213e2a3c8634a48ae
+efi_file=baremetal_artifacts/BOOTAA64.EFI
+efi_sha256=5412a58bc9c3c3e45031cfb5018c1c7dd97cd9abc69f4648d89acb372727c981
+efi_bytes=13824
+uefi_nvram_mutation=NONE
+host_disk_mutation=NONE
+execution_mode=EMULATED_QEMU_AAVMF_READONLY
+firmware=/usr/share/qemu-efi-aarch64/QEMU_EFI.fd
+physical_silicon_boot=NOT_RUN
+gpu_silicon=NOT_RUN
+PE32_VERIFY PASS machine=0xaa64 subsystem=10 sections=2 bytes=13824 size_of_image=8413184 entry_rva=16904 sha256=5412a58bc9c3c3e45031cfb5018c1c7dd97cd9abc69f4648d89acb372727c981
+QEMU_SERIAL_EXACT_LOG_BEGIN
+UEFI firmware (version 2024.02-2ubuntu0.9 built at 12:48:22 on Jun  2 2026)
+BdsDxe: loading Boot0001 "UEFI Non-Block Boot Device" from VenHw(837DCA9E-E874-4D82-B29A-23FE0E23D1E2,003E000A00000000)
+BdsDxe: starting Boot0001 "UEFI Non-Block Boot Device" from VenHw(837DCA9E-E874-4D82-B29A-23FE0E23D1E2,003E000A00000000)
+==B
+OMEGA_RESIR_EFI_V1 target=a64efi
+MIDR_EL1=00000000000f0510 CNTFRQ_HZ=62500000 FW_REV=65536
+RESIR_EFI_SELFTEST PASS checksum=ca2a4b823a332b5d elapsed_ms=0 gpu_silicon=NOT_RUN
+==E
+BdsDxe: loading Boot0000 "UiApp" from Fv(64074AFE-340A-4BE6-94BA-91B5B4D0F71E)/FvFile(462CAA21-7614-4503-836E-8AB6F4662331)
+BdsDxe: starting Boot0000 "UiApp" from Fv(64074AFE-340A-4BE6-94BA-91B5B4D0F71E)/FvFile(462CAA21-7614-4503-836E-8AB6F4662331)

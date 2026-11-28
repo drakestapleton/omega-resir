@@ -1,0 +1,248 @@
+=== M2 OMEV01 5-PILLAR SIBLING INTEGRATION RECEIPT ===
+timestamp_utc=2026-11-27T22:54:55Z
+resir_evolve_om_sha256=9bcaba9c622989ba3f020d6e8853853947035b3b3cdef9c037556da2469b3932
+spark_elf_sha256=367cd3b288d8b4d3985b90abdfa64a797139af691bd2e1c555aab66251fd8ed2
+gpu_silicon=NOT_RUN
+sibling_worktree_edits=NONE
+
+--- Sibling Binary SHA-256 Digests ---
+730b0ff46841cad71f90df4455de6de3bedc76a0dc75237d9e2c1110ab507697  ./build_autopoiesis/m2/sib/resir_cc_core
+b35ad05808fb319070b7f655c24af3addcda8c5ba5ba92e77335495b99ab3d1d  ./build_autopoiesis/m2/sib/resir_cc_main
+215ac17e9d03d12f9ccbdca78e7dcc770fbc355f91a434ad41935f496c60d012  ./build_autopoiesis/m2/sib/resir_live
+5aa63cbf2cf5a9db951c3445b2f2adae24b217972b44ea5e4c3777c6c3ed1638  ./build_autopoiesis/m2/sib/resir_memo
+7955fd33dc17c42814b82a99b5f02deccf57f91e36305fd9bf4b9085f0cc1a87  ./build_autopoiesis/m2/sib/resir_omtn
+69c361b492ffe0aebc868404081020cf369c091fd2992c9ff218cc0afab27ccb  ./build_autopoiesis/m2/sib/resir_timetravel
+d38091ed0f76b75cc3e5302b09e9051718726390356335bd2d185f2b253b0b40  ./build_autopoiesis/m2/sib/resir_tool
+
+--- Pillar 4: resir_evolve synth-fault <-> resir_timetravel (replay / bisect-back / fork) ---
+OMEF01_SYNTH PASS bytes=1936 trap_step=17 causal_kind=POWER_MW sha256=4f3209db6521be5523440e6deaf44c018edfc92514b524429ce06dcc9e727eae
+REPLAY_PARITY=EXACT err_bits=0 bytes=1936 steps=64 events=10 trap_step=17 final_hash=14191579271664290761 stream_sha256=9da03c7c7aee15c9d7d157f276fcf63cb36f4f5a5d1ba7d2305bb8eb0534e971
+OMEF01_REPLAY PASS
+TRAP_STEP=17
+REV_UNWIND_STEPS=18 REV_UNWIND_ERR_BITS=0
+CAUSAL_ROOT_STEP=17
+CAUSAL_EVENT_IDX=5 CAUSAL_KIND=POWER_MW CAUSAL_PAYLOAD=12000
+COUNTERFACTUAL_HEALED=YES
+OMEF01_BISECT_BACK PASS
+FORK_BASELINE_CHECKPOINT_STEP=16
+UNIVERSE id=0 kind=POWER_MW step=20 param=10000 status=FAIL inv_flags=5 trap_step=17 state_hash=11750903519268166794 diverge_bits=546
+UNIVERSE id=1 kind=POWER_MW step=24 param=12000 status=FAIL inv_flags=5 trap_step=17 state_hash=4650036887819592870 diverge_bits=563
+UNIVERSE id=2 kind=POWER_MW step=28 param=14000 status=FAIL inv_flags=5 trap_step=17 state_hash=5277178071490391401 diverge_bits=558
+UNIVERSE id=3 kind=POWER_MW step=32 param=15000 status=FAIL inv_flags=5 trap_step=17 state_hash=6638462240270397177 diverge_bits=552
+UNIVERSE id=4 kind=POWER_MW step=20 param=16000 status=FAIL inv_flags=5 trap_step=17 state_hash=1381836023499792845 diverge_bits=564
+UNIVERSE id=5 kind=POWER_MW step=24 param=17500 status=FAIL inv_flags=5 trap_step=17 state_hash=9301389169999097765 diverge_bits=540
+UNIVERSE id=6 kind=POWER_MW step=28 param=18500 status=FAIL inv_flags=5 trap_step=17 state_hash=10022556921902058749 diverge_bits=552
+UNIVERSE id=7 kind=POWER_MW step=32 param=20000 status=FAIL inv_flags=5 trap_step=17 state_hash=10425432178169074547 diverge_bits=536
+UNIVERSE id=8 kind=POWER_MW step=20 param=22000 status=FAIL inv_flags=5 trap_step=17 state_hash=15641016481489242423 diverge_bits=569
+UNIVERSE id=9 kind=POWER_MW step=24 param=25000 status=FAIL inv_flags=5 trap_step=17 state_hash=9703338752812019964 diverge_bits=530
+UNIVERSE id=10 kind=POWER_MW step=28 param=30000 status=FAIL inv_flags=5 trap_step=17 state_hash=6979381577252602497 diverge_bits=513
+UNIVERSE id=11 kind=POWER_MW step=32 param=40000 status=FAIL inv_flags=5 trap_step=17 state_hash=9041916553018588749 diverge_bits=585
+UNIVERSE id=12 kind=THERMAL_C step=22 param=68 status=FAIL inv_flags=5 trap_step=17 state_hash=15076337262851369433 diverge_bits=513
+UNIVERSE id=13 kind=THERMAL_C step=27 param=74 status=FAIL inv_flags=5 trap_step=17 state_hash=8585610295913349592 diverge_bits=558
+UNIVERSE id=14 kind=THERMAL_C step=32 param=78 status=FAIL inv_flags=5 trap_step=17 state_hash=3857936745688913780 diverge_bits=536
+UNIVERSE id=15 kind=THERMAL_C step=37 param=81 status=FAIL inv_flags=5 trap_step=17 state_hash=16719794069793958546 diverge_bits=518
+UNIVERSE id=16 kind=THERMAL_C step=22 param=84 status=FAIL inv_flags=5 trap_step=17 state_hash=14212163827914349199 diverge_bits=538
+UNIVERSE id=17 kind=THERMAL_C step=27 param=86 status=FAIL inv_flags=5 trap_step=17 state_hash=13969491117145294806 diverge_bits=548
+UNIVERSE id=18 kind=THERMAL_C step=32 param=89 status=FAIL inv_flags=5 trap_step=17 state_hash=5567677600041908344 diverge_bits=567
+UNIVERSE id=19 kind=THERMAL_C step=37 param=92 status=FAIL inv_flags=5 trap_step=17 state_hash=3335881388595667848 diverge_bits=559
+UNIVERSE id=20 kind=THERMAL_C step=22 param=96 status=FAIL inv_flags=7 trap_step=17 state_hash=11426597367900578520 diverge_bits=535
+UNIVERSE id=21 kind=THERMAL_C step=27 param=104 status=FAIL inv_flags=7 trap_step=17 state_hash=6258034884703937075 diverge_bits=544
+UNIVERSE id=22 kind=PACKET step=50 param=17466228359 status=FAIL inv_flags=13 trap_step=17 state_hash=13948442305546862235 diverge_bits=550
+UNIVERSE id=23 kind=PACKET step=56 param=17752563880 status=FAIL inv_flags=13 trap_step=17 state_hash=11663272778450311889 diverge_bits=567
+UNIVERSE id=24 kind=PACKET step=26 param=13743931975 status=FAIL inv_flags=13 trap_step=17 state_hash=8972732818126099957 diverge_bits=532
+UNIVERSE id=25 kind=PACKET step=30 param=5440332641 status=FAIL inv_flags=13 trap_step=17 state_hash=4651353390294634325 diverge_bits=505
+UNIVERSE id=26 kind=PACKET step=34 param=40086342042 status=FAIL inv_flags=13 trap_step=17 state_hash=907996301086361646 diverge_bits=554
+UNIVERSE id=27 kind=PACKET step=44 param=18897840427 status=FAIL inv_flags=13 trap_step=17 state_hash=10041914432994868853 diverge_bits=555
+UNIVERSE id=28 kind=INJECT_FAULT step=24 param=281474976710656 status=FAIL inv_flags=5 trap_step=17 state_hash=214685590547708834 diverge_bits=513
+UNIVERSE id=29 kind=INJECT_FAULT step=54 param=512 status=FAIL inv_flags=5 trap_step=17 state_hash=13314252696241321757 diverge_bits=518
+UNIVERSE id=30 kind=INJECT_FAULT step=20 param=1024 status=FAIL inv_flags=5 trap_step=17 state_hash=5178001858385261436 diverge_bits=525
+UNIVERSE id=31 kind=INJECT_FAULT step=28 param=4096 status=FAIL inv_flags=5 trap_step=17 state_hash=10216739985156999209 diverge_bits=529
+UNIVERSE id=32 kind=POWER_MW step=34 param=17400 status=FAIL inv_flags=5 trap_step=17 state_hash=7661533393680496669 diverge_bits=535
+UNIVERSE id=33 kind=THERMAL_C step=33 param=77 status=FAIL inv_flags=5 trap_step=17 state_hash=1028065048581747149 diverge_bits=527
+UNIVERSE id=34 kind=PACKET step=30 param=17188676943 status=FAIL inv_flags=13 trap_step=17 state_hash=12579222357342688786 diverge_bits=539
+UNIVERSE id=35 kind=INJECT_FAULT step=31 param=1792 status=FAIL inv_flags=5 trap_step=17 state_hash=10447894429544883186 diverge_bits=533
+FORK_UNIVERSES=36 FORK_SAFE=0 FORK_FAIL=36
+SUGGESTED_GUARD_POWER_MW=20000 SUGGESTED_GUARD_THERMAL_C=81 SUGGESTED_GUARD_DRIFT_Q16=65536
+FORK_REPORT_SHA256=a63ca1aace642e1c3dc8303493a7a3db5b718f67d92a44d956d1a0e023f51434
+OMEF01_FORK PASS
+OMEF01_SYNTH PASS bytes=1848 trap_step=17 causal_kind=PACKET sha256=f2276873a907724675791bc5e6ab8bf4ede7de9cb7d87063f4dc3bf9cc168372
+REPLAY_PARITY=EXACT err_bits=0 bytes=1848 steps=64 events=9 trap_step=17 final_hash=14888802304652695113 stream_sha256=d8e6e6d807bb176c86d6ecd503115c414bee2ac828b96799d20bf8add2fe2059
+OMEF01_REPLAY PASS
+TRAP_STEP=17
+REV_UNWIND_STEPS=18 REV_UNWIND_ERR_BITS=0
+CAUSAL_ROOT_STEP=17
+CAUSAL_EVENT_IDX=5 CAUSAL_KIND=PACKET CAUSAL_PAYLOAD=8727619285
+COUNTERFACTUAL_HEALED=YES
+OMEF01_BISECT_BACK PASS
+FORK_BASELINE_CHECKPOINT_STEP=16
+UNIVERSE id=0 kind=POWER_MW step=20 param=10000 status=FAIL inv_flags=13 trap_step=17 state_hash=8483648568835281571 diverge_bits=574
+UNIVERSE id=1 kind=POWER_MW step=24 param=12000 status=FAIL inv_flags=13 trap_step=17 state_hash=7108404905817672132 diverge_bits=553
+UNIVERSE id=2 kind=POWER_MW step=28 param=14000 status=FAIL inv_flags=13 trap_step=17 state_hash=560233039287568025 diverge_bits=504
+UNIVERSE id=3 kind=POWER_MW step=32 param=15000 status=FAIL inv_flags=9 trap_step=17 state_hash=14997871023451676851 diverge_bits=532
+UNIVERSE id=4 kind=POWER_MW step=20 param=16000 status=FAIL inv_flags=9 trap_step=17 state_hash=15423423148404696213 diverge_bits=539
+UNIVERSE id=5 kind=POWER_MW step=24 param=17500 status=FAIL inv_flags=9 trap_step=17 state_hash=15985680595364007001 diverge_bits=546
+UNIVERSE id=6 kind=POWER_MW step=28 param=18500 status=FAIL inv_flags=9 trap_step=17 state_hash=9744595088057784012 diverge_bits=571
+UNIVERSE id=7 kind=POWER_MW step=32 param=20000 status=FAIL inv_flags=9 trap_step=17 state_hash=3367510364039840751 diverge_bits=543
+UNIVERSE id=8 kind=POWER_MW step=20 param=22000 status=FAIL inv_flags=9 trap_step=17 state_hash=13930140003245398205 diverge_bits=533
+UNIVERSE id=9 kind=POWER_MW step=24 param=25000 status=FAIL inv_flags=9 trap_step=17 state_hash=9114820888705401733 diverge_bits=567
+UNIVERSE id=10 kind=POWER_MW step=28 param=30000 status=FAIL inv_flags=9 trap_step=17 state_hash=17933948046776394040 diverge_bits=574
+UNIVERSE id=11 kind=POWER_MW step=32 param=40000 status=FAIL inv_flags=9 trap_step=17 state_hash=10155423054271021428 diverge_bits=541
+UNIVERSE id=12 kind=THERMAL_C step=22 param=68 status=FAIL inv_flags=9 trap_step=17 state_hash=10636646891456166495 diverge_bits=523
+UNIVERSE id=13 kind=THERMAL_C step=27 param=74 status=FAIL inv_flags=9 trap_step=17 state_hash=17049358681113854047 diverge_bits=555
+UNIVERSE id=14 kind=THERMAL_C step=32 param=78 status=FAIL inv_flags=9 trap_step=17 state_hash=14124167306458588838 diverge_bits=514
+UNIVERSE id=15 kind=THERMAL_C step=37 param=81 status=FAIL inv_flags=9 trap_step=17 state_hash=11997786670802993084 diverge_bits=546
+UNIVERSE id=16 kind=THERMAL_C step=22 param=84 status=FAIL inv_flags=9 trap_step=17 state_hash=4709538931951391593 diverge_bits=523
+UNIVERSE id=17 kind=THERMAL_C step=27 param=86 status=FAIL inv_flags=9 trap_step=17 state_hash=10671224811522742192 diverge_bits=513
+UNIVERSE id=18 kind=THERMAL_C step=32 param=89 status=FAIL inv_flags=9 trap_step=17 state_hash=15137639119857710226 diverge_bits=508
+UNIVERSE id=19 kind=THERMAL_C step=37 param=92 status=FAIL inv_flags=9 trap_step=17 state_hash=16708709163419306723 diverge_bits=535
+UNIVERSE id=20 kind=THERMAL_C step=22 param=96 status=FAIL inv_flags=11 trap_step=17 state_hash=3326891232461054974 diverge_bits=522
+UNIVERSE id=21 kind=THERMAL_C step=27 param=104 status=FAIL inv_flags=11 trap_step=17 state_hash=8067573455392277610 diverge_bits=534
+UNIVERSE id=22 kind=PACKET step=50 param=17466228359 status=FAIL inv_flags=9 trap_step=17 state_hash=1440853614383063431 diverge_bits=540
+UNIVERSE id=23 kind=PACKET step=56 param=17752563880 status=FAIL inv_flags=9 trap_step=17 state_hash=12351259614711296865 diverge_bits=532
+UNIVERSE id=24 kind=PACKET step=26 param=13743931975 status=FAIL inv_flags=9 trap_step=17 state_hash=6030605914390998197 diverge_bits=547
+UNIVERSE id=25 kind=PACKET step=30 param=5440332641 status=FAIL inv_flags=9 trap_step=17 state_hash=4122645637287640840 diverge_bits=542
+UNIVERSE id=26 kind=PACKET step=34 param=40086342042 status=FAIL inv_flags=9 trap_step=17 state_hash=12715430051769963169 diverge_bits=531
+UNIVERSE id=27 kind=PACKET step=44 param=18897840427 status=FAIL inv_flags=9 trap_step=17 state_hash=11912075023389609814 diverge_bits=530
+UNIVERSE id=28 kind=INJECT_FAULT step=24 param=281474976710656 status=FAIL inv_flags=9 trap_step=17 state_hash=7385127187185057299 diverge_bits=586
+UNIVERSE id=29 kind=INJECT_FAULT step=54 param=512 status=FAIL inv_flags=9 trap_step=17 state_hash=11634236754662153175 diverge_bits=568
+UNIVERSE id=30 kind=INJECT_FAULT step=20 param=1024 status=FAIL inv_flags=9 trap_step=17 state_hash=12468523535780450075 diverge_bits=530
+UNIVERSE id=31 kind=INJECT_FAULT step=28 param=4096 status=FAIL inv_flags=9 trap_step=17 state_hash=9156968121741333670 diverge_bits=526
+UNIVERSE id=32 kind=POWER_MW step=34 param=17400 status=FAIL inv_flags=9 trap_step=17 state_hash=7271675322767640112 diverge_bits=536
+UNIVERSE id=33 kind=THERMAL_C step=33 param=77 status=FAIL inv_flags=9 trap_step=17 state_hash=1430615115304962482 diverge_bits=548
+UNIVERSE id=34 kind=PACKET step=30 param=17188676943 status=FAIL inv_flags=9 trap_step=17 state_hash=17612456966814426514 diverge_bits=521
+UNIVERSE id=35 kind=INJECT_FAULT step=31 param=1792 status=FAIL inv_flags=9 trap_step=17 state_hash=17867558397130878931 diverge_bits=531
+FORK_UNIVERSES=36 FORK_SAFE=0 FORK_FAIL=36
+SUGGESTED_GUARD_POWER_MW=20000 SUGGESTED_GUARD_THERMAL_C=81 SUGGESTED_GUARD_DRIFT_Q16=65536
+FORK_REPORT_SHA256=390ca5e8eaaebf2c18af7c59a8b0f19089fb2c91369e82a707454eb7b8e9f209
+OMEF01_FORK PASS
+
+--- OMEV01 Evolve Loop (power + packet + timetravel record) ---
+OMEV01_EVOLVE PASS causal_step=17 quant=BIT1 omsp_proved=1 oressd_bytes=2143 omtn_bytes=2223 memo_entries=1
+OMEV01_EVOLVE PASS causal_step=17 quant=W4 omsp_proved=1 oressd_bytes=2141 omtn_bytes=2221 memo_entries=2
+OMEF01_RECORD PASS bytes=2112 steps=64 events=12 ckpts=5 trap_step=46 final_hash=10683546846883820654 stream_sha256=7cdb7f217e0d32c8aaf839f14f73c9bea5750fbd1c516ee9a34d424393fe9364
+OMEV01_EVOLVE PASS causal_step=23 quant=W4 omsp_proved=1 oressd_bytes=2141 omtn_bytes=2221 memo_entries=3
+
+--- OMEV01 Receipt (pw_ev.omev) ---
+OMEV01
+omef_sha256=4f3209db6521be5523440e6deaf44c018edfc92514b524429ce06dcc9e727eae
+causal_step=17
+causal_kind=POWER_MW
+causal_payload=12000
+in_ores_sha256=4657299bdbe2ea08427d0958c8c4408fea43304effa274b460155b8dc68af1c7
+guarded_ores_sha256=de1d5b962a59f5a05371843085c21f765e51620e4390d56fd3e2bac71863c1b1
+guarded_quant=BIT1
+omsp_seal_sha256=46460274e5eba7e412123832b89637fdebc84d5ce4679f8adaa5d3fb96721613
+omem_store_sha256=68ff27a7f582111ff501313b787ef592eb9b249c65dfd01b993e533e96a0e469
+oressd_sha256=60506a8a0043ccedb0345f8d86e95e976795fd761dba7aeb5426aed7fa949a09
+oressd_bytes=2143
+omtn_bytes=2223
+omtn_tag_sha256=11c068c3839e5710e93c3b1707818ca864dec3f88c0708cbedf4edb159c372d2
+OMEV01_STATUS=PASS
+
+--- Guarded ORES02 (pw_ev_guarded.ores) ---
+ORES02
+NAME evolve_guarded
+LAYERS 4
+HIDDEN 64
+HEADS 4
+QUANT BIT1
+SEED 1337
+BEGIN_RESIDENT_LOOP
+OP RMSNORM
+OP ROPE
+OP GEMM_W4
+OP ATTENTION_GQA
+OP SWIGLU
+OP RESIDUAL_ADD
+END_RESIDENT_LOOP
+
+--- Pillar 3: resir_cc_main & resir_cc_core (check-contract / solve-physics / emit+run + auto_tiled) ---
+main_grace=PASS
+main_sm121=PASS
+main_apple=PASS
+core_grace=PASS
+core_x64=PASS
+=== OMEGA-RESIR PHYSICS REALIZATION SOLVER (SI2 PARETO) ===
+chip=sm121 budget_deadline_us=5000 budget_power_mw=12000 budget_max_err_q16=8192
+CAND quant=BF16 err_q16=256 est_lat_us=901 est_pwr_mw=45000 tile=64x128x64 status=OVER_POWER
+CAND quant=FP8 err_q16=1024 est_lat_us=506 est_pwr_mw=33750 tile=64x128x64 status=OVER_POWER
+CAND quant=NVFP4 err_q16=2560 est_lat_us=168 est_pwr_mw=23400 tile=64x128x64 status=OVER_POWER
+CAND quant=W4 err_q16=3072 est_lat_us=337 est_pwr_mw=24750 tile=64x128x64 status=OVER_POWER
+CAND quant=TERNARY err_q16=4608 est_lat_us=225 est_pwr_mw=17100 tile=64x128x64 status=OVER_POWER
+CAND quant=BIT1 err_q16=8192 est_lat_us=112 est_pwr_mw=11250 tile=64x128x64 status=FEASIBLE
+PARETO_SELECTED quant=BIT1 err_q16=8192 margin_err_q16=0 est_lat_us=112 margin_lat_us=4888 est_pwr_mw=11250 margin_pwr_mw=750 eff_smem=40448 tile=64x128x64
+=== OMEGA-RESIR PHYSICS REALIZATION SOLVER (SI2 PARETO) ===
+chip=sm121 budget_deadline_us=5000 budget_power_mw=25000 budget_max_err_q16=4096
+CAND quant=BF16 err_q16=256 est_lat_us=901 est_pwr_mw=45000 tile=64x128x64 status=OVER_POWER
+CAND quant=FP8 err_q16=1024 est_lat_us=506 est_pwr_mw=33750 tile=64x128x64 status=OVER_POWER
+CAND quant=NVFP4 err_q16=2560 est_lat_us=168 est_pwr_mw=23400 tile=64x128x64 status=FEASIBLE
+CAND quant=W4 err_q16=3072 est_lat_us=337 est_pwr_mw=24750 tile=64x128x64 status=FEASIBLE
+CAND quant=TERNARY err_q16=4608 est_lat_us=225 est_pwr_mw=17100 tile=64x128x64 status=OVER_MAX_ERR
+CAND quant=BIT1 err_q16=8192 est_lat_us=112 est_pwr_mw=11250 tile=64x128x64 status=OVER_MAX_ERR
+PARETO_SELECTED quant=NVFP4 err_q16=2560 margin_err_q16=1536 est_lat_us=168 margin_lat_us=4832 est_pwr_mw=23400 margin_pwr_mw=1600 eff_smem=51200 tile=64x128x64
+OMEV01_EVOLVE PASS causal_step=17 quant=W4 omsp_proved=1 oressd_bytes=2142 omtn_bytes=2222 memo_entries=1
+=== OMEGA-RESIR PHYSICS REALIZATION SOLVER (SI2 PARETO) ===
+chip=sm121 budget_deadline_us=5000 budget_power_mw=25000 budget_max_err_q16=4096
+CAND quant=BF16 err_q16=256 est_lat_us=12451 est_pwr_mw=45000 tile=32x32x32 status=OVER_DEADLINE
+CAND quant=FP8 err_q16=1024 est_lat_us=7004 est_pwr_mw=33750 tile=64x64x64 status=OVER_DEADLINE
+CAND quant=NVFP4 err_q16=2560 est_lat_us=2334 est_pwr_mw=23400 tile=64x64x64 status=FEASIBLE
+CAND quant=W4 err_q16=3072 est_lat_us=4669 est_pwr_mw=24750 tile=64x64x64 status=FEASIBLE
+CAND quant=TERNARY err_q16=4608 est_lat_us=3112 est_pwr_mw=17100 tile=128x128x128 status=OVER_MAX_ERR
+CAND quant=BIT1 err_q16=8192 est_lat_us=1556 est_pwr_mw=11250 tile=128x128x128 status=OVER_MAX_ERR
+PARETO_SELECTED quant=NVFP4 err_q16=2560 margin_err_q16=1536 est_lat_us=2334 margin_lat_us=2666 est_pwr_mw=23400 margin_pwr_mw=1600 eff_smem=63488 tile=64x64x64
+at_pkt_core_grace=PASS
+OMEV01_EVOLVE PASS causal_step=17 quant=BIT1 omsp_proved=1 oressd_bytes=2144 omtn_bytes=2224 memo_entries=2
+=== OMEGA-RESIR PHYSICS REALIZATION SOLVER (SI2 PARETO) ===
+chip=sm121 budget_deadline_us=5000 budget_power_mw=12000 budget_max_err_q16=8192
+CAND quant=BF16 err_q16=256 est_lat_us=12451 est_pwr_mw=45000 tile=32x32x32 status=OVER_DEADLINE
+CAND quant=FP8 err_q16=1024 est_lat_us=7004 est_pwr_mw=33750 tile=64x64x64 status=OVER_DEADLINE
+CAND quant=NVFP4 err_q16=2560 est_lat_us=2334 est_pwr_mw=23400 tile=64x64x64 status=OVER_POWER
+CAND quant=W4 err_q16=3072 est_lat_us=4669 est_pwr_mw=24750 tile=64x64x64 status=OVER_POWER
+CAND quant=TERNARY err_q16=4608 est_lat_us=3112 est_pwr_mw=17100 tile=128x128x128 status=OVER_POWER
+CAND quant=BIT1 err_q16=8192 est_lat_us=1556 est_pwr_mw=11250 tile=128x128x128 status=FEASIBLE
+PARETO_SELECTED quant=BIT1 err_q16=8192 margin_err_q16=0 est_lat_us=1556 margin_lat_us=3444 est_pwr_mw=11250 margin_pwr_mw=750 eff_smem=63488 tile=128x128x128
+at_pw_core_grace=PASS
+=== OMEGA-RESIR: RESIDENT W4 TRANSFORMER BINARY (ORES02) ===
+SEMANTIC_ID=de1d5b962a59f5a05371843085c21f765e51620e4390d56fd3e2bac71863c1b1
+CONFIG layers=4 hidden=64 heads=4 quant=BIT1 seed=1337
+SELF_CHECK isqrt64=OK q16=OK
+EXP_TRANSFORMER iters=1000 layers=4 hidden=64 heads=4
+LAYER_OUT_HASH=2991703622552810390
+INVARIANT_CHECK parity=0
+RESIR_TRANSFORMER_GATE PASS
+TIMING_NS=364869002
+
+--- Pillar 1: resir_live <-> resir_evolve (OMSP01) ---
+OMSP01_VERIFY PASS proof_bytes=288 hot_swap=1 dispatch_gen=1 sp_nnz=8 slab_state=SLAB_MUTABLE_ALARMED
+PROOF_SEAL_SHA256=46460274e5eba7e412123832b89637fdebc84d5ce4679f8adaa5d3fb96721613
+OMSP01_VERIFY PASS proof_bytes=288 hot_swap=1 dispatch_gen=1 sp_nnz=8 slab_state=SLAB_MUTABLE_ALARMED
+PROOF_SEAL_SHA256=46460274e5eba7e412123832b89637fdebc84d5ce4679f8adaa5d3fb96721613
+OMSP01_LIVE PASS proof_bytes=288 err_bits=0 rollback_triggered=1 rollbacks=2
+METABOLISM sparsity_pct=87 active_lanes=8 max_abs_q16=49152 domain_bound_q16=65536
+DUAL_CHECK cases=16 err_bits=0 proved=1
+TIMING BASELINE_NS=6290775 SPECIALIZED_NS=306659 SPEEDUP_X=20.5
+ROLLBACK_SPARSITY step=32 reason=sparsity_collapse dispatch_gen=2 err_bits=0
+ROLLBACK_RANGE step=16 reason=range_exceeded dispatch_gen=4 err_bits=0
+PROOF_SEAL_SHA256=46460274e5eba7e412123832b89637fdebc84d5ce4679f8adaa5d3fb96721613
+WEIGHTS_SHA256=6f8efd17fda29eae36512d054d009898858ba369a3e9f3814894bd6843a4c132
+WITNESS_SHA256=fda88a4d800138e23ab87f07d3a38a86585d9c1d8126f6234eff027a9e1b581e
+OMSP01_VERIFY PASS nnz=8
+
+--- Pillar 2: resir_memo <-> resir_evolve (OMEM01) ---
+OMEM01_VERIFY PASS bytes=1282 entries=3 data_bytes=770
+OMEM01_GET HIT bytes=186 sem=de1d5b962a59f5a0 in_sha256=4f3209db6521be55 out_sha256=de1d5b962a59f5a0 proof_tag=57732d434d9fdac0
+CMP_PW_ORES=EXACT
+OMEM01_GET HIT bytes=184 sem=be7a0bdd4709a2e4 in_sha256=f2276873a9077246 out_sha256=be7a0bdd4709a2e4 proof_tag=a75247e1f9392b97
+CMP_PKT_ORES=EXACT
+
+--- Pillar 5: resir_tool + resir_omtn <-> resir_evolve (ORESSD01 <4KB + OMTN01) ---
+ORESSD01_VERIFY PASS bytes=2143 ores_bytes=186 chips=24 ir=ORES02 semantic_id=de1d5b962a59f5a05371843085c21f765e51620e4390d56fd3e2bac71863c1b1
+ORESSD01_VERIFY PASS bytes=2141 ores_bytes=184 chips=24 ir=ORES02 semantic_id=be7a0bdd4709a2e481dce99f539d93f21e14e70fbba28623121cd51641ee6e3d
+OMTN01_INSPECT PASS frame_bytes=2223 kind=1 epoch=1 seq=1 payload_bytes=2143 tag=11c068c3839e5710
+OMTN01_OPEN PASS payload_bytes=2143 kind=1 epoch=1 seq=1
+CMP_OPENED_SEED=EXACT
+OMEV01_VACCINE_VERIFY PASS kind=1 seed_bytes=2143 ores_bytes=186 chips_count=24 semantic_id=de1d5b962a59f5a05371843085c21f765e51620e4390d56fd3e2bac71863c1b1 memo_entries=3
+OMEV01_VACCINE_VERIFY PASS kind=1 seed_bytes=2141 ores_bytes=184 chips_count=24 semantic_id=be7a0bdd4709a2e481dce99f539d93f21e14e70fbba28623121cd51641ee6e3d memo_entries=3
+OMEV01_VACCINE_VERIFY PASS kind=1 seed_bytes=2141 ores_bytes=184 chips_count=24 semantic_id=be7a0bdd4709a2e481dce99f539d93f21e14e70fbba28623121cd51641ee6e3d memo_entries=3
+OMTN01_MESH_JOB_PACK PASS frame_bytes=2285
+OMEV01_VACCINE_VERIFY PASS kind=5 seed_bytes=2143 ores_bytes=186 chips_count=24 semantic_id=de1d5b962a59f5a05371843085c21f765e51620e4390d56fd3e2bac71863c1b1 memo_entries=3

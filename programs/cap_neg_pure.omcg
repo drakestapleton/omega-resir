@@ -1,0 +1,6 @@
+OMCG01
+GRAPH_NAME cap_neg_pure
+MAX_POWER_MW 10000
+MAX_RAM_BYTES 16384
+GRAPH_CAP_MASK 0x01
+NODE bad_impure programs/cap_bad_impure.ores 4fc878e3361487cd0cd51515704ebf3462dff9d257109ebccb139fbe19b0cdca 0x01 4000 4096 1 0 4096

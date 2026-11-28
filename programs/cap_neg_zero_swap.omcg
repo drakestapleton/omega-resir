@@ -1,0 +1,6 @@
+OMCG01
+GRAPH_NAME cap_neg_zero_swap
+MAX_POWER_MW 10000
+MAX_RAM_BYTES 16384
+GRAPH_CAP_MASK 0x02
+NODE bad_swap programs/cap_bad_swap.ores 2332620d803c17cee6f1ceac31b55b3b8c520bd48bced326d8a127082efbcaa8 0x02 4000 4096 1 0 4096

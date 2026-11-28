@@ -1,0 +1,6 @@
+OMCG01
+GRAPH_NAME e2e_cap_1node
+MAX_POWER_MW 10000
+MAX_RAM_BYTES 32768
+GRAPH_CAP_MASK 0x1f
+NODE mod_a tests_e2e_autopoiesis/fixtures/valid_cap_pure_a.ores 5290492a6407a9ac12873008e5ccce7c5dbbf0d202dafe71d429b86d7033addc 0x1f 5000 16384 1 4096 4096

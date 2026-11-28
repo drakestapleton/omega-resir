@@ -1,0 +1,6 @@
+OMCG01
+GRAPH_NAME cap_neg_dup_ores_power
+MAX_POWER_MW 10000
+MAX_RAM_BYTES 16384
+GRAPH_CAP_MASK 0x1f
+NODE bad_dup_pwr programs/cap_bad_dup_power.ores b303962b95432589ee61779a925d79d972d76b5ece0dba2466c213111b174fff 0x1f 4000 4096 1 0 4096

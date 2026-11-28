@@ -1,0 +1,6 @@
+OMCG01
+GRAPH_NAME cap_neg_dom6_alien_reg
+MAX_POWER_MW 30000
+MAX_RAM_BYTES 131072
+GRAPH_CAP_MASK 0x1f
+NODE bridge_alien programs/cap_bad_bridge_alien_reg.ores 33179961ed3e4d799f362ac27fc88862665b2429e896d2d1393b8db570ac3c67 0x1f 6000 16384 6 16384 16384
