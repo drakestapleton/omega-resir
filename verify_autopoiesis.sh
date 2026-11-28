@@ -7,16 +7,31 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$ROOT"
 
+UPDATE_RECEIPTS="${AUTOPOIESIS_UPDATE_RECEIPTS:-0}"
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --update-receipts)
+            UPDATE_RECEIPTS=1
+            shift
+            ;;
+        *)
+            echo "FAIL unknown argument: $1" >&2
+            exit 2
+            ;;
+    esac
+done
+
 PIN_SPARK_OMC="85b84c6de85083e4d9d2368015c1ddcab3d863aada922be0e63d774dddf23134"
 MV_GIT="${OMEGA_MV_GIT:-$HOME/git/omega-mv.git}"
 CANON_MV="${OMEGA_MV_CANON:-$HOME/canon/omega-mv}"
 TEST_KEY64="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
-M4_BUILD="$ROOT/build_autopoiesis/m4"
+M4_BUILD="${AUTOPOIESIS_BUILD_DIR:-$ROOT/build_autopoiesis/m4}"
 BIN_DIR="$M4_BUILD/bin"
 SIB_DIR="$M4_BUILD/sib"
 MV_DIR="$M4_BUILD/mv"
 GATE_RUN="$M4_BUILD/gate_run"
+RECEIPTS_OUT="${AUTOPOIESIS_RECEIPTS_DIR:-$M4_BUILD/receipts}"
 
 cleanup_gate_run() {
     chmod -R u+rwX "$GATE_RUN" 2>/dev/null || true
@@ -25,7 +40,10 @@ cleanup_gate_run() {
 trap cleanup_gate_run EXIT INT TERM
 
 rm -rf "$GATE_RUN"
-mkdir -p "$M4_BUILD" "$BIN_DIR" "$SIB_DIR" "$MV_DIR" "$GATE_RUN" "$ROOT/receipts/autopoiesis"
+mkdir -p "$M4_BUILD" "$BIN_DIR" "$SIB_DIR" "$MV_DIR" "$GATE_RUN" "$RECEIPTS_OUT"
+if [ "$UPDATE_RECEIPTS" = "1" ]; then
+    mkdir -p "$ROOT/receipts/autopoiesis"
+fi
 
 sha256_of() {
     sha256sum "$1" | awk '{print $1}'
@@ -344,9 +362,14 @@ chmod 644 "$GATE_RUN/preval.omem"
 [ "$_pf7" -ne 0 ] || { echo "FAIL _pf7 (chmod 200 memo.omem) returned 0" >&2; exit 1; }
 assert_preval_unchanged "_pf7"
 
-cp "$GATE_RUN/r3_cold/r3_proof_receipt.txt" "$ROOT/receipts/autopoiesis/r3_proof_receipt.txt"
-cp "$GATE_RUN/r3_warm/r3_proof_receipt.txt" "$ROOT/receipts/autopoiesis/r3_warm_receipt.txt"
-cp "$GATE_RUN/r3_hot/r3_proof_receipt.txt" "$ROOT/receipts/autopoiesis/r3_brownout_receipt.txt"
+cp "$GATE_RUN/r3_cold/r3_proof_receipt.txt" "$RECEIPTS_OUT/r3_proof_receipt.txt"
+cp "$GATE_RUN/r3_warm/r3_proof_receipt.txt" "$RECEIPTS_OUT/r3_warm_receipt.txt"
+cp "$GATE_RUN/r3_hot/r3_proof_receipt.txt" "$RECEIPTS_OUT/r3_brownout_receipt.txt"
+if [ "$UPDATE_RECEIPTS" = "1" ]; then
+    cp "$RECEIPTS_OUT/r3_proof_receipt.txt" "$ROOT/receipts/autopoiesis/r3_proof_receipt.txt"
+    cp "$RECEIPTS_OUT/r3_warm_receipt.txt" "$ROOT/receipts/autopoiesis/r3_warm_receipt.txt"
+    cp "$RECEIPTS_OUT/r3_brownout_receipt.txt" "$ROOT/receipts/autopoiesis/r3_brownout_receipt.txt"
+fi
 
 echo "=== [7/7] Purity, Zero-Scratch-Prefix, & Zero-Collision Checks ==="
 _b01=$(printf 'py%s' 'thon')
@@ -391,7 +414,8 @@ for _f in \
     "$ROOT/resir_r3_proof.om" "$ROOT/verify_autopoiesis.sh" \
     "$ROOT"/programs/cap_*.ores "$ROOT"/programs/cap_*.omcg \
     "$ROOT"/programs/evolve_*.ores "$ROOT"/programs/r3_*.ores "$ROOT"/programs/r3_*.omcg \
-    "$ROOT"/receipts/autopoiesis/*.txt
+    "$ROOT"/receipts/autopoiesis/*.txt \
+    "$RECEIPTS_OUT"/*.txt
 do
     [ -f "$_f" ] || continue
     if grep -En "(^|[^[:alnum:]_-])${_tmp_lit}(/|[\"'\''[:space:]]|$)" "$_f" >/dev/null 2>&1; then
@@ -480,6 +504,9 @@ done
     printf 'purity_and_zero_collision=PASS\n'
     printf 'gpu_silicon=NOT_RUN\n'
     printf 'AUTOPOIESIS_GATE=PASS\n'
-} > "$ROOT/receipts/autopoiesis/unified_gate_receipt.txt"
+} > "$RECEIPTS_OUT/unified_gate_receipt.txt"
+if [ "$UPDATE_RECEIPTS" = "1" ]; then
+    cp "$RECEIPTS_OUT/unified_gate_receipt.txt" "$ROOT/receipts/autopoiesis/unified_gate_receipt.txt"
+fi
 
 echo "AUTOPOIESIS_GATE PASS"

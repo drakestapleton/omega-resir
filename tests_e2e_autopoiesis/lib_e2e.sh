@@ -83,6 +83,7 @@ e2e_case_end() {
 e2e_cleanup_root() {
     if [ "${E2E_KEEP_SCRATCH:-0}" != "1" ]; then
         rm -rf "$E2E_TOOLS_DIR"
+        rm -rf "$E2E_SCRATCH_BASE/_selfcheck_probe"
         rmdir "$E2E_SCRATCH_BASE" 2>/dev/null || true
         if [ "${E2E_HAD_BUILD_AUTO:-0}" = "0" ]; then
             rmdir "$E2E_ROOT/build_autopoiesis" 2>/dev/null || true
@@ -165,6 +166,121 @@ e2e_cat_mv_module() {
     return 1
 }
 
+e2e_cat_sib_module() {
+    _cs_rel="$1"
+    if command -v git >/dev/null 2>&1 && git -C "$E2E_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+        if git -C "$E2E_ROOT" cat-file -e "main:$_cs_rel" 2>/dev/null; then
+            git -C "$E2E_ROOT" show "main:$_cs_rel"
+            return 0
+        fi
+        _cs_wt_list=$(git -C "$E2E_ROOT" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
+        for _cs_wt in $_cs_wt_list; do
+            case "$_cs_wt" in
+                */swarm-*)
+                    if [ -f "$_cs_wt/$_cs_rel" ]; then
+                        cat "$_cs_wt/$_cs_rel"
+                        return 0
+                    fi
+                    ;;
+            esac
+        done
+    fi
+    if [ -f "$E2E_ROOT/$_cs_rel" ]; then
+        cat "$E2E_ROOT/$_cs_rel"
+        return 0
+    fi
+    return 1
+}
+
+e2e_compile_own_bin() {
+    _co_name="$1"
+    _co_src="$E2E_ROOT/${_co_name}.om"
+    [ -f "$_co_src" ] || return 1
+    _co_omc=$(e2e_resolve_omc) || return 1
+    mkdir -p "$E2E_TOOLS_DIR"
+    _co_comb="$E2E_TOOLS_DIR/.${_co_name}.src.$$"
+    _co_tmp="$E2E_TOOLS_DIR/${_co_name}.tmp.$$"
+    if ! {
+        printf 'om2\n'
+        e2e_cat_mv_module "seed/ng/sha256.om" || exit 1
+        e2e_cat_mv_module "seed/ng/target/target_desc.om" || exit 1
+        cat "$_co_src"
+    } > "$_co_comb"; then
+        rm -f "$_co_comb"
+        return 1
+    fi
+    if "$_co_omc" < "$_co_comb" > "$_co_tmp" 2>/dev/null; then
+        chmod +x "$_co_tmp"
+        mv -f "$_co_tmp" "$E2E_TOOLS_DIR/$_co_name"
+        rm -f "$_co_comb"
+        printf '%s\n' "$E2E_TOOLS_DIR/$_co_name"
+        return 0
+    fi
+    rm -f "$_co_comb" "$_co_tmp"
+    return 1
+}
+
+e2e_compile_sib_bin() {
+    _cb_name="$1"
+    _cb_omc=$(e2e_resolve_omc) || return 1
+    mkdir -p "$E2E_TOOLS_DIR"
+    _cb_comb="$E2E_TOOLS_DIR/.${_cb_name}.src.$$"
+    _cb_tmp="$E2E_TOOLS_DIR/${_cb_name}.tmp.$$"
+    _cb_ok=1
+    case "$_cb_name" in
+        resir_cc|resir_cc_core)
+            {
+                printf 'om2\n'
+                e2e_cat_mv_module "seed/ng/sha256.om" || exit 1
+                e2e_cat_mv_module "seed/ng/target/target_desc.om" || exit 1
+                e2e_cat_mv_module "om/encoder/bw_enc_sm121.om" || exit 1
+                e2e_cat_sib_module "resir_cc.om" || exit 1
+                e2e_cat_sib_module "resir_ores3.om" || exit 1
+                e2e_cat_sib_module "resir_rv64.om" || exit 1
+                e2e_cat_sib_module "resir_xe.om" || exit 1
+                e2e_cat_sib_module "resir_sm121.om" || exit 1
+            } > "$_cb_comb" || _cb_ok=0
+            ;;
+        resir_tool|resir_capsule|resir_live|resir_memo|resir_timetravel|resir_omtn|resir_run_linux)
+            {
+                printf 'om2\n'
+                e2e_cat_mv_module "seed/ng/sha256.om" || exit 1
+                e2e_cat_sib_module "${_cb_name}.om" || exit 1
+            } > "$_cb_comb" || _cb_ok=0
+            ;;
+        resir_timer)
+            {
+                printf 'om2\n'
+                e2e_cat_sib_module "resir_timer.om" || exit 1
+            } > "$_cb_comb" || _cb_ok=0
+            ;;
+        monk_check)
+            {
+                printf 'om2\n'
+                e2e_cat_mv_module "seed/ng/sha256.om" || exit 1
+                e2e_cat_mv_module "gpu/nvidia/om/codegen/bw_hazard.om" || exit 1
+                e2e_cat_mv_module "seed/helix/hx_dec_ext.om" || exit 1
+                e2e_cat_mv_module "seed/helix/monk_check.om" || exit 1
+            } > "$_cb_comb" || _cb_ok=0
+            ;;
+        intel_xe_isa)
+            e2e_cat_mv_module "gpu/intel/xe/isa.om" > "$_cb_comb" || _cb_ok=0
+            ;;
+        *)
+            _cb_ok=0
+            ;;
+    esac
+    if [ "$_cb_ok" -eq 1 ] && "$_cb_omc" < "$_cb_comb" > "$_cb_tmp" 2>/dev/null; then
+        chmod +x "$_cb_tmp"
+        mv -f "$_cb_tmp" "$E2E_TOOLS_DIR/$_cb_name"
+        rm -f "$_cb_comb"
+        printf '%s\n' "$E2E_TOOLS_DIR/$_cb_name"
+        return 0
+    fi
+    rm -f "$_cb_comb" "$_cb_tmp"
+    return 1
+}
+
 e2e_resolve_bin() {
     _name="$1"
     _env_var="${2:-}"
@@ -175,21 +291,53 @@ e2e_resolve_bin() {
             return 0
         fi
     fi
+    case "$_name" in
+        resir_capgraph|resir_evolve|resir_baremetal|resir_r3_proof)
+            for _cand in \
+                "$E2E_TOOLS_DIR/$_name" \
+                "$E2E_ROOT/build_autopoiesis/$_name" \
+                "$E2E_ROOT/build_autopoiesis/bin/$_name" \
+                "$E2E_ROOT/build_autopoiesis/m1/$_name" \
+                "$E2E_ROOT/build_autopoiesis/m1/bin/$_name" \
+                "$E2E_ROOT/build_autopoiesis/m2/$_name" \
+                "$E2E_ROOT/build_autopoiesis/m2/bin/$_name" \
+                "$E2E_ROOT/build_autopoiesis/m3/$_name" \
+                "$E2E_ROOT/build_autopoiesis/m3/bin/$_name" \
+                "$E2E_ROOT/build_autopoiesis/m4/$_name" \
+                "$E2E_ROOT/build_autopoiesis/m4/bin/$_name"
+            do
+                if [ -x "$_cand" ]; then
+                    printf '%s\n' "$_cand"
+                    return 0
+                fi
+            done
+            e2e_compile_own_bin "$_name" && return 0
+            return 1
+            ;;
+    esac
     for _cand in \
-        "$E2E_ROOT/bin/$_name" \
+        "$E2E_TOOLS_DIR/$_name" \
         "$E2E_ROOT/build_autopoiesis/$_name" \
         "$E2E_ROOT/build_autopoiesis/bin/$_name" \
+        "$E2E_ROOT/build_autopoiesis/m4/sib/$_name" \
+        "$E2E_ROOT/build_autopoiesis/m4/bin/$_name" \
         "$E2E_ROOT/build_autopoiesis/m1/$_name" \
         "$E2E_ROOT/build_autopoiesis/m1/bin/$_name" \
         "$E2E_ROOT/build_autopoiesis/m2/$_name" \
         "$E2E_ROOT/build_autopoiesis/m2/bin/$_name" \
         "$E2E_ROOT/build_autopoiesis/m3/$_name" \
         "$E2E_ROOT/build_autopoiesis/m3/bin/$_name" \
-        "$E2E_ROOT/build_autopoiesis/m4/$_name" \
-        "$E2E_ROOT/build_autopoiesis/m4/bin/$_name" \
-        "$E2E_ROOT/build_autopoiesis/m4/sib/$_name" \
-        "$E2E_ROOT/build/$_name"
+        "$E2E_ROOT/build_autopoiesis/m4/$_name"
     do
+        if [ -x "$_cand" ]; then
+            printf '%s\n' "$_cand"
+            return 0
+        fi
+    done
+    if e2e_compile_sib_bin "$_name"; then
+        return 0
+    fi
+    for _cand in "$E2E_ROOT/bin/$_name" "$E2E_ROOT/build/$_name"; do
         if [ -x "$_cand" ]; then
             printf '%s\n' "$_cand"
             return 0
@@ -198,19 +346,20 @@ e2e_resolve_bin() {
     if command -v git >/dev/null 2>&1 && git -C "$E2E_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
         _wt_list=$(git -C "$E2E_ROOT" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
         for _wt in $_wt_list; do
-            for _sub in \
-                "bin/$_name" "build/$_name" \
-                "build_autopoiesis/$_name" "build_autopoiesis/bin/$_name" \
-                "build_autopoiesis/m1/$_name" "build_autopoiesis/m1/bin/$_name" \
-                "build_autopoiesis/m2/$_name" "build_autopoiesis/m2/bin/$_name" \
-                "build_autopoiesis/m3/$_name" "build_autopoiesis/m3/bin/$_name" \
-                "build_autopoiesis/m4/$_name" "build_autopoiesis/m4/bin/$_name"
-            do
-                if [ -x "$_wt/$_sub" ]; then
-                    printf '%s\n' "$_wt/$_sub"
-                    return 0
-                fi
-            done
+            case "$_wt" in
+                */swarm-*)
+                    for _sub in \
+                        "bin/$_name" "build/$_name" \
+                        "build_autopoiesis/$_name" "build_autopoiesis/bin/$_name" \
+                        "build_autopoiesis/m4/sib/$_name" "build_autopoiesis/m4/bin/$_name"
+                    do
+                        if [ -x "$_wt/$_sub" ]; then
+                            printf '%s\n' "$_wt/$_sub"
+                            return 0
+                        fi
+                    done
+                    ;;
+            esac
         done
     fi
     if [ -x "$HOME/work/omega-resir/bin/$_name" ]; then

@@ -165,7 +165,8 @@ case_t4_e2e_05() {
         e2e_fail "pinned omc mismatch"
         return 1
     fi
-    sh "$E2E_ROOT/verify_autopoiesis.sh" > "$CASE_DIR/va.log" 2>&1
+    AUTOPOIESIS_BUILD_DIR="$CASE_DIR/va_build" AUTOPOIESIS_RECEIPTS_DIR="$CASE_DIR/va_receipts" \
+        sh "$E2E_ROOT/verify_autopoiesis.sh" > "$CASE_DIR/va.log" 2>&1
     assert_exit 0 $? "verify_autopoiesis.sh" || return 1
     e2e_check_purity_file "$E2E_ROOT/verify_autopoiesis.sh" 1 || return 1
     e2e_check_tmp_file "$E2E_ROOT/verify_autopoiesis.sh" || return 1
