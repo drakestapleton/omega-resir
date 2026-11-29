@@ -1,0 +1,32 @@
+PURPLE-TEAM-20261129 RECEIPT (omega-resir)
+==========================================
+
+Date: 2026-11-29
+Hosts: spark-b87b (Linux/aarch64) + hub Raspberry Pi 5 (Linux/aarch64)
+Binary: resir_purple_fuzzer (4372 bytes static AArch64 ELF, zero libc, zero C, zero Python)
+  sha256 = cd60ec72b85f02ba4d88076e40c09c18f8c52947f7f5dca15b507fa60b647844
+Hardware Writes: hw_writes=0
+
+Spark Output:
+OMEGA_RESIR_PURPLE_TEAM_GATE
+  gate1_omcg01_net_scope PASS in_scope_ok=1 out_of_scope_rc=71 expired_rc=72 rate_cap_rc=73 escalation_rc=74
+  gate2_perimeter_smuggle_sni PASS probes=64 rejected_fail_closed=64/64 crashes=0
+  gate3_mesh_replay_tamper PASS replay_quar_rc=75 tamper_quar_rc=77
+  gate4_omef01_minimize_seal PASS causal_root_step=7 capsule_bytes=256 err_bits=0 repro_digest=0x4a5a60345f13ec4a
+OMEGA_RESIR_PURPLE_TEAM: PASS (4/4 layers, 6/6 neg_ctrls, hw_writes=0)
+
+Pi 5 (hub) Output:
+OMEGA_RESIR_PURPLE_TEAM_GATE
+  gate1_omcg01_net_scope PASS in_scope_ok=1 out_of_scope_rc=71 expired_rc=72 rate_cap_rc=73 escalation_rc=74
+  gate2_perimeter_smuggle_sni PASS probes=64 rejected_fail_closed=64/64 crashes=0
+  gate3_mesh_replay_tamper PASS replay_quar_rc=75 tamper_quar_rc=77
+  gate4_omef01_minimize_seal PASS causal_root_step=7 capsule_bytes=256 err_bits=0 repro_digest=0x4a5a60345f13ec4a
+OMEGA_RESIR_PURPLE_TEAM: PASS (4/4 layers, 6/6 neg_ctrls, hw_writes=0)
+
+Lean 4 Proof (proofs/PurpleScope.lean):
+  theorems=5/5 sorry_count=0 native_decide_count=0 broken_model_controls=2/2
+'OmegaResirPurple.attenuates_refl' depends on axioms: [propext, Quot.sound]
+'OmegaResirPurple.attenuates_bounds' depends on axioms: [propext]
+'OmegaResirPurple.attenuates_rate_trans' depends on axioms: [propext]
+'OmegaResirPurple.neg_ctrl_escalation_rejected' depends on axioms: [propext]
+'OmegaResirPurple.neg_ctrl_broken_model_allows_rate_escalation' does not depend on any axioms

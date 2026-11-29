@@ -1,0 +1,3 @@
+3c5df1916fd82f154ea994c8be85b21e5a49ec1ef5c840f3ef25c3e5539c64b4  resir_purple_fuzzer.om
+ee6306ec58e48378b899d516d0c635a35039db85ef851222633b5e3d58f1b591  proofs/PurpleScope.lean
+d68773fd1145faafcefd8e031e51c6af465f8b8cedeb00a5c000105caa504ad7  receipts/PURPLE-TEAM-20261129/RECEIPT.txt
