@@ -99,6 +99,8 @@ global rmipa ulong 1
 global rmrpa ulong 1
 global rmpid ulong 1
 global rmslot ulong 1
+global rmmthdpa ulong 1
+global rmmthdsz ulong 1
 fn rminit to long
 s = get rmst 0
 if and ne s RMSIDLE ne s RMSDONE
@@ -130,6 +132,8 @@ put rmipa 0 0
 put rmrpa 0 0
 put rmpid 0 0
 put rmslot 0 GMNONE
+put rmmthdpa 0 0
+put rmmthdsz 0 0
 ret RMOK
 end
 fn rmcfg cli ulong dev ulong sdev ulong vas ulong tsg ulong ctx ulong to void
@@ -178,6 +182,14 @@ put rmupa 0 upa
 put rmipa 0 ipa
 put rmrpa 0 rpa
 end
+fn rmcfgmthd mpa ulong msz ulong to void
+if ne get rmst 0 RMSIDLE
+put rmrc 0 RMESTATE
+ret
+end
+put rmmthdpa 0 mpa
+put rmmthdsz 0 msz
+end
 fn rmfillin to void
 for i ulong 48
 put pain i 0
@@ -200,16 +212,22 @@ put pain 14 0
 put pain 15 get rmchid 0
 put pain 16 get rmipa 0
 put pain 17 4096
-put pain 18 2
-put pain 19 0
+put pain 18 1
+put pain 19 1
 put pain 20 get rmupa 0
 put pain 21 512
-put pain 22 2
-put pain 23 0
+put pain 22 1
+put pain 23 1
 put pain 24 get rmrpa 0
 put pain 25 512
-put pain 26 2
-put pain 27 0
+put pain 26 1
+put pain 27 1
+if and ne get rmmthdpa 0 0 gt get rmmthdsz 0 0
+put pain 28 get rmmthdpa 0
+put pain 29 get rmmthdsz 0
+put pain 30 1
+put pain 31 1
+end
 put pain 36 get rmpid 0
 end
 fn rmstart budget ulong to long
@@ -400,7 +418,15 @@ put rmst 0 RMSASUB
 ret 1
 end
 if eq s RMSASUB
-r = pavaspace 0 72 1099511627776 2147483648 65536
+put pain 0 0
+put pain 1 132
+put pain 2 0
+put pain 3 72057594037927936
+put pain 4 72057602627862527
+put pain 5 65536
+put pain 6 2147483648
+put pain 7 0
+r = pavaspacex
 if lt r 0
 ret rmerr r
 end

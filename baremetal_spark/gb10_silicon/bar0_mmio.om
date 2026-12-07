@@ -9,6 +9,12 @@ const BMMIO_MAX_REGIONS ulong 32
 const BMMIO_SIM_SLOTS ulong 512
 const BMMIO_ATTR_NGNRNE ulong 0
 
+const BMMIO_KIND_DEFAULT ulong 0
+const BMMIO_KIND_HWSIM_BAR0 ulong 1
+const BMMIO_KIND_HWSIM_ECAM ulong 2
+const BMMIO_KIND_HWSIM_SMMUB ulong 3
+const BMMIO_KIND_HWSIM_SMMUC ulong 4
+
 note Verified Spark physical bases and sizes (decimal; hex in comments):
 note GB20B BAR0: 0x24000000 (603979776), 64 MiB (67108864)
 note NVMe BAR0:  0x62100000 (1645215744), 16 KiB (16384)
@@ -65,6 +71,7 @@ global bmmio_sz ulong 32
 global bmmio_attr ulong 32
 global bmmio_live ulong 32
 global bmmio_locked ulong 32
+global bmmio_kind ulong 32
 
 note Host-model sparse register store (key = (region_id << 40) | offset, value = 64-bit word)
 global bmmio_sim_n ulong 1
@@ -88,6 +95,7 @@ put bmmio_sz i 0
 put bmmio_attr i 0
 put bmmio_live i 0
 put bmmio_locked i 0
+put bmmio_kind i 0
 end
 for j ulong 5
 put bmmio_last j 0
@@ -150,9 +158,33 @@ put bmmio_sz n sz
 put bmmio_attr n attr
 put bmmio_live n 1
 put bmmio_locked n 0
+put bmmio_kind n BMMIO_KIND_DEFAULT
 put bmmio_count 0 add n 1
 put bmmio_err 0 BMMIO_OK
 ret long add n 1
+end
+
+fn bmmio_set_kind h long kind ulong to long
+if or le h 0 gt ulong h get bmmio_count 0
+ret BMMIO_EARG
+end
+if gt kind BMMIO_KIND_HWSIM_SMMUC
+ret BMMIO_EARG
+end
+idx = sub ulong h 1
+if eq get bmmio_live idx 0
+ret BMMIO_EARG
+end
+put bmmio_kind idx kind
+ret BMMIO_OK
+end
+
+fn bmmio_get_kind h long to ulong
+if or le h 0 gt ulong h get bmmio_count 0
+ret 0
+end
+idx = sub ulong h 1
+ret get bmmio_kind idx
 end
 
 fn bmmio_lock h long to long
@@ -232,6 +264,98 @@ put bmmio_sim_n 0 add n 1
 ret BMMIO_OK
 end
 
+fn bmmio_hw_r32 idx ulong off ulong to ulong
+k = get bmmio_kind idx
+if eq k BMMIO_KIND_HWSIM_BAR0
+ret and hwsim_bar0_r32 off 4294967295
+end
+if eq k BMMIO_KIND_HWSIM_ECAM
+bdf = or 64424509440 and shr off 12 1048575
+ret and hwsim_pcie_cfg_r32 bdf and off 4095 4294967295
+end
+if eq k BMMIO_KIND_HWSIM_SMMUB
+ret and hwsim_smmu_r32 1 off 4294967295
+end
+if eq k BMMIO_KIND_HWSIM_SMMUC
+ret and hwsim_smmu_r32 2 off 4294967295
+end
+addr = add get bmmio_va idx off
+ret and arm64_mmio_r32 addr 4294967295
+end
+
+fn bmmio_hw_w32 idx ulong off ulong v ulong to long
+k = get bmmio_kind idx
+if eq k BMMIO_KIND_HWSIM_BAR0
+ret hwsim_bar0_w32 off v
+end
+if eq k BMMIO_KIND_HWSIM_ECAM
+bdf = or 64424509440 and shr off 12 1048575
+ret hwsim_pcie_cfg_w32 bdf and off 4095 v
+end
+if eq k BMMIO_KIND_HWSIM_SMMUB
+ret hwsim_smmu_w32 1 off v
+end
+if eq k BMMIO_KIND_HWSIM_SMMUC
+ret hwsim_smmu_w32 2 off v
+end
+addr = add get bmmio_va idx off
+arm64_mmio_w32 addr v
+ret BMMIO_OK
+end
+
+fn bmmio_hw_r64 idx ulong off ulong to ulong
+k = get bmmio_kind idx
+if eq k BMMIO_KIND_HWSIM_BAR0
+lo = and hwsim_bar0_r32 off 4294967295
+hi = and hwsim_bar0_r32 add off 4 4294967295
+ret or lo shl hi 32
+end
+if eq k BMMIO_KIND_HWSIM_ECAM
+bdf = or 64424509440 and shr off 12 1048575
+r0 = and off 4095
+lo = and hwsim_pcie_cfg_r32 bdf r0 4294967295
+hi = and hwsim_pcie_cfg_r32 bdf add r0 4 4294967295
+ret or lo shl hi 32
+end
+if eq k BMMIO_KIND_HWSIM_SMMUB
+ret hwsim_smmu_r64 1 off
+end
+if eq k BMMIO_KIND_HWSIM_SMMUC
+ret hwsim_smmu_r64 2 off
+end
+addr = add get bmmio_va idx off
+ret arm64_mmio_r64 addr
+end
+
+fn bmmio_hw_w64 idx ulong off ulong val ulong to long
+k = get bmmio_kind idx
+if eq k BMMIO_KIND_HWSIM_BAR0
+r0 = hwsim_bar0_w32 off and val 4294967295
+if lt r0 0
+ret r0
+end
+ret hwsim_bar0_w32 add off 4 shr val 32
+end
+if eq k BMMIO_KIND_HWSIM_ECAM
+bdf = or 64424509440 and shr off 12 1048575
+r0 = and off 4095
+rc = hwsim_pcie_cfg_w32 bdf r0 and val 4294967295
+if lt rc 0
+ret rc
+end
+ret hwsim_pcie_cfg_w32 bdf add r0 4 shr val 32
+end
+if eq k BMMIO_KIND_HWSIM_SMMUB
+ret hwsim_smmu_w64 1 off val
+end
+if eq k BMMIO_KIND_HWSIM_SMMUC
+ret hwsim_smmu_w64 2 off val
+end
+addr = add get bmmio_va idx off
+arm64_mmio_w64 addr val
+ret BMMIO_OK
+end
+
 note Ordered 32-bit MMIO read (DSB SY before and after). Returns value; sets bmmio_err.
 fn bmmio_r32 h long off ulong to ulong
 rc = bmmio_check h off 4
@@ -250,8 +374,7 @@ cpufence
 v = and bmmio_sim_get h off 4294967295
 cpufence
 else
-addr = add get bmmio_va sub ulong h 1 off
-v = and arm64_mmio_r32 addr 4294967295
+v = bmmio_hw_r32 sub ulong h 1 off
 end
 put bmmio_rd_ops 0 add get bmmio_rd_ops 0 1
 put bmmio_last 0 ulong h
@@ -285,8 +408,11 @@ put bmmio_err 0 sr
 ret sr
 end
 else
-addr = add get bmmio_va sub ulong h 1 off
-arm64_mmio_w32 addr v
+sr = bmmio_hw_w32 sub ulong h 1 off v
+if lt sr 0
+put bmmio_err 0 sr
+ret sr
+end
 end
 put bmmio_wr_ops 0 add get bmmio_wr_ops 0 1
 put bmmio_last 0 ulong h
@@ -316,8 +442,7 @@ cpufence
 v = bmmio_sim_get h off
 cpufence
 else
-addr = add get bmmio_va sub ulong h 1 off
-v = arm64_mmio_r64 addr
+v = bmmio_hw_r64 sub ulong h 1 off
 end
 put bmmio_rd_ops 0 add get bmmio_rd_ops 0 1
 put bmmio_last 0 ulong h
@@ -350,8 +475,11 @@ put bmmio_err 0 sr
 ret sr
 end
 else
-addr = add get bmmio_va sub ulong h 1 off
-arm64_mmio_w64 addr val
+sr = bmmio_hw_w64 sub ulong h 1 off val
+if lt sr 0
+put bmmio_err 0 sr
+ret sr
+end
 end
 put bmmio_wr_ops 0 add get bmmio_wr_ops 0 1
 put bmmio_last 0 ulong h

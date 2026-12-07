@@ -39,8 +39,8 @@ const MMSZ64K ulong 65536
 const MMSZ2M ulong 2097152
 const MMPTB ulong 4096
 const MMMAXPT ulong 512
-const MMAPSYS ulong 2
-const MMPDEPCF ulong 2
+const MMAPSYS ulong 3
+const MMPDEPCF ulong 3
 
 note GB20B VF MMU invalidate registers: 0xB830A0, 0xB830A4, 0xB830B0
 const MMRPDB ulong 12071072
@@ -49,6 +49,9 @@ const MMRINV ulong 12071088
 const MMTRIG ulong 2147483648
 const MMALLVA ulong 1
 const MMPDBAP ulong 2
+const MMSYSMB ulong 64
+const MMACKGB ulong 128
+const MMINVFL ulong 2147483841
 note Bare-metal window ceiling: 128 GiB (covers full Spark 121.69 GiB LPDDR5x + 29 GiB model)
 const MMWINMAX ulong 137438953472
 
@@ -552,7 +555,7 @@ bmdsb
 pdb = shr get mmroot 0 12
 mmregwr MMRPDB or shl and pdb 268435455 4 MMPDBAP
 mmregwr MMRUPR and shr pdb 28 1048575
-mmregwr MMRINV or MMALLVA MMTRIG
+mmregwr MMRINV MMINVFL
 for i ulong budget
 if eq and mmregrd MMRINV MMTRIG 0
 ret MMOK

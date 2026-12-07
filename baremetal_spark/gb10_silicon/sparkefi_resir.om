@@ -42,6 +42,7 @@ text se_s06 "aienux/kernel/arm64/mmu.om"
 text se_s07 "aienux/kernel/arm64/gicv3.om"
 text se_s08 "aienux/kernel/arm64/smp.om"
 text se_s09 "aienux/kernel/hal/iort.om"
+text se_s09b "hw_sim/hw_sim_bundle.om"
 text se_s10 "aienux/kernel/hal/bar0_mmio.om"
 text se_s11 "aienux/kernel/hal/pcie.om"
 text se_s12 "aienux/kernel/hal/smmuv3.om"
@@ -82,6 +83,7 @@ text se_s46 "gpu/nvidia/om/components/bw_alloc.om"
 text se_s47 "gpu/nvidia/om/encoder/bw_enc_sm121.om"
 text se_s48 "aienux/net/wire/omtk.om"
 text se_s49 "aienux/net/wire/wire_loop.om"
+text se_s49b "hw_sim/hwsim_a64efi_glue.om"
 text se_s50 "aienux/spark/spark_main.om"
 
 note Token rename strings
@@ -317,6 +319,7 @@ se_app se_s06
 se_app se_s07
 se_app se_s08
 se_app se_s09
+se_app se_s09b
 se_app se_s10
 se_app se_s11
 se_app se_s12
@@ -357,6 +360,7 @@ se_app se_s46
 se_append_xform se_s47 3
 se_app se_s48
 se_app se_s49
+se_app se_s49b
 cb_pa_clr
 for i ulong get se_poml 0 bound 4096
 cb_pa_ch get se_pom i

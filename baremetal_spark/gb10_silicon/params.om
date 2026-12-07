@@ -148,6 +148,23 @@ paput32 32 bigpg
 paput64 40 vabase
 ret long PASZVAS
 end
+note pavaspacex: full 56-byte NV_VASPACE_ALLOCATION_PARAMETERS from pain[0..7]:
+note 0 index, 1 flags, 2 vaSize, 3 vaStartInternal, 4 vaLimitInternal, 5 bigPageSize, 6 vaBase, 7 pasid
+fn pavaspacex to long
+if not paf4 get pain 0 get pain 1 get pain 5 get pain 7
+ret PAEFIT
+end
+paclr PASZVAS
+paput32 0 get pain 0
+paput32 4 get pain 1
+paput64 8 get pain 2
+paput64 16 get pain 3
+paput64 24 get pain 4
+paput32 32 get pain 5
+paput64 40 get pain 6
+paput32 48 get pain 7
+ret long PASZVAS
+end
 note NV_CHANNEL_GROUP_ALLOCATION_PARAMETERS: hObjectError 0, hObjectEccError 4, hVASpace 8,
 note engineType 12, bIsCallingContextVgpuPlugin 16 (NV_FALSE)
 fn patsg herr ulong hecc ulong hvas ulong eng ulong to long
@@ -270,14 +287,14 @@ ret long paget32 add mul eng PAGRENG PASMOFF
 end
 note rpc_set_page_directory_v1E_05 (48 bytes) from pain: 0 hClient 0, 1 hDevice 4, 2 pasid 8,
 note params at 16: 3 physAddress 16, 4 numEntries 24, flags 28 = 5 APERTURE 1:0 (0..2) |
-note 6 PRESERVE_PDES 2:2 (0..1), 7 hVASpace 32, 8 chId 36, 9 subDeviceId 40, 10 params.pasid 44
+note 6 PRESERVE_PDES/ALL_CHANNELS/IGNORE_BUSY/EXTEND 5:2 (0..15), 7 hVASpace 32, 8 chId 36, 9 subDeviceId 40, 10 params.pasid 44
 fn pasetpd to long
 for k ulong 11
 if and ne k 3 gt get pain k PAU32
 ret PAEFIT
 end
 end
-if or gt get pain 5 2 gt get pain 6 3
+if or gt get pain 5 2 gt get pain 6 15
 ret PAERANGE
 end
 paclr PASZSPD

@@ -402,6 +402,32 @@ end
 ret ok
 end
 
+fn mmu_alloc_ge2g bytes ulong align ulong to ulong
+n = frames_region_count
+i = ulong 0
+while lt i n bound 256
+rb = get fr_base i
+re = get fr_end i
+if gt re FR_PA_40BIT_LIMIT
+re = FR_PA_40BIT_LIMIT
+end
+if lt rb 0x80000000
+rb = ulong 0x80000000
+end
+if lt rb re
+cand = fr_align_up rb align
+if and ne cand 0xffffffffffffffff lt cand re
+if le bytes sub re cand
+frames_reserve cand add cand bytes
+ret cand
+end
+end
+end
+i = add i 1
+end
+ret 0
+end
+
 fn mmu_carve_nc_pool to bool
 free_b = frames_free_bytes
 nc_bytes = ulong 0x04000000
@@ -418,7 +444,10 @@ nc_bytes = ulong 0x20000000
 else
 nc_bytes = ulong 0x04000000
 end
+nc_pa = mmu_alloc_ge2g nc_bytes MMU_2M
+if eq nc_pa 0
 nc_pa = frames_alloc div nc_bytes MMU_PAGE MMU_2M FR_PA_40BIT_LIMIT
+end
 end
 if eq nc_pa 0
 ret false

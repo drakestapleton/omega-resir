@@ -112,6 +112,10 @@ ln -s "$CANON/aienux/spark/plat_qemu.om" "$COMP/aienux/spark/plat_qemu.om"
 ln -sf "$GB10_OVR/fb_con.om" "$COMP/aienux/spark/fb_con.om"
 ln -sf "$SCRIPT_DIR/resir_spark_main.om" "$COMP/aienux/spark/spark_main.om"
 
+mkdir -p "$COMP/hw_sim"
+ln -sf "$GB10_OVR/hwsim_a64efi_glue.om" "$COMP/hw_sim/hwsim_a64efi_glue.om"
+ln -sf "$GB10_OVR/hwsim_stub.om" "$COMP/hw_sim/hw_sim_bundle.om"
+
 (
   cd "$COMP"
   PLAT=gb10 OMC="$OMC" "$WORK/om-sparkefi" "$STAGE/RESIR-SPARK.EFI" | tee "$STAGE/pe_verify_gb10.log"
