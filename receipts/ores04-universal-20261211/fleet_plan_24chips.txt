@@ -1,0 +1,27 @@
+=== OMEGA-RESIR UNIVERSAL FLEET PLAN ===
+ver=ORES04 domain=0 dtype=1 op_kind=0 shape=64x64x128 flops=1048576 bytes=32768 ai_q8=8192 chips=24
+semantic_id=73c09af7c694a11ce6597f11fcf25742305550b285fc70996719f7218438a83c
+PLAN chip=grace-x925 vendor=NVIDIA backend=arm64-linux status=PASS smem=0 regs=30 subg=4 schedule=NATIVE_CPU_SIMD
+PLAN chip=grace-a725 vendor=NVIDIA backend=arm64-linux status=PASS smem=0 regs=30 subg=4 schedule=NATIVE_CPU_SIMD
+PLAN chip=apple-m vendor=Apple backend=apple-m status=PASS smem=0 regs=29 subg=4 schedule=NATIVE_CPU_SIMD
+PLAN chip=arm-linux-a64 vendor=ARM backend=arm64-linux status=PASS smem=0 regs=30 subg=4 schedule=NATIVE_CPU_SIMD
+PLAN chip=qualcomm-oryon vendor=Qualcomm backend=arm64-linux status=PASS smem=0 regs=30 subg=4 schedule=NATIVE_CPU_SIMD
+PLAN chip=intel-x64 vendor=Intel backend=x64-linux status=PASS smem=0 regs=15 subg=8 schedule=NATIVE_CPU_SIMD
+PLAN chip=intel-xeon-avx512 vendor=Intel backend=x64-linux status=PASS smem=0 regs=15 subg=16 schedule=NATIVE_CPU_SIMD
+PLAN chip=amd-zen5 vendor=AMD backend=x64-linux status=PASS smem=0 regs=15 subg=16 schedule=NATIVE_CPU_SIMD
+PLAN chip=x64-linux vendor=Generic backend=x64-linux status=PASS smem=0 regs=15 subg=8 schedule=NATIVE_CPU_SIMD
+PLAN chip=rv64-rvv vendor=RISC-V backend=rv64-elf status=PASS smem=0 regs=30 subg=8 schedule=RV64GC_STATIC_ELF
+PLAN chip=cortex-m55 vendor=ARM backend=contract-only status=PASS smem=65536 regs=12 subg=4 schedule=CONTRACT_GUARD_ONLY
+PLAN chip=ethos-u55 vendor=ARM backend=contract-only status=REFUSE_3 smem=65536 regs=8 subg=16 schedule=CONTRACT_GUARD_ONLY
+PLAN chip=sm121 vendor=NVIDIA backend=sm121 status=PASS smem=101376 regs=64 subg=32 schedule=SM121_SASS_MONK
+PLAN chip=apu-gb10 vendor=NVIDIA backend=sm121 status=PASS smem=101376 regs=64 subg=32 schedule=SM121_SASS_MONK
+PLAN chip=spark-ring vendor=NVIDIA backend=sm121 status=PASS smem=101376 regs=64 subg=32 schedule=SM121_SASS_MONK
+PLAN chip=rtx5090 vendor=NVIDIA backend=sm121 status=PASS smem=101376 regs=64 subg=32 schedule=SM121_SASS_MONK
+PLAN chip=h100-sxm vendor=NVIDIA backend=spirv status=PASS smem=232448 regs=64 subg=32 schedule=VULKAN_SPIRV_1_3
+PLAN chip=intel-xe2 vendor=Intel backend=intel-xe status=PASS smem=131072 regs=128 subg=16 schedule=XE_128B_EU
+PLAN chip=intel-xe3-ptl vendor=Intel backend=intel-xe status=PASS smem=131072 regs=128 subg=16 schedule=XE_128B_EU
+PLAN chip=amd-mi300x vendor=AMD backend=gfx942 status=PASS smem=65536 regs=104 subg=64 schedule=CDNA3_MFMA_HSACO
+PLAN chip=amd-strix-halo vendor=AMD backend=spirv status=PASS smem=65536 regs=106 subg=32 schedule=VULKAN_SPIRV_1_3
+PLAN chip=amd-rdna4 vendor=AMD backend=spirv status=PASS smem=65536 regs=106 subg=32 schedule=VULKAN_SPIRV_1_3
+PLAN chip=wasm-universal vendor=Universal backend=wasm status=PASS smem=65536 regs=64 subg=1 schedule=WASM_1_0_PORTABLE
+PLAN chip=spirv-vulkan vendor=Universal backend=spirv status=PASS smem=32768 regs=64 subg=32 schedule=VULKAN_SPIRV_1_3

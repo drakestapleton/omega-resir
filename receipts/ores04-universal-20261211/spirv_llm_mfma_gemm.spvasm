@@ -1,0 +1,54 @@
+; SPIR-V
+; Version: 1.3
+; Generator: Khronos; 0
+; Bound: 36
+; Schema: 0
+               OpCapability Shader
+               OpMemoryModel Logical GLSL450
+               OpEntryPoint GLCompute %4 "main" %gl_GlobalInvocationID
+               OpExecutionMode %4 LocalSize 32 1 1
+               OpDecorate %gl_GlobalInvocationID BuiltIn GlobalInvocationId
+               OpDecorate %_runtimearr_float ArrayStride 4
+               OpMemberDecorate %_struct_11 0 Offset 0
+               OpDecorate %_struct_11 Block
+               OpDecorate %13 DescriptorSet 0
+               OpDecorate %13 Binding 0
+               OpDecorate %14 DescriptorSet 0
+               OpDecorate %14 Binding 1
+       %void = OpTypeVoid
+          %2 = OpTypeFunction %void
+       %uint = OpTypeInt 32 0
+        %int = OpTypeInt 32 1
+      %float = OpTypeFloat 32
+     %v3uint = OpTypeVector %uint 3
+%_runtimearr_float = OpTypeRuntimeArray %float
+ %_struct_11 = OpTypeStruct %_runtimearr_float
+%_ptr_StorageBuffer__struct_11 = OpTypePointer StorageBuffer %_struct_11
+         %13 = OpVariable %_ptr_StorageBuffer__struct_11 StorageBuffer
+         %14 = OpVariable %_ptr_StorageBuffer__struct_11 StorageBuffer
+%_ptr_Input_v3uint = OpTypePointer Input %v3uint
+%_ptr_Input_uint = OpTypePointer Input %uint
+%gl_GlobalInvocationID = OpVariable %_ptr_Input_v3uint Input
+%_ptr_StorageBuffer_float = OpTypePointer StorageBuffer %float
+     %uint_0 = OpConstant %uint 0
+      %int_0 = OpConstant %int 0
+     %uint_1 = OpConstant %uint 1
+    %float_1 = OpConstant %float 1
+  %float_0_5 = OpConstant %float 0.5
+          %4 = OpFunction %void None %2
+          %5 = OpLabel
+         %24 = OpAccessChain %_ptr_Input_uint %gl_GlobalInvocationID %uint_0
+         %25 = OpLoad %uint %24
+         %26 = OpAccessChain %_ptr_StorageBuffer_float %13 %int_0 %25
+         %27 = OpLoad %float %26
+         %28 = OpIAdd %uint %25 %uint_1
+         %29 = OpAccessChain %_ptr_StorageBuffer_float %13 %int_0 %28
+         %30 = OpLoad %float %29
+         %31 = OpFMul %float %27 %float_1
+         %32 = OpFMul %float %30 %float_0_5
+         %33 = OpFAdd %float %31 %32
+         %34 = OpFMul %float %33 %27
+         %35 = OpAccessChain %_ptr_StorageBuffer_float %14 %int_0 %25
+               OpStore %35 %34
+               OpReturn
+               OpFunctionEnd

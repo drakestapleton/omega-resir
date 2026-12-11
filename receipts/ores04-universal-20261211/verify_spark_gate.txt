@@ -1,0 +1,4 @@
+PASS spark_resir_bot_and_linux_droid_gate
+PASS spark_gfx942_native_mfma_splitk_audit_targets_mutants
+PASS spark_ores04_universal_6domains_9backends_3way_spirv_neg
+SPARK_RESIR_GATE PASS

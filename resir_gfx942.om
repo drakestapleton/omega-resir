@@ -55,6 +55,9 @@ text g942_shash ".hash"
 
 text g942_kn_mfma "resir_gfx942_mfma"
 text g942_kn_sk "resir_gfx942_splitk"
+text g942_kn_rd "resir_gfx942_reduce"
+text g942_kn_st "resir_gfx942_stencil"
+text g942_kn_el "resir_gfx942_elem"
 text g942_a_A "A"
 text g942_a_B "B"
 text g942_a_C "C"
@@ -65,6 +68,11 @@ text g942_a_sc "scale"
 text g942_a_M "M"
 text g942_a_N "N"
 text g942_a_K "K"
+text g942_a_in "in_ptr"
+text g942_a_out "out_ptr"
+text g942_a_al "alpha"
+text g942_a_be "beta"
+text g942_a_H "H"
 
 text g942_ok1 "RESIR_GFX942_EMIT PASS kernel="
 text g942_ok2 " insns="
@@ -238,8 +246,16 @@ fn g942_v_add_u32 vdst ulong src0 ulong v1 ulong to void
   g942_vop2 52 vdst src0 v1
 end
 
+fn g942_v_subrev_u32 vdst ulong src0 ulong v1 ulong to void
+  g942_vop2 54 vdst src0 v1
+end
+
 fn g942_v_cmp_eq_u32 src0 ulong v1 ulong to void
   g942_w32 or 0x7d940000 or shl v1 9 and src0 511
+end
+
+fn g942_v_cmp_lt_u32_e64 v0 ulong s1 ulong to void
+  g942_w64 0xd0c9006a or shl s1 9 add 256 v0
 end
 
 fn g942_v_mul_lo_u32 vdst ulong v0 ulong src1 ulong to void
@@ -251,6 +267,12 @@ end
 fn g942_v_fma_f32_s0 vdst ulong v0 ulong s1 ulong to void
   w0 = or 0xd1cb0000 vdst
   w1 = or shl ulong 128 18 or shl s1 9 add 256 v0
+  g942_w64 w0 w1
+end
+
+fn g942_v_fma_f32_sv vdst ulong v0 ulong s1 ulong v2 ulong to void
+  w0 = or 0xd1cb0000 vdst
+  w1 = or shl add 256 v2 18 or shl s1 9 add 256 v0
   g942_w64 w0 w1
 end
 
@@ -536,6 +558,227 @@ fn g942_build_splitk to void
   put g942_st 22 8
 end
 
+note === Kernel C: 4-Wave DPP + 64B LDS Parallel Reduction (resir_gfx942_reduce) ===
+note Kernargs (24 B, align 8): in_ptr(0,u64) out_ptr(8,u64) N(16,u32, mult of 256)
+note Grid: 1D (wg_x=row), 256 threads (4 waves), 64 B LDS, 64 SGPR / 64 VGPR.
+
+fn g942_build_reduce to void
+  put g942_st 0 0
+  g942_s_load_x4 4 0
+  g942_s_load_d1 8 16
+  g942_s_wait_lgkm0
+
+  note s14 = wg_x * N * 4; advance in_ptr s[4:5]
+  g942_s_mul_i32 14 2 8
+  g942_s_lshl_b32 14 14 130
+  g942_s_add_u32 4 4 14
+  g942_s_addc_u32 5 5 128
+
+  note v1 = tid * 4; v[20:21] = in_ptr + v1
+  g942_v_lshlrev_b32 1 130 0
+  g942_v_add_co_u32 20 4 1
+  g942_v_mov_b32 21 5
+  g942_v_addc_co_u32 21 128 21
+
+  g942_v_mov_b32 4 128
+  g942_s_mov_b32 44 128
+  g942_s_mov_b32 16 129
+  g942_s_lshl_b32 16 16 136
+  g942_s_lshl_b32 17 16 130
+
+  loop_top = get g942_st 0
+  g942_global_load_d1 14 20
+  g942_s_wait_vm0
+  g942_v_add_f32 4 4 14
+  g942_v_add_co_u32 20 17 20
+  g942_v_addc_co_u32 21 128 21
+  g942_s_add_u32 44 44 16
+  g942_s_cmp_lt_u32 44 8
+  br_pos = get g942_st 0
+  g942_s_cbranch_scc1 0
+  g942_patch_branch br_pos loop_top
+
+  note 6-stage DPP wave64 reduction with s_nop 1 RAW guards
+  g942_s_nop 1
+  g942_v_add_f32_dpp 4 0x11 0xff
+  g942_s_nop 1
+  g942_v_add_f32_dpp 4 0x12 0xff
+  g942_s_nop 1
+  g942_v_add_f32_dpp 4 0x14 0xff
+  g942_s_nop 1
+  g942_v_add_f32_dpp 4 0x18 0xff
+  g942_s_nop 1
+  g942_v_add_f32_dpp 4 0x42 0xaf
+  g942_s_nop 1
+  g942_v_add_f32_dpp 4 0x43 0xcf
+
+  g942_v_and_b32 27 191 0
+  g942_v_lshrrev_b32 28 134 0
+  g942_v_lshlrev_b32 28 130 28
+  g942_v_cmp_eq_u32 191 27
+  g942_s_and_saveexec_vcc 20
+  g942_ds_write_b32 28 4
+  g942_s_mov_b64_exec 20
+  g942_s_wait_lgkm0
+  g942_s_barrier
+
+  g942_v_cmp_eq_u32 128 0
+  g942_s_and_saveexec_vcc 20
+  g942_v_mov_b32 28 128
+  g942_ds_read_b32 30 28 0
+  g942_ds_read_b32 31 28 4
+  g942_ds_read_b32 32 28 8
+  g942_ds_read_b32 33 28 12
+  g942_s_wait_lgkm0
+  g942_v_add_f32 30 30 31
+  g942_v_add_f32 32 32 33
+  g942_v_add_f32 30 30 32
+  g942_s_lshl_b32 18 2 130
+  g942_v_mov_b32 24 18
+  g942_v_add_co_u32 24 6 24
+  g942_v_mov_b32 25 7
+  g942_v_addc_co_u32 25 128 25
+  g942_global_store_d1 24 30 0
+  g942_s_mov_b64_exec 20
+  g942_s_endpgm
+
+  put g942_st 4 2
+  put g942_st 16 64
+  put g942_st 17 20
+  put g942_st 18 256
+  put g942_st 19 15
+  put g942_st 20 0xaf01c7
+  put g942_st 21 0x84
+  put g942_st 22 8
+end
+
+note === Kernel D: 2D 5-Point PDE Stencil / Convolution (resir_gfx942_stencil) ===
+note Kernargs (32 B, align 8): in_ptr(0,u64) out_ptr(8,u64) alpha(16,f32) beta(20,f32) W(24,u32) H(28,u32)
+note Grid: 2D (wg_x=(W-2)/64, wg_y=H-2), 64 threads/WG, 0 B LDS, 64 SGPR / 64 VGPR.
+note Computes out[y,x] = alpha*in[y,x] + beta*(in[y,x-1]+in[y,x+1]+in[y-1,x]+in[y+1,x]) for interior points.
+
+fn g942_build_stencil to void
+  put g942_st 0 0
+  g942_s_load_x4 4 0
+  g942_s_load_x4 8 16
+  g942_s_wait_lgkm0
+
+  note s44 = wg_y + 1 (interior row), s14 = W*4 (row byte stride), s15 = wg_x*64 + 1 (interior col base)
+  g942_s_add_u32 44 3 129
+  g942_s_lshl_b32 14 10 130
+  g942_s_lshl_b32 15 2 134
+  g942_s_add_u32 15 15 129
+  g942_s_mul_i32 16 44 14
+
+  note v1 = center byte offset = row*stride + (col_base + tid)*4
+  g942_v_add_u32 1 15 0
+  g942_v_lshlrev_b32 1 130 1
+  g942_v_add_u32 1 16 1
+
+  note Center, Left (-4), Right (+4), Up (-stride), Down (+stride) pointers & loads
+  g942_v_add_co_u32 20 4 1
+  g942_v_mov_b32 21 5
+  g942_v_addc_co_u32 21 128 21
+  g942_global_load_d1 10 20
+
+  g942_v_add_u32 2 196 1
+  g942_v_add_co_u32 22 4 2
+  g942_v_mov_b32 23 5
+  g942_v_addc_co_u32 23 128 23
+  g942_global_load_d1 11 22
+
+  g942_v_add_u32 2 132 1
+  g942_v_add_co_u32 24 4 2
+  g942_v_mov_b32 25 5
+  g942_v_addc_co_u32 25 128 25
+  g942_global_load_d1 12 24
+
+  g942_v_subrev_u32 2 14 1
+  g942_v_add_co_u32 26 4 2
+  g942_v_mov_b32 27 5
+  g942_v_addc_co_u32 27 128 27
+  g942_global_load_d1 13 26
+
+  g942_v_add_u32 2 14 1
+  g942_v_add_co_u32 28 4 2
+  g942_v_mov_b32 29 5
+  g942_v_addc_co_u32 29 128 29
+  g942_global_load_d1 14 28
+
+  g942_s_wait_vm0
+
+  g942_v_add_f32 11 11 12
+  g942_v_add_f32 13 13 14
+  g942_v_add_f32 11 11 13
+  g942_v_fma_f32_s0 10 10 8
+  g942_v_fma_f32_sv 10 11 9 10
+
+  g942_v_add_co_u32 30 6 1
+  g942_v_mov_b32 31 7
+  g942_v_addc_co_u32 31 128 31
+  g942_global_store_d1 30 10 0
+  g942_s_endpgm
+
+  put g942_st 4 3
+  put g942_st 16 0
+  put g942_st 17 32
+  put g942_st 18 64
+  put g942_st 19 15
+  put g942_st 20 0xaf01c7
+  put g942_st 21 0x184
+  put g942_st 22 8
+end
+
+note === Kernel E: Streaming Vector FMA / AXPY / Recurrence (resir_gfx942_elem) ===
+note Kernargs (36 B, align 8): A(0,u64) B(8,u64) C(16,u64) alpha(24,f32) beta(28,f32) N(32,u32)
+note Grid: 1D (ceil(N/256)), 256 threads/WG, 0 B LDS, 64 SGPR / 64 VGPR.
+note Computes C[i] = alpha*A[i] + beta*B[i] for i < N.
+
+fn g942_build_elem to void
+  put g942_st 0 0
+  g942_s_load_x4 4 0
+  g942_s_load_x4 8 16
+  g942_s_load_d1 12 32
+  g942_s_wait_lgkm0
+
+  note s44 = wg_x * 256; v1 = s44 + tid; guard v1 < N (s12)
+  g942_s_lshl_b32 44 2 136
+  g942_v_add_u32 1 44 0
+  g942_v_cmp_lt_u32_e64 1 12
+  g942_s_and_saveexec_vcc 20
+
+  g942_v_lshlrev_b32 2 130 1
+  g942_v_add_co_u32 20 4 2
+  g942_v_mov_b32 21 5
+  g942_v_addc_co_u32 21 128 21
+  g942_global_load_d1 10 20
+
+  g942_v_add_co_u32 22 6 2
+  g942_v_mov_b32 23 7
+  g942_v_addc_co_u32 23 128 23
+  g942_global_load_d1 11 22
+
+  g942_s_wait_vm0
+  g942_v_fma_f32_s0 10 10 10
+  g942_v_fma_f32_sv 10 11 11 10
+
+  g942_v_add_co_u32 24 8 2
+  g942_v_mov_b32 25 9
+  g942_v_addc_co_u32 25 128 25
+  g942_global_store_d1 24 10 0
+  g942_s_mov_b64_exec 20
+  g942_s_endpgm
+
+  put g942_st 4 4
+  put g942_st 16 0
+  put g942_st 17 36
+  put g942_st 18 256
+  put g942_st 19 15
+  put g942_st 20 0xaf01c7
+  put g942_st 21 0x84
+  put g942_st 22 8
+end
+
 note === In-Memory HSA v5 AMDGPU_HSACO ELF64 Writer (Darwin + Linux AArch64 + x86_64 safe) ===
 
 fn g942_e_u8 v ulong to void
@@ -646,18 +889,89 @@ fn g942_mp_arg nm view uchar * off ulong sz ulong is_ptr bool to void
 end
 
 fn g942_kn_len to ulong
-  if eq get g942_st 4 0
+  k = get g942_st 4
+  if eq k 0
     ret len g942_kn_mfma
   end
-  ret len g942_kn_sk
+  if eq k 1
+    ret len g942_kn_sk
+  end
+  if eq k 2
+    ret len g942_kn_rd
+  end
+  if eq k 3
+    ret len g942_kn_st
+  end
+  ret len g942_kn_el
 end
 
 fn g942_e_kname to void
-  if eq get g942_st 4 0
+  k = get g942_st 4
+  if eq k 0
     g942_e_bytes g942_kn_mfma
-  else
-    g942_e_bytes g942_kn_sk
+    ret
   end
+  if eq k 1
+    g942_e_bytes g942_kn_sk
+    ret
+  end
+  if eq k 2
+    g942_e_bytes g942_kn_rd
+    ret
+  end
+  if eq k 3
+    g942_e_bytes g942_kn_st
+    ret
+  end
+  g942_e_bytes g942_kn_el
+end
+
+fn g942_mp_meta_args to void
+  k = get g942_st 4
+  if eq k 0
+    g942_e_u8 151
+    g942_mp_arg g942_a_A 0 8 true
+    g942_mp_arg g942_a_B 8 8 true
+    g942_mp_arg g942_a_C 16 8 true
+    g942_mp_arg g942_a_sc 24 4 false
+    g942_mp_arg g942_a_M 28 4 false
+    g942_mp_arg g942_a_N 32 4 false
+    g942_mp_arg g942_a_K 36 4 false
+    ret
+  end
+  if eq k 1
+    g942_e_u8 149
+    g942_mp_arg g942_a_W 0 8 true
+    g942_mp_arg g942_a_x 8 8 true
+    g942_mp_arg g942_a_y 16 8 true
+    g942_mp_arg g942_a_sc 24 4 false
+    g942_mp_arg g942_a_K 28 4 false
+    ret
+  end
+  if eq k 2
+    g942_e_u8 147
+    g942_mp_arg g942_a_in 0 8 true
+    g942_mp_arg g942_a_out 8 8 true
+    g942_mp_arg g942_a_N 16 4 false
+    ret
+  end
+  if eq k 3
+    g942_e_u8 150
+    g942_mp_arg g942_a_in 0 8 true
+    g942_mp_arg g942_a_out 8 8 true
+    g942_mp_arg g942_a_al 16 4 false
+    g942_mp_arg g942_a_be 20 4 false
+    g942_mp_arg g942_a_W 24 4 false
+    g942_mp_arg g942_a_H 28 4 false
+    ret
+  end
+  g942_e_u8 150
+  g942_mp_arg g942_a_A 0 8 true
+  g942_mp_arg g942_a_B 8 8 true
+  g942_mp_arg g942_a_C 16 8 true
+  g942_mp_arg g942_a_al 24 4 false
+  g942_mp_arg g942_a_be 28 4 false
+  g942_mp_arg g942_a_N 32 4 false
 end
 
 fn g942_mp_meta to void
@@ -667,23 +981,7 @@ fn g942_mp_meta to void
   g942_e_u8 140
   g942_mp_kv g942_kagpr 0
   g942_mp_str g942_kargs
-  if eq get g942_st 4 0
-    g942_e_u8 151
-    g942_mp_arg g942_a_A 0 8 true
-    g942_mp_arg g942_a_B 8 8 true
-    g942_mp_arg g942_a_C 16 8 true
-    g942_mp_arg g942_a_sc 24 4 false
-    g942_mp_arg g942_a_M 28 4 false
-    g942_mp_arg g942_a_N 32 4 false
-    g942_mp_arg g942_a_K 36 4 false
-  else
-    g942_e_u8 149
-    g942_mp_arg g942_a_W 0 8 true
-    g942_mp_arg g942_a_x 8 8 true
-    g942_mp_arg g942_a_y 16 8 true
-    g942_mp_arg g942_a_sc 24 4 false
-    g942_mp_arg g942_a_K 28 4 false
-  end
+  g942_mp_meta_args
   g942_mp_kv g942_kgroup get g942_st 16
   g942_mp_kv g942_kalign 8
   g942_mp_kv g942_ksize get g942_st 17
@@ -1013,16 +1311,36 @@ fn g942_emit_kind kind ulong cid ulong out_arg ulong to void
   rs_require_contract cid false
   if eq kind 0
     g942_build_mfma
-  else
+  end
+  if eq kind 1
     g942_build_splitk
+  end
+  if eq kind 2
+    g942_build_reduce
+  end
+  if eq kind 3
+    g942_build_stencil
+  end
+  if eq kind 4
+    g942_build_elem
   end
   tot = g942_build_elf
   g942_wr_file out_arg tot
   rs_wr_all 1 g942_ok1
   if eq kind 0
     rs_wr_all 1 g942_kn_mfma
-  else
+  end
+  if eq kind 1
     rs_wr_all 1 g942_kn_sk
+  end
+  if eq kind 2
+    rs_wr_all 1 g942_kn_rd
+  end
+  if eq kind 3
+    rs_wr_all 1 g942_kn_st
+  end
+  if eq kind 4
+    rs_wr_all 1 g942_kn_el
   end
   rs_wr_all 1 g942_ok2
   rs_wr_u64 1 div get g942_st 0 4
@@ -1036,6 +1354,10 @@ fn g942_emit_kind kind ulong cid ulong out_arg ulong to void
 end
 
 fn rs_emit_gfx942 cid ulong out_arg ulong to void
+  if eq get rs_ir_ver 0 4
+    g942_emit_kind get o4_cfg 8 cid out_arg
+    ret
+  end
   if eq get rs_ir_ver 0 1
     g942_emit_kind 1 cid out_arg
     ret
@@ -1049,6 +1371,18 @@ end
 
 fn rs_emit_gfx942_splitk cid ulong out_arg ulong to void
   g942_emit_kind 1 cid out_arg
+end
+
+fn rs_emit_gfx942_reduce cid ulong out_arg ulong to void
+  g942_emit_kind 2 cid out_arg
+end
+
+fn rs_emit_gfx942_stencil cid ulong out_arg ulong to void
+  g942_emit_kind 3 cid out_arg
+end
+
+fn rs_emit_gfx942_elem cid ulong out_arg ulong to void
+  g942_emit_kind 4 cid out_arg
 end
 
 note === Built-in Pure-Omega CDNA3 (gfx942) Static HSACO Verifier (audit-gfx942) ===

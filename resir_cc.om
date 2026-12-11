@@ -57,6 +57,12 @@ global rs_sem_sha uchar 32
 global rs_sem_hex uchar 64
 global rs_chunk uchar 4096
 global rs_path uchar 4096
+global rs_out_ovr ulong 1
+global rs_out_ovr_len ulong 1
+global rs_out_ovr2 uchar 4096
+global rs_out_ovr2_len ulong 1
+global rs_pfx uchar 4096
+global rs_pfx_len ulong 1
 global rs_mode uchar 64
 global rs_targ uchar 64
 global rs_outbuf uchar 65536
@@ -272,8 +278,27 @@ text rs_m_epo "emit-portable-unit"
 text rs_m_esm "emit-sm121"
 text rs_m_eg942 "emit-gfx942"
 text rs_m_eg942sk "emit-gfx942-splitk"
+text rs_m_eg942rd "emit-gfx942-reduce"
+text rs_m_eg942st "emit-gfx942-stencil"
+text rs_m_eg942el "emit-gfx942-elem"
 text rs_m_ag942 "audit-gfx942"
+text rs_m_awasm "audit-wasm"
+text rs_m_aspv "audit-spirv"
+text rs_m_plan "plan"
+text rs_m_eall "emit-all"
 text rs_m_egb10 "emit-gb10"
+text rs_ea_s0 "_apple_m.om"
+text rs_ea_s1 "_arm64.om"
+text rs_ea_s2 "_x64.om"
+text rs_ea_s3 "_rv64.elf"
+text rs_ea_s4 ".wasm"
+text rs_ea_s5 ".spv"
+text rs_ea_s6 "_xe2.bin"
+text rs_ea_s7 "_sm121.sass"
+text rs_ea_s8 "_sm121.hxp1"
+text rs_ea_s9 "_gfx942.hsaco"
+text rs_t_wasm "wasm-universal"
+text rs_ea_ok "RESIR_EMIT_ALL PASS targets=9 semantic_id="
 text rs_gb_k0 "o2-qgemm"
 text rs_gb_k1 "o3-qgemm"
 text rs_gb_k2 "rmsnorm"
@@ -299,6 +324,7 @@ text rs_kw_rc "LEAKY_RC_STEP"
 text rs_kw_mux "NONLINEAR_MUX"
 text rs_kw_ores2 "ORES02"
 text rs_kw_ores3 "ORES03"
+text rs_kw_ores4 "ORES04"
 text rs_kw_layers "LAYERS"
 text rs_kw_hidden "HIDDEN"
 text rs_kw_heads "HEADS"
@@ -1208,6 +1234,13 @@ fn rs_handle_op s ulong e ulong to void
       ret
     end
   else
+    if eq get rs_ir_ver 0 4
+      if o4_handle_op s e
+        ret
+      end
+      rs_wr_all 2 rs_err_parse_msg
+      exit RS_ERR_PARSE
+    end
     if rs_src_eq s e rs_kw_rms
       put rs_cfg 6 or get rs_cfg 6 8
       ret
@@ -1479,6 +1512,11 @@ fn rs_process_line ls ulong le_ ulong seen_magic bool to bool
       put rs_nn_cfg 7 8
       ret true
     end
+    if rs_src_eq t1s t1e rs_kw_ores4
+      put rs_ir_ver 0 4
+      o4_reset
+      ret true
+    end
     rs_wr_all 2 rs_err_parse_msg
     exit RS_ERR_PARSE
   end
@@ -1527,6 +1565,11 @@ fn rs_process_line ls ulong le_ ulong seen_magic bool to bool
     put rs_cfg 4 v
     put rs_phys 1 v
     ret true
+  end
+  if eq get rs_ir_ver 0 4
+    if o4_process_line t1s t1e t2s t2e le_
+      ret true
+    end
   end
   if ge get rs_ir_ver 0 2
     if rs_process_nn_line t1s t1e t2s t2e le_
@@ -1711,7 +1754,11 @@ fn rs_derive_physics to void
   if eq get rs_ir_ver 0 1
     rs_derive_physics_o1
   else
-    rs_derive_physics_nn
+    if eq get rs_ir_ver 0 4
+      o4_derive_physics
+    else
+      rs_derive_physics_nn
+    end
   end
   esm = get rs_phys 0
   erg = get rs_phys 1
@@ -1763,6 +1810,7 @@ fn rs_parse_ores to void
   put rs_aeg_acc 0 0
   put rs_prompt_len 0 0
   put rs_wt_hash_len 0 0
+  o4_reset
   n = get rs_src_len 0
   p = ulong 0
   seen_magic = false
@@ -1795,7 +1843,11 @@ fn rs_parse_ores to void
       exit RS_ERR_PARSE
     end
   else
-    rs_validate_ores2
+    if eq get rs_ir_ver 0 4
+      o4_validate
+    else
+      rs_validate_ores2
+    end
   end
   rs_derive_physics
 end
@@ -2272,6 +2324,20 @@ fn rs_emit_name_fns to void
 end
 
 fn rs_open_out arg_idx ulong to int
+  if eq get rs_out_ovr 0 1
+    if eq arg_idx 999999
+      fd2 = int fopen rs_out_ovr2 0 get rs_out_ovr2_len 0 577 420
+      if lt fd2 0
+        exit 82
+      end
+      ret fd2
+    end
+    fd1 = int fopen rs_path 0 get rs_out_ovr_len 0 577 420
+    if lt fd1 0
+      exit 82
+    end
+    ret fd1
+  end
   k = argread arg_idx rs_path 0 4095
   if le k 0
     rs_wr_all 2 rs_err_use
@@ -2423,6 +2489,10 @@ fn rs_emit_cpu_om target_kind ulong cid ulong out_arg ulong to void
   end
   if eq get rs_ir_ver 0 3
     rs_emit_ores3_cpu_om target_kind cid out_arg
+    ret
+  end
+  if eq get rs_ir_ver 0 4
+    o4_emit_cpu_om target_kind cid out_arg
     ret
   end
   rs_require_contract cid true
@@ -2619,8 +2689,12 @@ fn rs_dispatch_cid cid ulong a_out1 ulong a_out2 ulong to void
     rs_emit_rv64_elf cid a_out1
     ret
   end
-  if or eq bk BK_WASM eq bk BK_SPIRV
-    rs_emit_portable_unit cid a_out1
+  if eq bk BK_WASM
+    rs_emit_wasm cid a_out1
+    ret
+  end
+  if eq bk BK_SPIRV
+    rs_emit_spirv cid a_out1
     ret
   end
   if eq bk BK_INTEL_XE
@@ -2692,6 +2766,66 @@ fn rs_parse_gb10_kind arg_idx ulong to ulong
   exit RS_ERR_PARSE
 end
 
+fn rs_set_ovr_path suf view uchar * is_two bool to void
+  pl = get rs_pfx_len 0
+  sl = len suf
+  if gt add pl sl 4090
+    exit 82
+  end
+  if is_two
+    for i ulong pl bound 4096
+      put rs_out_ovr2 i get rs_pfx i
+    end
+    for j ulong sl bound 64
+      put rs_out_ovr2 add pl j get suf j
+    end
+    put rs_out_ovr2_len 0 add pl sl
+  else
+    for i ulong pl bound 4096
+      put rs_path i get rs_pfx i
+    end
+    for j ulong sl bound 64
+      put rs_path add pl j get suf j
+    end
+    put rs_out_ovr_len 0 add pl sl
+  end
+end
+
+fn rs_emit_all prefix_arg ulong to void
+  pl = argread prefix_arg rs_pfx 0 4000
+  if le pl 0
+    rs_wr_all 2 rs_err_use
+    exit RS_ERR_PARSE
+  end
+  put rs_pfx_len 0 ulong pl
+  put rs_out_ovr 0 1
+
+  rs_set_ovr_path rs_ea_s0 false
+  rs_emit_cpu_om 0 rs_find_lit rs_t_app 0
+  rs_set_ovr_path rs_ea_s1 false
+  rs_emit_cpu_om 1 rs_find_lit rs_t_x925 0
+  rs_set_ovr_path rs_ea_s2 false
+  rs_emit_cpu_om 2 rs_find_lit rs_t_x64 0
+  rs_set_ovr_path rs_ea_s3 false
+  rs_emit_rv64_elf rs_find_lit rs_t_rv 0
+  rs_set_ovr_path rs_ea_s4 false
+  rs_emit_wasm rs_find_lit rs_t_wasm 0
+  rs_set_ovr_path rs_ea_s5 false
+  rs_emit_spirv rs_find_lit rs_t_t0 0
+  rs_set_ovr_path rs_ea_s6 false
+  rs_emit_intel_xe rs_find_lit rs_t_xe2 0
+  rs_set_ovr_path rs_ea_s7 false
+  rs_set_ovr_path rs_ea_s8 true
+  rs_emit_sm121 rs_find_lit rs_t_sm 0 999999
+  rs_set_ovr_path rs_ea_s9 false
+  rs_emit_gfx942 rs_find_lit rs_t_mi 0
+
+  put rs_out_ovr 0 0
+  rs_wr_all 1 rs_ea_ok
+  z = write 1 rs_sem_hex 0 64
+  rs_wr_all 1 rs_nl
+end
+
 fn main to int
   rs_init_chips_cli
   b = get rs_arg_base 0
@@ -2712,6 +2846,16 @@ fn main to int
   if rs_str_eq 0 um rs_m_ag942
     rs_need_args 3
     rs_audit_gfx942_file add b 2
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_awasm
+    rs_need_args 3
+    rs_audit_wasm_file add b 2
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_aspv
+    rs_need_args 3
+    rs_audit_spirv_file add b 2
     ret 0
   end
 
@@ -2742,6 +2886,15 @@ fn main to int
 
   if rs_str_eq 0 um rs_m_mat
     rs_print_matrix
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_plan
+    rs_print_fleet_plan
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_eall
+    rs_need_args 4
+    rs_emit_all add b 3
     ret 0
   end
   if rs_str_eq 0 um rs_m_phy
@@ -2818,6 +2971,21 @@ fn main to int
   if rs_str_eq 0 um rs_m_eg942sk
     rs_need_args 4
     rs_emit_gfx942_splitk rs_find_lit rs_t_mi add b 3
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_eg942rd
+    rs_need_args 4
+    rs_emit_gfx942_reduce rs_find_lit rs_t_mi add b 3
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_eg942st
+    rs_need_args 4
+    rs_emit_gfx942_stencil rs_find_lit rs_t_mi add b 3
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_eg942el
+    rs_need_args 4
+    rs_emit_gfx942_elem rs_find_lit rs_t_mi add b 3
     ret 0
   end
   rs_wr_all 2 rs_err_use

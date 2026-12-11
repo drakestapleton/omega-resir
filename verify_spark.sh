@@ -36,6 +36,12 @@ compose_resir_cc() {
     if [ -f resir_ores3.om ]; then
         cat resir_ores3.om
     fi
+    if [ -f resir_ores4.om ]; then
+        cat resir_ores4.om
+    fi
+    if [ -f resir_portable.om ]; then
+        cat resir_portable.om
+    fi
     if [ -f resir_rv64.om ] && [ -f resir_xe.om ] && [ -f resir_sm121.om ]; then
         cat resir_rv64.om resir_xe.om resir_sm121.om
     elif [ -f resir_bk_legacy.om ]; then
@@ -730,6 +736,47 @@ if [ -f resir_gfx942.om ]; then
     ./bin/resir_cc --chips build/synth_gfx942_chips.tsv emit amd-mi350x-synth programs/qwen_layer_resident.ores build/gfx942_synth.hsaco > /dev/null
     cmp -s build/gfx942_mfma.hsaco build/gfx942_synth.hsaco
     echo "PASS spark_gfx942_native_mfma_splitk_audit_targets_mutants"
+fi
+
+# 14. ORES04 Universal Compute Gate (6 domains x 9 backends: Grace, x86-64, RV64GC, WASM, SPIR-V 1.3, Xe2, SM121, gfx942)
+if [ -f resir_ores4.om ] && [ -f resir_portable.om ] && [ -d programs/universal ]; then
+    mkdir -p build/fleet
+    ./bin/resir_cc plan programs/universal/llm_mfma_gemm.ores | grep -q "ver=ORES04"
+    for uname in llm_mfma_gemm llm_fp8_decode ssm_gdn_state physics_pde_stencil signal_fft_reduce crypto_ntt_stream; do
+        urec="programs/universal/${uname}.ores"
+        upfx="build/fleet/${uname}"
+        ./bin/resir_cc emit-all "$urec" "$upfx" | grep -q "RESIR_EMIT_ALL PASS targets=9"
+        "$OMC" < "${upfx}_arm64.om" > "${upfx}_arm64"
+        chmod +x "${upfx}_arm64"
+        gh=$("${upfx}_arm64" | grep "^COMPUTE_OUT_HASH=" | cut -d= -f2)
+        "$OMC" < "${upfx}_x64.om" > "${upfx}_x64"
+        chmod +x "${upfx}_x64"
+        xh=$(qemu-x86_64 "${upfx}_x64" | grep "^COMPUTE_OUT_HASH=" | cut -d= -f2)
+        chmod +x "${upfx}_rv64.elf"
+        rh=$(qemu-riscv64 "${upfx}_rv64.elf" | grep "^COMPUTE_OUT_HASH=" | cut -d= -f2)
+        [ -n "$gh" ] && [ "$gh" = "$xh" ] && [ "$gh" = "$rh" ] || { echo "FAIL spark 3-way parity $uname: $gh/$xh/$rh" >&2; exit 1; }
+        ./bin/resir_cc audit-wasm "${upfx}.wasm" | grep -q "WASM_AUDIT PASS"
+        ./bin/resir_cc audit-spirv "${upfx}.spv" | grep -q "SPIRV_AUDIT PASS"
+        if command -v spirv-val >/dev/null 2>&1; then
+            spirv-val --target-env vulkan1.3 "${upfx}.spv"
+        fi
+        ./bin/intel_xe_isa check "${upfx}_xe2.bin" >/dev/null
+        ./bin/monk_check "${upfx}_sm121.sass" "${upfx}_sm121.sass" "${upfx}_sm121.hxp1" | grep -q "MONK PASS .* hazards=0"
+        ./bin/resir_cc audit-gfx942 "${upfx}_gfx942.hsaco" | grep -q "GFX942_AUDIT PASS"
+        if [ -x ./build/targets_spark ]; then
+            ./build/targets_spark load AMDGPU_HSACO "${upfx}_gfx942.hsaco" gfx942 | grep -q "LOAD ACCEPT AMDGPU_HSACO"
+        fi
+    done
+    ./bin/resir_tool flip-byte build/fleet/llm_mfma_gemm.wasm build/fleet/mut.wasm 0 01 >/dev/null
+    ./bin/resir_tool flip-byte build/fleet/llm_mfma_gemm.spv build/fleet/mut.spv 0 01 >/dev/null
+    set +e
+    ./bin/resir_cc plan programs/universal/bad_ores4_swap.ores >/dev/null 2>&1; rc_u1=$?
+    ./bin/resir_cc emit amd-mi300x programs/universal/bad_ores4_smem.ores build/fleet/bad.hsaco >/dev/null 2>&1; rc_u2=$?
+    ./bin/resir_cc audit-wasm build/fleet/mut.wasm >/dev/null 2>&1; rc_u3=$?
+    ./bin/resir_cc audit-spirv build/fleet/mut.spv >/dev/null 2>&1; rc_u4=$?
+    set -e
+    [ "$rc_u1" = "71" ] && [ "$rc_u2" = "72" ] && [ "$rc_u3" = "81" ] && [ "$rc_u4" = "82" ] || { echo "FAIL spark ores04 neg $rc_u1/$rc_u2/$rc_u3/$rc_u4" >&2; exit 1; }
+    echo "PASS spark_ores04_universal_6domains_9backends_3way_spirv_neg"
 fi
 
 sample_hwmon "AFTER" >> receipts/spark_hwmon_telemetry.txt

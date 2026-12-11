@@ -20,13 +20,16 @@ text rv_ok_v1 "RESIR_RV64_EMIT PASS bytes="
 text rv_ok_v1b " steps="
 text rv_ok_v2 "RESIR_RV64_EMIT PASS mode=ORES02_FULL_TRANSFORMER bytes="
 text rv_ok_v3 "RESIR_RV64_EMIT PASS mode=ORES03_FULL_TRANSFORMER bytes="
+text rv_ok_v4 "RESIR_RV64_EMIT PASS mode=ORES04_UNIVERSAL bytes="
 text rv_ok_ly " layers="
 text rv_ok_hd " hidden="
 text rv_ok_sem " semantic_id="
 
 text rv_msg_hdr "=== OMEGA-RESIR: RV64GC DIRECT ELF64 (ORES02) ===\nLAYER_OUT_HASH="
 text rv_msg_hdr3 "=== OMEGA-RESIR: RV64GC DIRECT ELF64 (ORES03) ===\nLAYER_OUT_HASH="
+text rv_msg_hdr4 "=== OMEGA-RESIR: RV64GC DIRECT ELF64 (ORES04) ===\nCOMPUTE_OUT_HASH="
 text rv_msg_tail "\nINVARIANT_CHECK parity=0\nRESIR_TRANSFORMER_GATE PASS\n"
+text rv_msg_tail4 "\nRESIR_UNIVERSAL_GATE PASS\n"
 
 fn rv_u8 v ulong to void
   p = get rv_pc 0
@@ -1534,9 +1537,254 @@ fn rv_emit_ores_nn cid ulong out_arg ulong to void
   rs_wr_all 1 rs_nl
 end
 
+note === ORES04 Universal Compute Direct RV64GC Machine Code Emitter (5-way bit-exact) ===
+note Regs: x27=buf_base, x18=N, x19=msk, x20=steps, x21=s, x22=i, x23=C1(2654435761), x24=C2(2246822519), x25=FNV
+
+fn rv_o4_ld rd ulong ridx ulong to void
+  rv_shift 0 1 28 ridx 3
+  rv_rtype 0 0 28 27 28
+  rv_itype 3 3 rd 28 0
+end
+
+fn rv_o4_st ridx ulong rval ulong to void
+  rv_shift 0 1 28 ridx 3
+  rv_rtype 0 0 28 27 28
+  rv_stype 3 28 rval 0
+end
+
+fn rv_o4_emit_step_mm to void
+  rv_itype 19 0 22 0 0
+  lp_i = get rv_pc 0
+  rv_itype 19 0 5 0 0
+  rv_itype 19 0 6 0 0
+  lp_k = get rv_pc 0
+  rv_rtype 0 0 7 22 6
+  rv_rtype 0 7 7 7 19
+  rv_o4_ld 8 7
+  rv_itype 19 0 9 0 3
+  rv_rtype 1 0 7 22 9
+  rv_rtype 0 0 7 7 6
+  rv_rtype 0 0 7 7 21
+  rv_rtype 0 7 7 7 19
+  rv_o4_ld 9 7
+  rv_itype 19 6 9 9 1
+  rv_rtype 1 0 8 8 9
+  rv_rtype 0 0 5 5 8
+  rv_itype 19 0 6 6 1
+  rv_itype 19 0 7 0 4
+  rv_br 6 6 7 sub lp_k get rv_pc 0
+  rv_shift 0 5 7 5 13
+  rv_rtype 0 4 5 5 7
+  rv_o4_st 22 5
+  rv_itype 19 0 22 22 1
+  rv_br 6 22 18 sub lp_i get rv_pc 0
+end
+
+fn rv_o4_emit_step_gv to void
+  rv_itype 19 0 22 0 0
+  lp_i = get rv_pc 0
+  rv_o4_ld 5 22
+  rv_rtype 0 0 7 22 21
+  rv_rtype 0 7 7 7 19
+  rv_o4_ld 6 7
+  rv_itype 19 6 6 6 1
+  rv_rtype 1 0 5 5 6
+  rv_itype 19 0 7 22 1
+  rv_rtype 0 7 7 7 19
+  rv_o4_ld 8 7
+  rv_rtype 0 0 7 22 21
+  rv_itype 19 0 7 7 1
+  rv_rtype 0 7 7 7 19
+  rv_o4_ld 9 7
+  rv_itype 19 6 9 9 1
+  rv_rtype 1 0 8 8 9
+  rv_rtype 0 0 5 5 8
+  rv_shift 0 5 7 5 11
+  rv_rtype 0 4 5 5 7
+  rv_o4_st 22 5
+  rv_itype 19 0 22 22 1
+  rv_br 6 22 18 sub lp_i get rv_pc 0
+end
+
+fn rv_o4_emit_step_rd to void
+  rv_itype 19 0 5 0 0
+  rv_itype 19 0 22 0 0
+  lp1 = get rv_pc 0
+  rv_o4_ld 6 22
+  rv_rtype 0 0 5 5 6
+  rv_itype 19 0 22 22 1
+  rv_br 6 22 18 sub lp1 get rv_pc 0
+  rv_shift 0 5 6 5 7
+  rv_itype 19 0 22 0 0
+  lp2 = get rv_pc 0
+  rv_o4_ld 7 22
+  rv_rtype 0 0 7 7 5
+  rv_rtype 0 4 7 7 6
+  rv_o4_st 22 7
+  rv_itype 19 0 22 22 1
+  rv_br 6 22 18 sub lp2 get rv_pc 0
+end
+
+fn rv_o4_emit_step_st to void
+  rv_itype 19 0 22 0 0
+  lp_i = get rv_pc 0
+  rv_o4_ld 5 22
+  rv_shift 0 1 5 5 2
+  rv_rtype 0 0 7 22 18
+  rv_itype 19 0 7 7 4095
+  rv_rtype 0 7 7 7 19
+  rv_o4_ld 6 7
+  rv_rtype 0 0 5 5 6
+  rv_itype 19 0 7 22 1
+  rv_rtype 0 7 7 7 19
+  rv_o4_ld 6 7
+  rv_rtype 0 0 5 5 6
+  rv_rtype 0 0 7 22 18
+  rv_itype 19 0 7 7 4088
+  rv_rtype 0 7 7 7 19
+  rv_o4_ld 6 7
+  rv_rtype 0 0 5 5 6
+  rv_itype 19 0 7 22 8
+  rv_rtype 0 7 7 7 19
+  rv_o4_ld 6 7
+  rv_rtype 0 0 5 5 6
+  rv_shift 0 5 7 5 3
+  rv_itype 19 0 8 0 3
+  rv_rtype 1 0 9 5 8
+  rv_rtype 0 4 5 7 9
+  rv_o4_st 22 5
+  rv_itype 19 0 22 22 1
+  rv_br 6 22 18 sub lp_i get rv_pc 0
+end
+
+fn rv_o4_emit_step_el to void
+  rv_itype 19 0 22 0 0
+  lp_i = get rv_pc 0
+  rv_o4_ld 5 22
+  rv_rtype 0 7 7 21 19
+  rv_rtype 0 4 7 22 7
+  rv_rtype 0 7 7 7 19
+  rv_o4_ld 6 7
+  rv_rtype 0 0 8 5 6
+  rv_rtype 1 0 8 8 23
+  rv_rtype 0 4 9 5 6
+  rv_shift 0 5 9 9 15
+  rv_rtype 0 4 8 8 9
+  rv_o4_st 22 8
+  rv_itype 19 0 22 22 1
+  rv_br 6 22 18 sub lp_i get rv_pc 0
+end
+
+fn rv_o4_emit_loop opk ulong np2 ulong steps ulong seed ulong to void
+  rv_li64 27 RV_DATA_VADDR
+  rv_li64 18 np2
+  rv_li64 19 sub np2 1
+  rv_li64 20 steps
+  rv_li64 23 2654435761
+  rv_li64 24 2246822519
+  rv_li64 25 1099511628211
+
+  note Init buf[0..N-1]
+  rv_li64 26 seed
+  rv_itype 19 0 22 0 0
+  lp_init = get rv_pc 0
+  rv_rtype 1 0 5 22 23
+  rv_rtype 0 0 5 5 26
+  rv_itype 19 0 5 5 1
+  rv_shift 0 5 6 5 17
+  rv_rtype 0 4 5 5 6
+  rv_rtype 1 0 5 5 24
+  rv_o4_st 22 5
+  rv_itype 19 0 22 22 1
+  rv_br 6 22 18 sub lp_init get rv_pc 0
+
+  note Outer loop s = 0 .. steps-1
+  rv_itype 19 0 21 0 0
+  lp_s = get rv_pc 0
+  if eq opk 0
+    rv_o4_emit_step_mm
+  end
+  if eq opk 1
+    rv_o4_emit_step_gv
+  end
+  if eq opk 2
+    rv_o4_emit_step_rd
+  end
+  if eq opk 3
+    rv_o4_emit_step_st
+  end
+  if eq opk 4
+    rv_o4_emit_step_el
+  end
+  rv_itype 19 0 21 21 1
+  rv_br 6 21 20 sub lp_s get rv_pc 0
+end
+
+fn rv_o4_emit_hash_print opk ulong np2 ulong steps ulong h_va ulong t_va ulong to void
+  h0 = xor 0x517cc1b727220a95 mul opk 2654435761
+  h0 = xor h0 mul np2 2246822507
+  h0 = xor h0 mul steps 3266489909
+  rv_li64 8 h0
+  rv_itype 19 0 22 0 0
+  lp_h = get rv_pc 0
+  rv_o4_ld 5 22
+  rv_rtype 0 4 8 8 5
+  rv_rtype 1 0 8 8 25
+  rv_shift 0 5 6 8 29
+  rv_rtype 0 4 8 8 6
+  rv_itype 19 0 22 22 1
+  rv_br 6 22 18 sub lp_h get rv_pc 0
+
+  rv_itype 19 0 10 0 1
+  rv_li64 11 h_va
+  rv_li64 12 len rv_msg_hdr4
+  rv_itype 19 0 17 0 64
+  rv_u32 115
+  rv_mv 10 8
+  rv_call get rv_fn 28
+  rv_itype 19 0 10 0 1
+  rv_li64 11 t_va
+  rv_li64 12 len rv_msg_tail4
+  rv_itype 19 0 17 0 64
+  rv_u32 115
+  rv_itype 19 0 10 0 0
+  rv_itype 19 0 17 0 93
+  rv_u32 115
+end
+
+fn rv_emit_ores4 cid ulong out_arg ulong to void
+  rs_require_contract cid true
+  rv_hdr 7 RV_MEM_SZ
+  put rv_pat 8 get rv_pc 0
+  rv_u32 0
+  rv_emit_print_u64
+  h_va = rv_append_str rv_msg_hdr4
+  t_va = rv_append_str rv_msg_tail4
+  while ne rem get rv_pc 0 4 0 bound 4
+    rv_u8 0
+  end
+  rv_patch_jal get rv_pat 8 0 get rv_pc 0
+
+  rv_o4_emit_loop get o4_cfg 8 get o4_cfg 13 get o4_cfg 6 get o4_cfg 7
+  rv_o4_emit_hash_print get o4_cfg 8 get o4_cfg 13 get o4_cfg 6 h_va t_va
+
+  tot = get rv_pc 0
+  rv_put_u64 96 tot
+  rv_wr_file out_arg tot
+  rs_wr_all 1 rv_ok_v4
+  rs_wr_u64 1 tot
+  rs_wr_all 1 rv_ok_sem
+  z = write 1 rs_sem_hex 0 64
+  rs_wr_all 1 rs_nl
+end
+
 fn rs_emit_rv64_elf cid ulong out_arg ulong to void
   if eq get rs_ir_ver 0 1
     rv_emit_ores1 cid out_arg
+    ret
+  end
+  if eq get rs_ir_ver 0 4
+    rv_emit_ores4 cid out_arg
     ret
   end
   rv_emit_ores_nn cid out_arg
