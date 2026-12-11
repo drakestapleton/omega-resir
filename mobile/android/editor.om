@@ -96,7 +96,11 @@ fn stepButton p edit uint 1024000 x ulong right bool to void
 end
 
 fn editPage s view ulong 4096 p edit uint 1024000 to void
-  label p 46 28 174 100 WHITE
+  if eq get s SCREEN ASKEDIT
+    label p 364 28 174 100 WHITE
+  else
+    label p 46 28 174 100 WHITE
+  end
   rightText p 138 508 170 23 MINT
   inset p xy 28 218 xy 484 348 tint 24 0xff877942 PANEL
   draftLines s p
@@ -111,7 +115,15 @@ fn editPage s view ulong 4096 p edit uint 1024000 to void
   x = numeral p n 189 641 19 ink
   label p 62 add x 5 641 19 ink
   panel p 357 594 155 79 tint 21 MINT
-  center p 47 434 641 88 INK
+  if eq get s SCREEN ASKEDIT
+    if eq get s TOOLONGQ 0
+      center p 353 434 641 88 INK
+    else
+      center p 368 434 641 88 INK
+    end
+  else
+    center p 47 434 641 88 INK
+  end
   keyboard p get s MODE
 end
 

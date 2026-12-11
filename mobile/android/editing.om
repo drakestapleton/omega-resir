@@ -93,6 +93,9 @@ end
 fn addChar s edit ulong 4096 c ulong to void
   n = get s DRAFTLEN
   index = get s CARET
+  if and ge n 128 eq get s SCREEN ASKEDIT
+    put s TOOLONGQ 1
+  end
   if or ge n 128 or gt index n eq c 0
     ret
   end
@@ -118,6 +121,7 @@ fn erase s edit ulong 4096 to void
     pos = add add DRAFT index i
     put s sub pos 1 get s pos
   end
+  put s TOOLONGQ 0
   put s DRAFTLEN sub n 1
   placeCaret s sub index 1
 end

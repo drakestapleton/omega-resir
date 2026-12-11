@@ -79,6 +79,7 @@ fn millilitres hundredths ulong people ulong days ulong to ulong
 end
 
 fn editValue s edit ulong 4096 idx ulong to void
+  put s BADENTRY 0
   put s FIELD idx
   put s SCREEN PAD
   put s REPLACE 1
@@ -108,13 +109,14 @@ fn startEntry s edit ulong 4096 to void
 end
 
 fn digitInput s edit ulong 4096 d ulong to void
-  if gt d 9
+  if or gt d 9 ne get s BADENTRY 0
     ret
   end
   startEntry s
   f = get s FRACTION
   v = get s VALUE
   if or ge f 3 and eq f 0 ge v 1000
+    put s BADENTRY 1
     ret
   end
   if gt f 0
@@ -124,16 +126,25 @@ fn digitInput s edit ulong 4096 d ulong to void
 end
 
 fn pointInput s edit ulong 4096 to void
-  if whole get s FIELD
+  if or whole get s FIELD ne get s BADENTRY 0
     ret
   end
   startEntry s
   if eq get s FRACTION 0
     put s FRACTION 1
+  else
+    put s BADENTRY 1
   end
 end
 
 fn eraseDigit s edit ulong 4096 to void
+  if ne get s BADENTRY 0
+    put s BADENTRY 0
+    put s REPLACE 0
+    put s VALUE 0
+    put s FRACTION 0
+    ret
+  end
   put s REPLACE 0
   f = get s FRACTION
   if ne f 1
@@ -160,6 +171,9 @@ fn valueInput s view ulong 4096 to ulong
 end
 
 fn applyValue s edit ulong 4096 to void
+  if ne get s BADENTRY 0
+    ret
+  end
   v = valueInput s
   if or eq v 0 gt v 999999
     ret

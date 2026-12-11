@@ -1,0 +1,6 @@
+note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note Host oracle for the same label bytes the native linker embeds in the APK.
+global resourceData uchar 8192
+global queries uchar 16384
+text fieldCasesOk "POCKET_QUERIES PASS\n"
+text fieldSuccess "POCKET_FIELDS PASS\n"

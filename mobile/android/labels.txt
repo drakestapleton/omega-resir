@@ -162,3 +162,90 @@
 332 Estimate time from distance and speed.
 333 Tap a line to select everything through it.
 334 Add selection to prompt
+335 Ask
+336 Ask tools
+337 Tap to type a question
+338 Can my battery power a lamp?
+339 Edit
+340 100 Wh at 40 W
+341 15.6 L, 3 people, 2 days
+342 12 km at 4.8 km/h
+343 Try an example
+344 Check these values
+345 Use these values
+346 Open calculator
+347 No clear match
+348 Try battery, supplies or walking time.
+349 Check the numbers and units
+350 Use the format in one of the examples.
+351 Suggested calculator
+352 Enter your values in the calculator.
+353 Find tool
+354 Your question
+355 Back
+356 Local tool finder
+358 Include units to fill a calculator.
+359 Open the editor to see the full question.
+360 Current inputs stay unchanged.
+361 No values have been changed.
+364 Ask a question
+365 Edit question
+366 Type a question
+367 Ask about power, supplies or travel.
+368 Too long
+369 Check entry. Tap Delete to reset.
+370 )!@#$%^&*(
+371 ,.
+372 <>
+373 `-=[]\;'/
+374 ~_+{}|:"?
+375 /*-+.,
+380 wh
+381 w watt watts
+382 l liter liters litre litres
+383 person persons people
+384 day days
+385 km kilometer kilometers kilometre kilometres
+386 km/h kph kmh
+387 a an the my our i we with at on for from by to of over among between each per and in if
+388 how long will does can would is do it last takes take give go get need has have much many time
+389 battery load light lamp fan power energy radio pack use draw device run running
+390 supplies water split share divide evenly equally across group supply
+391 walking walk hike travel pace speed distance far trip
+392 what each this needed estimate
+400 battery runtime energy load
+401 how long will my battery last
+402 how much power will the battery use
+403 estimate battery life for my light
+404 run a lamp from a battery
+405 battery time under a load
+406 battery capacity and power draw
+407 energy needed to run a light
+408 how long can a battery run a fan
+409 power pack runtime with a load
+410 battery life and energy use
+411 what is my power draw
+412 how much water per person per day
+413 share water among people
+414 divide the supplies equally
+415 split a water supply for the group
+416 daily share for each person
+417 how much water can we share
+418 split the supplies over days
+419 divide litres between people
+420 what is the daily water share
+421 share supplies with my group
+422 split water equally per person
+423 water supply in litres over days
+424 how long will my walk take
+425 walking time from distance and speed
+426 how far can we walk
+427 hiking time at my pace
+428 travel time for a trip
+429 estimate walking time and distance
+430 hike length at walking speed
+431 walk the distance at this pace
+432 how many hours to hike
+433 walking pace over a distance
+434 travel a route at a fixed speed
+435 how long is my hiking route

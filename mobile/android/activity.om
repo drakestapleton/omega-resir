@@ -171,8 +171,10 @@ fn handleTouch s edit ulong 4096 p view uint 1024000 x ulong y ulong to void
     if eq get s SCREEN READING
       changePage s gt py orig py dest
     end
-    if and eq get s SCREEN EDITING and ge py orig 218 lt py orig 566
-      shiftDraft s gt py orig py dest
+    if and ge py orig 218 lt py orig 566
+      if or eq get s SCREEN EDITING eq get s SCREEN ASKEDIT
+        shiftDraft s gt py orig py dest
+      end
     end
   end
 end
@@ -185,7 +187,7 @@ fn processEvent s edit ulong 4096 p view uint 1024000 e ulong to int
   if eq kind 1
     code = AKeyEvent_getKeyCode e
     if eq AKeyEvent_getAction e 0
-      ret keypress s code
+      ret keypress s p code AKeyEvent_getMetaState e
     end
   end
   ret 0

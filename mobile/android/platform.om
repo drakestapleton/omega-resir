@@ -36,6 +36,7 @@ extern fn AMotionEvent_getX e ulong index ulong to ulong
 extern fn AMotionEvent_getY e ulong index ulong to ulong
 extern fn AKeyEvent_getAction e ulong to int
 extern fn AKeyEvent_getKeyCode e ulong to int
+extern fn AKeyEvent_getMetaState e ulong to int
 
 note State slots 0..31 belong to the Android main thread. 16..21 hold
 note ANativeWindow_Buffer. 32..63 are reserved for worker coordination.

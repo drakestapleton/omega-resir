@@ -9,6 +9,10 @@ fn initialize s edit ulong 4096 p edit uint 1024000 to void
     ANativeActivity_finish get s ACT
     ret
   end
+  if not fitQuestions s p
+    ANativeActivity_finish get s ACT
+    ret
+  end
   openWorker s
   put s BUDGET 8
   copyPreset s p 12
@@ -30,8 +34,11 @@ fn render s view ulong 4096 p edit uint 1024000 to void
   if eq page CODE
     codePage s p
   end
-  if eq page EDITING
+  if or eq page EDITING eq page ASKEDIT
     editPage s p
+  end
+  if eq page ASK
+    askPage s p
   end
   if eq page READING
     readingPage s p
@@ -138,6 +145,10 @@ end
 
 fn tapEdit s edit ulong 4096 p view uint 1024000 x ulong y ulong to void
   if and and ge y 118 lt y 200 gt x 360
+    if eq get s SCREEN ASKEDIT
+      put s SCREEN ASK
+      ret
+    end
     put s SCREEN CODE
   end
   if and ge y 218 lt y 566
@@ -145,6 +156,7 @@ fn tapEdit s edit ulong 4096 p view uint 1024000 x ulong y ulong to void
   end
   if and ge y 578 lt y 688
     if lt x 108
+      put s TOOLONGQ 0
       put s DRAFTLEN 0
       placeCaret s 0
     end
@@ -155,6 +167,10 @@ fn tapEdit s edit ulong 4096 p view uint 1024000 x ulong y ulong to void
       stepCaret s true
     end
     if ge x 349
+      if eq get s SCREEN ASKEDIT
+        updateQuestion s p
+        ret
+      end
       acceptDraft s
     end
   end
@@ -257,13 +273,20 @@ fn tap s edit ulong 4096 p view uint 1024000 x ulong y ulong to void
   if eq page CODE
     tapCode s p x y
   end
-  if eq page EDITING
+  if or eq page EDITING eq page ASKEDIT
     tapEdit s p x y
   end
   if eq page READING
     tapReading s x y
   end
+  if eq page ASK
+    tapAsk s p x y
+  end
   if eq page TOOLS
+    if and and ge x 273 le x 397 and ge y 119 le y 192
+      put s SCREEN ASK
+      ret
+    end
     tapTools s x y
   end
   if eq page PAD
@@ -274,9 +297,17 @@ fn tap s edit ulong 4096 p view uint 1024000 x ulong y ulong to void
   end
 end
 
-fn keypress s edit ulong 4096 code int to int
+fn keypress s edit ulong 4096 p view uint 1024000 code int flags int to int
   page = get s SCREEN
   if eq code 4
+    if eq page ASKEDIT
+      put s SCREEN ASK
+      ret 2
+    end
+    if eq page ASK
+      put s SCREEN TOOLS
+      ret 2
+    end
     if eq page PAD
       put s SCREEN TOOLS
       ret 2
@@ -299,53 +330,10 @@ fn keypress s edit ulong 4096 code int to int
     ret 0
   end
   if eq page PAD
-    if and ge code 7 le code 16
-      digitInput s ulong sub code 7
-      ret 2
-    end
-    if eq code 56
-      pointInput s
-      ret 2
-    end
-    if eq code 67
-      eraseDigit s
-      ret 2
-    end
-    if eq code 66
-      applyValue s
-      ret 2
-    end
+    ret padKey s p code flags
   end
-  if eq page EDITING
-    ret typeKey s code
-  end
-  ret 0
-end
-
-fn typeKey s edit ulong 4096 code int to int
-  if or eq code 21 eq code 22
-    stepCaret s eq code 22
-    ret 2
-  end
-  if and ge code 29 le code 54
-    addChar s add 97 ulong sub code 29
-    ret 2
-  end
-  if and ge code 7 le code 16
-    addChar s add 48 ulong sub code 7
-    ret 2
-  end
-  if eq code 62
-    addChar s 32
-    ret 2
-  end
-  if eq code 66
-    addChar s 10
-    ret 2
-  end
-  if eq code 67
-    erase s
-    ret 2
+  if or eq page EDITING eq page ASKEDIT
+    ret typeKey s p code flags
   end
   ret 0
 end

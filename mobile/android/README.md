@@ -10,9 +10,17 @@ ret 0
 end
 ```
 
-This is a small code model. It can repeat itself, invent names or produce
-invalid code. Review every suggestion. Generated text is never executed by
-the app. The model has no conversational or emergency-response training.
+For field math open **Tools → Ask**. Try **15.6 L, 3 people, 2 days**,
+check the three quantities and tap **Use these values**. The Split
+calculator shows 2.600 L per person per day. The tools-only build also
+supports this flow.
+
+Principia is a small experimental code model. In a [separate test of 12
+functions](../../receipts/PIXEL-FIELD-20261211/README.md), both phone
+formats copied the checkpoint's continuations exactly. None produced the
+expected first expression. Review every suggestion. Generated text is never
+executed by the app. The model has no conversational or emergency-response
+training.
 
 - **Code** accepts up to 128 bytes from the local keyboard. Tap the draft or
   use the arrows to move the cursor. Swipe vertically in a long draft. Pick
@@ -30,6 +38,40 @@ the app. The model has no conversational or emergency-response training.
   computes walking time at a fixed speed. Tap a value to enter a new number.
   These are arithmetic tools. They cannot assess a person's needs or route
   conditions. Conversion losses and breaks change real outcomes.
+
+## Ask for a field calculation
+
+Each request stays local and can have up to 128 ASCII characters. The
+button above the three tool tabs opens **Ask**. Tap a sample to preview
+it or type in the question box. The editor has a number and symbol page.
+
+| Tool | Try typing | Ideal result |
+| --- | --- | --- |
+| Battery | `How long will my 240 Wh battery run a 30 W lamp?` | 8 hours |
+| Split | `Split 15.6 L among 3 people for 2 days` | 2.600 L per person per day |
+| Travel | `Walk 12 km at 4.8 km/h` | 2 hours 30 minutes |
+
+- With numbers, supply every quantity once with its unit. Use a period for
+  decimals, up to four whole digits and two fractional digits. Counts of
+  people and days must be positive whole numbers. The parser accepts a
+  limited set of English words and units. For an unrecognized question
+  use the example format or edit the calculator directly.
+- Without numbers, a small word classifier can suggest a tool. For example,
+  `Can my battery power a lamp?` opens a suggestion for the runtime
+  calculator. The app learns word counts at startup from 36 fixed phrases
+  in `labels.txt`. It requires two distinct terms each found in at least
+  two phrases of the same class and in no other class. Conflicting terms
+  block the suggestion. **Open calculator** leaves current quantities as
+  they were. The classifier cannot determine if a device is compatible.
+- Only **Use these values** copies quantities from a complete preview.
+  Check units first. These calculations never rely on a generated response.
+  Neither the question nor its result changes the Code draft.
+- On the calculator keypad, a fifth whole digit after a four-digit value,
+  a third fractional digit or a second decimal point blocks **Apply**.
+  Tap **Delete** to reset the entry, then retype the value. **Cancel**
+  keeps the previous value.
+
+## What runs locally
 
 The APK declares no permissions. It includes no network transport, camera,
 model download or separate inference runtime. The app keeps drafts in memory
@@ -94,10 +136,11 @@ codesign -s - -f "$B/icon"
 "$B/icon" > "$B/pocket.png"
 "$B/manifest" > "$B/AndroidManifest.xml"
 "$B/manifest" --resources > "$B/resources.arsc"
-(printf 'object\nom2\n' && cat platform.om engine.om palette.om layout.om samples.om editing.om \
-  activity.om pressure.om memory.om worker.om tokens.om simd.om model.om decode.om \
-  file.om font.om outline.om typeface.om paint.om text.om art.om shell.om code.om \
-  editor.om device.om tools.om calculator.om app.om) | "$OMC" > "$B/app.obj"
+(printf 'object\nom2\n' && cat platform.om engine.om palette.om field-layout.om layout.om \
+  samples.om editing.om activity.om pressure.om memory.om worker.om tokens.om simd.om \
+  model.om decode.om file.om font.om outline.om typeface.om paint.om resources.om text.om \
+  art.om shell.om code.om editor.om device.om tools.om calculator.om field-input.om \
+  field-route.om keys.om ask.om app.om) | "$OMC" > "$B/app.obj"
 "$B/link" "$B/app.obj" labels.txt > "$B/libmain.so"
 ```
 
@@ -120,7 +163,7 @@ path and alias. Allow the signing tool to prompt for the password.
 
 ```sh
 "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --v1-signing-enabled false \
-  --v2-signing-enabled true --v4-signing-enabled false --out Omega-Pocket.apk unsigned.apk
+  --v3-signing-enabled true --v4-signing-enabled false --out Omega-Pocket.apk unsigned.apk
 "$BT/apksigner" verify --verbose Omega-Pocket.apk
 "$BT/zipalign" -c -P 16 4 Omega-Pocket.apk
 "$BT/aapt2" dump permissions Omega-Pocket.apk
@@ -132,14 +175,30 @@ shasum -a 256 Omega-Pocket.apk
 From `mobile/android`, with `B` and `OMC` as above, run the controls on the Mac.
 
 ```sh
-(printf 'target a64macos\nom2\n' && cat engine.om cases.om layout.om pressure.om \
+(printf 'target a64macos\nom2\n' && cat engine.om cases.om field-layout.om layout.om pressure.om \
   samples.om editing.om tools.om test.om) | "$OMC" > "$B/controls"
 chmod 700 "$B/controls"
 codesign -s - -f "$B/controls"
 "$B/controls"
 if "$B/controls" unexpected; then exit 1; else test "$?" -eq 2; fi
+(printf 'target a64macos\nom2\n' && cat engine.om palette.om field-layout.om \
+  field-fixture.om layout.om editing.om field-input.om resources.om tools.om \
+  keys.om field-route.om field-test.om) | "$OMC" > "$B/fields"
+chmod 700 "$B/fields"
+codesign -s - -f "$B/fields"
+"$B/fields" < labels.txt
+"$B/fields" field-cases.tsv < labels.txt
+if "$B/fields" < /dev/null; then exit 1; else test "$?" -eq 3; fi
 lean PocketAndroid.lean
+lean Field.lean
 ```
+
+The 64 lines in `field-cases.tsv` are ordered regression cases. The first
+column encodes a suggested calculator (1 to 3), a preview in the same order
+(4 to 6), no match (7) or invalid input (8). The checker also verifies the
+exact quantities for the twelve numeric examples. Exit 10 means a count
+mismatch. Exit 11 through 74 gives ten plus the first failing line number.
+Exit 76 or 77 indicates a keyboard regression.
 
 Use the default compiler target for the ARM64 command objects. These
 commands produce Linux CPU test binaries using the same Omega linker.
@@ -206,3 +265,6 @@ sha256sum simd.out
   Lean 4.36.0 checked all ten theorems with `sorry_count=0`,
   `native_decide_count=0` and `axioms=[propext, Quot.sound]` across the file.
   The negative control was rejected when it allowed a 33rd output token.
+  `Field.lean` adds seven arithmetic checks for the new storage and input
+  bounds. It passed with the same aggregate axiom set. Accepting a 129th
+  question byte failed the negative control.

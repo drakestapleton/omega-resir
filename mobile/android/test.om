@@ -72,15 +72,14 @@ end
 fn keypadChecks s edit ulong 4096 to bool
   defaults s 2
   editValue s 87
-  for i ulong 8 bound 8
+  for i ulong 4 bound 4
     digitInput s 9
   end
   pointInput s
-  pointInput s
-  for j ulong 4 bound 4
+  for j ulong 2 bound 2
     digitInput s 9
   end
-  if ne valueInput s 999999
+  if or ne valueInput s 999999 ne get s BADENTRY 0
     ret false
   end
   eraseDigit s
@@ -101,6 +100,48 @@ fn keypadChecks s edit ulong 4096 to bool
     ret false
   end
   ret eq get s 87 480
+end
+
+note A fifth digit, third decimal or repeated point must not apply a prefix.
+fn touchLimits s edit ulong 4096 to bool
+  defaults s 2
+  editValue s 86
+  tapPad s 90 550
+  for i ulong 4 bound 4
+    tapPad s 270 935
+  end
+  tapPad s 270 1050
+  if or ne get s SCREEN PAD ne get s 86 1200
+    ret false
+  end
+  tapPad s 450 935
+  if or ne get s BADENTRY 0 ne valueInput s 0
+    ret false
+  end
+  tapPad s 90 550
+  tapPad s 90 935
+  for j ulong 3 bound 3
+    tapPad s 270 550
+  end
+  tapPad s 270 1050
+  if or ne get s SCREEN PAD ne get s 86 1200
+    ret false
+  end
+  tapPad s 450 935
+  tapPad s 270 550
+  tapPad s 90 935
+  tapPad s 90 935
+  tapPad s 90 550
+  tapPad s 270 1050
+  if or ne get s SCREEN PAD ne get s 86 1200
+    ret false
+  end
+  tapPad s 450 935
+  tapPad s 270 550
+  tapPad s 90 935
+  tapPad s 90 550
+  tapPad s 270 1050
+  ret and eq get s SCREEN TOOLS eq get s 86 210
 end
 
 fn sampleCase s edit ulong 4096 which ulong bits ulong a view uchar * to bool
@@ -277,6 +318,9 @@ fn main to int
   end
   if not keypadChecks s
     ret 13
+  end
+  if not touchLimits s
+    ret 21
   end
   if or ne minutes 10000 4000 150 ne minutes 3000 0 0
     ret 14

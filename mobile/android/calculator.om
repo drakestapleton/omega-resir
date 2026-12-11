@@ -61,6 +61,7 @@ end
 
 fn toolsPage s view ulong 4096 p edit uint 1024000 to void
   label p 29 28 174 101 WHITE
+  smallButton p xy 281 125 xy 109 65 335 true
   rightText p 91 508 170 22 MINT
   tool = get s TOOL
   for i ulong 3 bound 3
@@ -119,13 +120,17 @@ fn padPage s view ulong 4096 p edit uint 1024000 to void
   if ne fieldUnit idx 0
     rightText p fieldUnit idx 478 311 26 MUTED
   end
-  if eq valueInput s 0
-    label p 307 31 429 21 GOLD
+  if ne get s BADENTRY 0
+    label p 369 31 429 21 GOLD
   else
-    if whole idx
-      label p 308 31 429 21 MUTED
+    if eq valueInput s 0
+      label p 307 31 429 21 GOLD
     else
-      label p 309 31 429 21 MUTED
+      if whole idx
+        label p 308 31 429 21 MUTED
+      else
+        label p 309 31 429 21 MUTED
+      end
     end
   end
   numberPad p whole idx
