@@ -1,0 +1,13 @@
+id	prompt (literal \n stands for a line break)	first expression	token limit
+01	fn identity x ulong to ulong\n  ret	x	8
+02	fn sum a ulong b ulong to ulong\n  ret	add a b	8
+03	fn difference a ulong b ulong to ulong\n  ret	sub a b	8
+04	fn product a ulong b ulong to ulong\n  ret	mul a b	8
+05	fn square x ulong to ulong\n  ret	mul x x	8
+06	fn next x ulong to ulong\n  ret	add x 1	8
+07	fn isZero x ulong to bool\n  ret	eq x 0	8
+08	fn less a ulong b ulong to bool\n  ret	lt a b	8
+09	fn both a bool b bool to bool\n  ret	and a b	8
+10	fn invert x bool to bool\n  ret	not x	8
+11	fn seven to ulong\n  ret	7	8
+12	fn first a ulong b ulong to ulong\n  ret	a	8

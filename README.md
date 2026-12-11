@@ -2,6 +2,13 @@
 
 ![Omega Resir Architecture Overview](assets/omega-resir-hero-twitter.jpg)
 
+**Using an Android phone?** [Build Omega Pocket for ARM64](mobile/android/README.md)
+to try offline battery, supply and walking-time calculations. The optional
+Principia Gen4 model completes Omega code. [See the Android emulator results
+and model limitations](receipts/PIXEL-FIELD-20261211/README.md). The app
+has no camera or QR reader and cannot provide clinical or emergency advice.
+The [earlier command-line guide](mobile/README.md) covers the first prototype.
+
 **What this unlocks in the field:** When the power grid, cellular network, or fiber uplink goes down in a disaster zone, war-zone medical tent, blacked-out clinic, or air-gapped facility, teams cannot download 20-gigabyte software installers or trust mismatched computers that give different numbers for the same patient or wildfire grid. `omega-resir` puts deterministic clinical biosignal monitoring and hazard plume forecasting onto a **184-byte plain recipe** (a printable **Version 8 QR code** or a **`< 4 KB` signed `ORESSD01` seed**), checks every surviving computer's memory limits before running, and produces **bit-for-bit identical 64-bit results** across Apple Silicon, ARM64, x86-64, RISC-V, and offline WebAssembly browsers.
 
 **Three concrete walls solved:**
