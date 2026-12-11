@@ -1,8 +1,8 @@
-# Omega Resir: Offline QR Field Triage & Direct-Silicon Compute (`ORES01`..`ORES04`)
+# Omega Resir: Offline Disaster-Zone, War-Zone & Field Clinical/Hazard Triage QR + Direct-Silicon Compute (`ORES01`..`ORES04`)
 
 ![Omega Resir Architecture Overview](assets/omega-resir-hero-twitter.jpg)
 
-**What this unlocks in the field:** When the power grid, cellular network, or fiber uplink goes down in a disaster zone, blacked-out clinic, or air-gapped facility, teams cannot download 20-gigabyte software installers or trust mismatched computers that give different numbers for the same patient or wildfire grid. `omega-resir` puts deterministic monitoring and hazard forecasting onto a **184-byte plain recipe** (a printable **Version 8 QR code** or a **`< 4 KB` signed `ORESSD01` seed**), checks every surviving computer's memory limits before running, and produces **bit-for-bit identical 64-bit results** across Apple Silicon, ARM64, x86-64, RISC-V, and offline WebAssembly browsers.
+**What this unlocks in the field:** When the power grid, cellular network, or fiber uplink goes down in a disaster zone, war-zone medical tent, blacked-out clinic, or air-gapped facility, teams cannot download 20-gigabyte software installers or trust mismatched computers that give different numbers for the same patient or wildfire grid. `omega-resir` puts deterministic clinical biosignal monitoring and hazard plume forecasting onto a **184-byte plain recipe** (a printable **Version 8 QR code** or a **`< 4 KB` signed `ORESSD01` seed**), checks every surviving computer's memory limits before running, and produces **bit-for-bit identical 64-bit results** across Apple Silicon, ARM64, x86-64, RISC-V, and offline WebAssembly browsers.
 
 **Three concrete walls solved:**
 1. **The 20 GB Air-Gap & Satellite Wall:** Ship a complete triage compute recipe over a printed paper QR code (`resir_qr.om`, `184 B` / `186 B`) or a single `< 4 KB` `ORESSD01` packet with zero cloud dependency.
@@ -18,8 +18,10 @@
 ./bin/resir_cc plan programs/triage/ecg_anomaly_ssm.ores
 ./bin/resir_cc emit wasm-universal programs/triage/ecg_anomaly_ssm.ores build/ecg.wasm
 ./bin/resir_cc audit-wasm build/ecg.wasm
-./bin/resir_qr encode programs/triage/ecg_anomaly_ssm.ores build/ecg-qr.svg --label "ECG Anomaly Triage QR"
+./bin/resir_qr encode programs/triage/ecg_anomaly_ssm.ores build/ecg-qr.svg
+./bin/resir_qr encode programs/triage/hazard_plume_pde.ores build/plume-qr.svg
 ./bin/resir_qr verify build/ecg-qr.svg
+./bin/resir_qr verify build/plume-qr.svg
 
 # 2. Verify all sealed triage receipts & negative controls offline
 (cd receipts/triage-qr-20261211 && shasum -a 256 -c SHA256SUMS.txt)
@@ -113,8 +115,8 @@ Full baseline receipt tables and Wolfram calculations live in [docs/evidence/BEN
 
 | Verify It Yourself Today (DGX Spark + MacBook) | What Is Honest-to-God NOT Run Yet |
 |---|---|
-| Run `sh verify_spark.sh` from any directory on DGX Spark (repo-root portable; honors optional `OMEGA_MV` / `OMC` overrides) to rebuild all 21 pure-`OM-2` modules, cross-compile `target a64macos` + `@ng a64 macho` `resir_hud.om`, run `ORES01`/`ORES02`/`ORES03`, 3-way Grace/x86-64/RV64 parity, SI2 Pareto physics, OM-3 Aegis, `ORESSD01`/`OMCAPS01` v2/`OMTN01` Zero-Trust Mesh, `OMEM01`, `OMSP01`, `OMEF01`, `resir_bot`/`resir_bot_linux` droid gates, and all negative controls. | **Physical GPU card execution (`sm121`, `intel-xe2`, `intel-xe3-ptl`, `amd-*`) of `omega-resir`'s generated GPU outputs is `NOT_RUN`.** In `omega-resir`, GPU outputs are verified strictly by static `intel_xe_isa` and `monk_check` proof gates — **never** presented as live GPU silicon timings. |
-| Verify every receipt & source hash from repo root: `sha256sum -c receipts/SHA256SUMS.txt` (or `shasum -a 256 -c receipts/SHA256SUMS.txt` on macOS). | **Native macOS runtime execution of the newly added Pillars 1–5 tools and upgraded `resir_hud` AppKit window is `NOT_RUN` on Spark** (verified via `target a64macos` / `@ng a64 macho` cross-compile + Linux logic harness on Spark; run `sh verify_mac.sh` on Apple Silicon to execute natively). |
+| Run `sh verify_spark.sh` from any directory on DGX Spark (repo-root portable; honors optional `OMEGA_MV` / `OMC` overrides) to rebuild all 21 pure-`OM-2` modules, cross-compile `target a64macos` + `@ng a64 macho` `resir_hud.om`, run `ORES01`/`ORES02`/`ORES03`, 3-way Grace/x86-64/RV64 parity, SI2 Pareto physics, OM-3 Aegis, `ORESSD01`/`OMCAPS01` v2/`OMTN01` Zero-Trust Mesh, `OMEM01`, `OMSP01`, `OMEF01`, `resir_bot`/`resir_bot_linux` droid gates, and all negative controls. | **Physical GPU card execution (`sm121`, `intel-xe2`, `intel-xe3-ptl`, `amd-*`) of `omega-resir`'s generated GPU outputs is `NOT_RUN`.** In `omega-resir`, GPU outputs are verified strictly by static `intel_xe_isa` and `monk_check` proof gates, **never** presented as live GPU silicon timings. |
+| Verify every receipt & source hash from repo root: `sha256sum -c receipts/SHA256SUMS.txt` (or `shasum -a 256 -c receipts/SHA256SUMS.txt` on macOS). | **Native macOS runtime execution of the newly added Pillars 1..5 tools and upgraded `resir_hud` AppKit window is `NOT_RUN` on Spark** (verified via `target a64macos` / `@ng a64 macho` cross-compile + Linux logic harness on Spark; run `sh verify_mac.sh` on Apple Silicon to execute natively). |
 
 ---
 

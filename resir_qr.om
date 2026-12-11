@@ -1,6 +1,6 @@
 note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-note resir_qr.om: Pure Seeded-OM-2 ISO/IEC 18004 QR Code SVG Generator & Verifier.
-note Composed after seed/ng/sha256.om. Compiles identically on a64macos, Linux aarch64, and x86linux.
+note resir_qr.om: Standalone Pure Seeded-OM-2 ISO/IEC 18004 QR Code SVG Generator & Verifier.
+note Self-contained (zero external .om dependencies); compiles identically on a64macos, Linux aarch64, and x86linux.
 note Supports QR Versions 1..40, Byte Mode, ECC Level L (up to 2,953 bytes), GF(256) 0x11d RS ECC,
 note penalty-minimizing masks 0..7, BCH(15,5) format info, Golay(18,6) version info, single-path SVG.
 note Zero C/C++/GCC/Python/Node/JS, zero inline scripts, zero external links, zero SMIL.
@@ -32,6 +32,14 @@ global qr_bk_tbl ulong 48
 global qr_ap_pos ulong 16
 global qr_st ulong 16
 
+global qr_sk uint 72
+global qr_sw uint 64
+global qr_sv uint 8
+global qr_sh uint 8
+global qr_spad uchar 128
+
+text qr_skiv "1116352408 1899447441 3049323471 3921009573 961987163 1508970993 2453635748 2870763221 3624381080 310598401 607225278 1426881987 1925078388 2162078206 2614888103 3248222580 3835390401 4022224774 264347078 604807628 770255983 1249150122 1555081692 1996064986 2554220882 2821834349 2952996808 3210313671 3336571891 3584528711 113926993 338241895 666307205 773529912 1294757372 1396182291 1695183700 1986661051 2177026350 2456956037 2730485921 2820302411 3259730800 3345764771 3516065817 3600352804 4094571909 275423344 430227734 506948616 659060556 883997877 958139571 1322822218 1537002063 1747873779 1955562222 2024104815 2227730452 2361852424 2428436474 2756734187 3204031479 3329325298 1779033703 3144134277 1013904242 2773480762 1359893119 2600822924 528734635 1541459225"
+
 text qr_use "usage: resir_qr <encode <in_file> <out.svg> [--label TEXT] | verify <in.svg>>\n"
 text qr_c_enc "encode"
 text qr_c_ver "verify"
@@ -58,12 +66,20 @@ text qr_s_h3 "\"><rect width=\""
 text qr_s_h4 "\" height=\""
 text qr_s_h5 "\" fill=\"#ffffff\"/><path fill=\"#000000\" d=\""
 text qr_s_t "\"/></svg>\n"
-text qr_s_vb "viewBox=\"0 0 "
-text qr_s_pd " d=\""
-text qr_s_end "</svg>"
+text qr_s_tend "\"/></svg>"
 text qr_s_bad1 "<script"
 text qr_s_bad2 "<animate"
 text qr_s_bad3 "javascript:"
+text qr_s_bad4 "<set"
+text qr_s_bad5 "href="
+text qr_s_bad6 "data:"
+text qr_s_bad7 "https://"
+text qr_s_bad8 "http://"
+text qr_s_bad9 "<foreignobject"
+text qr_s_bad10 "<iframe"
+text qr_s_bad11 "<image"
+text qr_s_bad12 "onload="
+text qr_s_bad13 "onerror="
 
 fn qr_wr fd int s view uchar * to void
   p = ulong 0
@@ -575,17 +591,21 @@ fn qr_draw_format dim ulong mask ulong to void
   qr_set_fn dim sub dim 8 8 1
 end
 
-fn qr_draw_version dim ulong ver ulong to void
-  if lt ver 7
-    ret
-  end
+fn qr_version_bits ver ulong to ulong
   r = ver
   i = ulong 0
   while lt i 12 bound 16
     r = xor shl r 1 mul shr r 11 0x1f25
     i = add i 1
   end
-  bits = or shl ver 12 r
+  ret or shl ver 12 r
+end
+
+fn qr_draw_version dim ulong ver ulong to void
+  if lt ver 7
+    ret
+  end
+  bits = qr_version_bits ver
   i = ulong 0
   while lt i 18 bound 32
     b = and shr bits i 1
@@ -595,6 +615,27 @@ fn qr_draw_version dim ulong ver ulong to void
     qr_set_fn dim a c b
     i = add i 1
   end
+end
+
+fn qr_fill_ap_pos ver ulong dim ulong to ulong
+  if lt ver 2
+    ret 0
+  end
+  na = add div ver 7 2
+  step = ulong 26
+  if ne ver 32
+    num = add add mul ver 4 mul na 2 1
+    den = sub mul na 2 2
+    step = mul div num den 2
+  end
+  put qr_ap_pos 0 6
+  k = ulong 1
+  while lt k na bound 16
+    pos = sub sub dim 7 mul sub sub na 1 k step
+    put qr_ap_pos k pos
+    k = add k 1
+  end
+  ret na
 end
 
 fn qr_draw_functions ver ulong dim ulong to void
@@ -626,20 +667,7 @@ fn qr_draw_functions ver ulong dim ulong to void
 
   note Alignment patterns (v >= 2)
   if ge ver 2
-    na = add div ver 7 2
-    step = ulong 26
-    if ne ver 32
-      num = add add mul ver 4 mul na 2 1
-      den = sub mul na 2 2
-      step = mul div num den 2
-    end
-    put qr_ap_pos 0 6
-    k = ulong 1
-    while lt k na bound 16
-      pos = sub sub dim 7 mul sub sub na 1 k step
-      put qr_ap_pos k pos
-      k = add k 1
-    end
+    na = qr_fill_ap_pos ver dim
     ay = ulong 0
     while lt ay na bound 16
       ax = ulong 0
@@ -945,8 +973,7 @@ fn qr_read_file arg_idx ulong dst_is_svg bool maxb ulong to ulong
     end
     tot = add tot ulong r
   end
-  probe = new uchar 4 0
-  extra = read fd probe 0 1
+  extra = read fd qr_num 0 1
   z = fclose fd
   if gt extra 0
     qr_wr 2 qr_e_qr
@@ -1053,18 +1080,7 @@ fn qr_cmd_encode to int
 
   svg_len = qr_emit_svg dim lbl_len
   qr_write_svg 3 svg_len
-  hi = ulong 0
-  while lt hi svg_len bound 524288
-    put sh_dat hi get qr_svg hi
-    hi = add hi 1
-  end
-  sh_all svg_len
-  for si ulong 32
-    sb = uint get sh_dig si
-    put qr_sha si get sh_dig si
-    put qr_hex mul si 2 sh_hexd shr sb 4
-    put qr_hex add mul si 2 1 sh_hexd and sb 15
-  end
+  qr_sha256 svg_len
 
   qr_wr 1 qr_ok_e1
   qr_wr_u64 1 ver
@@ -1082,18 +1098,173 @@ fn qr_cmd_encode to int
   ret 0
 end
 
-fn qr_find_sub tot ulong pat view uchar * to ulong
+fn qr_sinit to void
+  if ne get qr_st 15 0
+    ret
+  end
+  put qr_st 15 1
+  p = ulong 0
+  for i ulong 72
+    v = ulong 0
+    while lt get qr_skiv p 48 bound 4
+      p = add p 1
+    end
+    while ge get qr_skiv p 48 bound 11
+      v = add mul v 10 ulong sub get qr_skiv p 48
+      p = add p 1
+      if ge p len qr_skiv
+        put qr_sk i uint v
+        ret
+      end
+    end
+    put qr_sk i uint v
+  end
+end
+
+fn qr_srr x uint n uint to uint
+  ret or shr x n shl x sub 32 n
+end
+
+fn qr_ss0 a uint to uint
+  ret xor xor qr_srr a 2 qr_srr a 13 qr_srr a 22
+end
+
+fn qr_ss1 e uint to uint
+  ret xor xor qr_srr e 6 qr_srr e 11 qr_srr e 25
+end
+
+fn qr_sg0 x uint to uint
+  ret xor xor qr_srr x 7 qr_srr x 18 shr x 3
+end
+
+fn qr_sg1 x uint to uint
+  ret xor xor qr_srr x 17 qr_srr x 19 shr x 10
+end
+
+fn qr_smaj a uint b uint c uint to uint
+  ret xor xor and a b and a c and b c
+end
+
+fn qr_sbe src ulong o ulong to uint
+  v = uint 0
+  for j ulong 4
+    b = uint 0
+    if eq src 0
+      b = uint get qr_svg add o j
+    else
+      b = uint get qr_spad add o j
+    end
+    v = or shl v 8 b
+  end
+  ret v
+end
+
+fn qr_srnd i ulong to void
+  e = get qr_sv 4
+  t1 = add get qr_sv 7 qr_ss1 e
+  t1 = add t1 xor and e get qr_sv 5 and not e get qr_sv 6
+  t1 = add t1 add get qr_sk i get qr_sw i
+  a = get qr_sv 0
+  t2 = add qr_ss0 a qr_smaj a get qr_sv 1 get qr_sv 2
+  put qr_sv 7 get qr_sv 6
+  put qr_sv 6 get qr_sv 5
+  put qr_sv 5 e
+  put qr_sv 4 add get qr_sv 3 t1
+  put qr_sv 3 get qr_sv 2
+  put qr_sv 2 get qr_sv 1
+  put qr_sv 1 a
+  put qr_sv 0 add t1 t2
+end
+
+fn qr_sblk src ulong o ulong to void
+  for t ulong 16
+    put qr_sw t qr_sbe src add o mul t 4
+  end
+  for t ulong 48
+    u = add t 16
+    x = add qr_sg1 get qr_sw sub u 2 get qr_sw sub u 7
+    put qr_sw u add x add qr_sg0 get qr_sw sub u 15 get qr_sw sub u 16
+  end
+  for j ulong 8
+    put qr_sv j get qr_sh j
+  end
+  for i ulong 64
+    qr_srnd i
+  end
+  for j ulong 8
+    put qr_sh j add get qr_sh j get qr_sv j
+  end
+end
+
+fn qr_shexd x uint to uchar
+  if lt x 10
+    ret uchar add x 48
+  end
+  ret uchar add x 87
+end
+
+fn qr_sha256 n ulong to void
+  qr_sinit
+  for j ulong 8
+    put qr_sh j get qr_sk add j 64
+  end
+  nb = div n 64
+  for b ulong nb bound 16384
+    qr_sblk 0 mul b 64
+  end
+  r = rem n 64
+  o = mul nb 64
+  for j ulong 128
+    put qr_spad j 0
+  end
+  for j ulong r bound 64
+    put qr_spad j get qr_svg add o j
+  end
+  put qr_spad r 128
+  e = ulong 64
+  if ge r 56
+    e = 128
+  end
+  bits = mul n 8
+  for j ulong 8
+    put qr_spad sub sub e 1 j uchar and shr bits mul j 8 255
+  end
+  qr_sblk 1 0
+  if eq e 128
+    qr_sblk 1 64
+  end
+  for j ulong 8
+    v = get qr_sh j
+    for q ulong 4
+      s = uint mul sub 3 q 8
+      idx = add mul j 4 q
+      sb = and shr v s 255
+      put qr_sha idx uchar sb
+      put qr_hex mul idx 2 qr_shexd shr sb 4
+      put qr_hex add mul idx 2 1 qr_shexd and sb 15
+    end
+  end
+end
+
+fn qr_lc c ulong to ulong
+  if and ge c 65 le c 90
+    ret add c 32
+  end
+  ret c
+end
+
+fn qr_find_ci tot ulong start ulong pat view uchar * to ulong
   pl = len pat
-  if gt pl tot
+  if gt add start pl tot
     ret 0xffffffffffffffff
   end
   lim = sub tot pl
-  i = ulong 0
+  i = start
   while le i lim bound 524288
     ok = true
     j = ulong 0
     while lt j pl bound 64
-      if ne get qr_svg add i j get pat j
+      if ne qr_lc ulong get qr_svg add i j ulong get pat j
         ok = false
         break
       end
@@ -1105,6 +1276,21 @@ fn qr_find_sub tot ulong pat view uchar * to ulong
     i = add i 1
   end
   ret 0xffffffffffffffff
+end
+
+fn qr_match_at tot ulong pos ulong pat view uchar * to bool
+  pl = len pat
+  if gt add pos pl tot
+    ret false
+  end
+  j = ulong 0
+  while lt j pl bound 128
+    if ne get qr_svg add pos j get pat j
+      ret false
+    end
+    j = add j 1
+  end
+  ret true
 end
 
 fn qr_parse_u64 pos ulong lim ulong to ulong
@@ -1126,32 +1312,73 @@ fn qr_parse_u64 pos ulong lim ulong to ulong
   ret v
 end
 
-fn qr_check_finder dim ulong oy ulong ox ulong to bool
+fn qr_check_finder_sep dim ulong cy ulong cx ulong to bool
   dy = ulong 0
-  while lt dy 7 bound 8
+  while lt dy 9 bound 16
     dx = ulong 0
-    while lt dx 7 bound 8
+    while lt dx 9 bound 16
+      ry = sub add cy dy 4
+      rx = sub add cx dx 4
+      if and and ge add cy dy 4 lt ry dim and ge add cx dx 4 lt rx dim
+        ad_y = ulong 0
+        if ge dy 4
+          ad_y = sub dy 4
+        else
+          ad_y = sub 4 dy
+        end
+        ad_x = ulong 0
+        if ge dx 4
+          ad_x = sub dx 4
+        else
+          ad_x = sub 4 dx
+        end
+        dist = ad_y
+        if gt ad_x dist
+          dist = ad_x
+        end
+        want = ulong 0
+        if and ne dist 2 ne dist 4
+          want = ulong 1
+        end
+        if ne ulong get qr_mod add mul ry dim rx want
+          ret false
+        end
+      end
+      dx = add dx 1
+    end
+    dy = add dy 1
+  end
+  ret true
+end
+
+fn qr_check_align_one dim ulong cy ulong cx ulong to bool
+  dy = ulong 0
+  while lt dy 5 bound 8
+    dx = ulong 0
+    while lt dx 5 bound 8
+      ry = sub add cy dy 2
+      rx = sub add cx dx 2
       ad_y = ulong 0
-      if ge dy 3
-        ad_y = sub dy 3
+      if ge dy 2
+        ad_y = sub dy 2
       else
-        ad_y = sub 3 dy
+        ad_y = sub 2 dy
       end
       ad_x = ulong 0
-      if ge dx 3
-        ad_x = sub dx 3
+      if ge dx 2
+        ad_x = sub dx 2
       else
-        ad_x = sub 3 dx
+        ad_x = sub 2 dx
       end
       dist = ad_y
       if gt ad_x dist
         dist = ad_x
       end
       want = ulong 1
-      if eq dist 2
+      if eq dist 1
         want = ulong 0
       end
-      if ne ulong get qr_mod add mul add oy dy dim add ox dx want
+      if ne ulong get qr_mod add mul ry dim rx want
         ret false
       end
       dx = add dx 1
@@ -1161,40 +1388,107 @@ fn qr_check_finder dim ulong oy ulong ox ulong to bool
   ret true
 end
 
-fn qr_cmd_verify to int
-  if ne argcnt 3
-    qr_wr 2 qr_use
-    ret 1
+fn qr_check_aligns ver ulong dim ulong to bool
+  if lt ver 2
+    ret true
   end
-  tot = qr_read_file 2 true 524280
-  if lt tot 64
-    qr_wr 2 qr_e_qr
-    exit QR_ERR_QR
+  na = qr_fill_ap_pos ver dim
+  ay = ulong 0
+  while lt ay na bound 16
+    ax = ulong 0
+    while lt ax na bound 16
+      skip = or and eq ay 0 eq ax 0 or and eq ay 0 eq ax sub na 1 and eq ay sub na 1 eq ax 0
+      if not skip
+        if not qr_check_align_one dim get qr_ap_pos ay get qr_ap_pos ax
+          ret false
+        end
+      end
+      ax = add ax 1
+    end
+    ay = add ay 1
   end
-  note Reject scripts, SMIL animation, javascript: URIs, or missing </svg>
-  if ne qr_find_sub tot qr_s_bad1 0xffffffffffffffff
-    qr_wr 2 qr_e_qr
-    exit QR_ERR_QR
-  end
-  if ne qr_find_sub tot qr_s_bad2 0xffffffffffffffff
-    qr_wr 2 qr_e_qr
-    exit QR_ERR_QR
-  end
-  if ne qr_find_sub tot qr_s_bad3 0xffffffffffffffff
-    qr_wr 2 qr_e_qr
-    exit QR_ERR_QR
-  end
-  if eq qr_find_sub tot qr_s_end 0xffffffffffffffff
-    qr_wr 2 qr_e_qr
-    exit QR_ERR_QR
-  end
+  ret true
+end
 
-  vpos = qr_find_sub tot qr_s_vb
-  if eq vpos 0xffffffffffffffff
+fn qr_check_version dim ulong ver ulong to bool
+  if lt ver 7
+    ret true
+  end
+  bits = qr_version_bits ver
+  i = ulong 0
+  while lt i 18 bound 32
+    b = and shr bits i 1
+    a = add sub dim 11 rem i 3
+    c = div i 3
+    if or ne ulong get qr_mod add mul c dim a b ne ulong get qr_mod add mul a dim c b
+      ret false
+    end
+    i = add i 1
+  end
+  ret true
+end
+
+fn qr_check_svg_bans tot ulong to void
+  if ne qr_find_ci tot 0 qr_s_bad1 0xffffffffffffffff
     qr_wr 2 qr_e_qr
     exit QR_ERR_QR
   end
-  p = add vpos len qr_s_vb
+  if ne qr_find_ci tot 0 qr_s_bad2 0xffffffffffffffff
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  if ne qr_find_ci tot 0 qr_s_bad3 0xffffffffffffffff
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  if ne qr_find_ci tot 0 qr_s_bad4 0xffffffffffffffff
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  if ne qr_find_ci tot 0 qr_s_bad5 0xffffffffffffffff
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  if ne qr_find_ci tot 0 qr_s_bad6 0xffffffffffffffff
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  if ne qr_find_ci tot 0 qr_s_bad7 0xffffffffffffffff
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  if ne qr_find_ci tot 19 qr_s_bad8 0xffffffffffffffff
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  if ne qr_find_ci tot 0 qr_s_bad9 0xffffffffffffffff
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  if ne qr_find_ci tot 0 qr_s_bad10 0xffffffffffffffff
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  if ne qr_find_ci tot 0 qr_s_bad11 0xffffffffffffffff
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  if ne qr_find_ci tot 0 qr_s_bad12 0xffffffffffffffff
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  if ne qr_find_ci tot 0 qr_s_bad13 0xffffffffffffffff
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+end
+
+fn qr_parse_header tot ulong to ulong
+  if not qr_match_at tot 0 qr_s_h1
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  p = len qr_s_h1
   vb1 = qr_parse_u64 p tot
   if eq get qr_st 3 0
     qr_wr 2 qr_e_qr
@@ -1210,35 +1504,53 @@ fn qr_cmd_verify to int
     qr_wr 2 qr_e_qr
     exit QR_ERR_QR
   end
-  if lt vb1 29
+  p = get qr_st 2
+  if not qr_match_at tot p qr_s_h2
     qr_wr 2 qr_e_qr
     exit QR_ERR_QR
   end
-  dim = sub vb1 mul QR_QUIET 2
-  if or lt dim 21 ne rem sub dim 17 4 0
+  p = add p len qr_s_h2
+  while and lt p tot ne get qr_svg p 34 bound 512
+    ch = ulong get qr_svg p
+    if or eq ch 60 or eq ch 62 eq ch 38
+      qr_wr 2 qr_e_qr
+      exit QR_ERR_QR
+    end
+    p = add p 1
+  end
+  if not qr_match_at tot p qr_s_h3
     qr_wr 2 qr_e_qr
     exit QR_ERR_QR
   end
-  ver = div sub dim 17 4
-  if or lt ver 1 gt ver 40
+  p = add p len qr_s_h3
+  rw = qr_parse_u64 p tot
+  if or eq get qr_st 3 0 ne rw vb1
     qr_wr 2 qr_e_qr
     exit QR_ERR_QR
   end
+  p = get qr_st 2
+  if not qr_match_at tot p qr_s_h4
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  p = add p len qr_s_h4
+  rh = qr_parse_u64 p tot
+  if or eq get qr_st 3 0 ne rh vb1
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  p = get qr_st 2
+  if not qr_match_at tot p qr_s_h5
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  put qr_st 4 add p len qr_s_h5
+  ret vb1
+end
 
-  note Clear qr_mod and replay single-path M<x>,<y>h<w>v1h-<w>z runs
-  ncell = mul dim dim
-  i = ulong 0
-  while lt i ncell bound 32768
-    put qr_mod i uchar 0
-    i = add i 1
-  end
-
-  dpos = qr_find_sub tot qr_s_pd
-  if eq dpos 0xffffffffffffffff
-    qr_wr 2 qr_e_qr
-    exit QR_ERR_QR
-  end
-  p = add dpos len qr_s_pd
+fn qr_replay_path tot ulong p_start ulong dim ulong to void
+  p = p_start
+  runs = ulong 0
   while lt p tot bound 524288
     ch = ulong get qr_svg p
     if eq ch 34
@@ -1254,7 +1566,7 @@ fn qr_cmd_verify to int
       exit QR_ERR_QR
     end
     p = get qr_st 2
-    if ne get qr_svg p 44
+    if or ge p tot ne get qr_svg p 44
       qr_wr 2 qr_e_qr
       exit QR_ERR_QR
     end
@@ -1264,7 +1576,7 @@ fn qr_cmd_verify to int
       exit QR_ERR_QR
     end
     p = get qr_st 2
-    if ne get qr_svg p 104
+    if or ge p tot ne get qr_svg p 104
       qr_wr 2 qr_e_qr
       exit QR_ERR_QR
     end
@@ -1274,39 +1586,108 @@ fn qr_cmd_verify to int
       exit QR_ERR_QR
     end
     p = get qr_st 2
-    note Enforce 4-module quiet zone boundary strictly
-    if or lt px QR_QUIET or lt py QR_QUIET or gt add px w add dim QR_QUIET ge py add dim QR_QUIET
+    if or ge add p 4 tot or ne get qr_svg p 118 or ne get qr_svg add p 1 49 or ne get qr_svg add p 2 104 ne get qr_svg add p 3 45
       qr_wr 2 qr_e_qr
       exit QR_ERR_QR
     end
-    mx = sub px QR_QUIET
-    my = sub py QR_QUIET
-    k = ulong 0
-    while lt k w bound 256
-      put qr_mod add mul my dim add mx k uchar 1
-      k = add k 1
+    w2 = qr_parse_u64 add p 4 tot
+    if or eq get qr_st 3 0 ne w2 w
+      qr_wr 2 qr_e_qr
+      exit QR_ERR_QR
     end
-    note Skip v1h-<w>z suffix
-    while and lt p tot ne get qr_svg p 122 bound 32
-      p = add p 1
-    end
+    p = get qr_st 2
     if or ge p tot ne get qr_svg p 122
       qr_wr 2 qr_e_qr
       exit QR_ERR_QR
     end
     p = add p 1
+    if or lt px QR_QUIET or lt py QR_QUIET or gt add px w add dim QR_QUIET ge py add dim QR_QUIET
+      qr_wr 2 qr_e_qr
+      exit QR_ERR_QR
+    end
+    my = sub py QR_QUIET
+    mx = sub px QR_QUIET
+    k = ulong 0
+    while lt k w bound 256
+      idx = add mul my dim add mx k
+      if ne get qr_mod idx 0
+        qr_wr 2 qr_e_qr
+        exit QR_ERR_QR
+      end
+      put qr_mod idx uchar 1
+      k = add k 1
+    end
+    runs = add runs 1
+  end
+  if eq runs 0
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  if not qr_match_at tot p qr_s_tend
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  p = add p len qr_s_tend
+  while lt p tot bound 64
+    ws = ulong get qr_svg p
+    if and ne ws 10 and ne ws 13 and ne ws 32 ne ws 9
+      qr_wr 2 qr_e_qr
+      exit QR_ERR_QR
+    end
+    p = add p 1
+  end
+  if ne p tot
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+end
+
+fn qr_cmd_verify to int
+  if ne argcnt 3
+    qr_wr 2 qr_use
+    ret 1
+  end
+  tot = qr_read_file 2 true 524280
+  if lt tot 64
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  qr_check_svg_bans tot
+  vb1 = qr_parse_header tot
+  if lt vb1 29
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  dim = sub vb1 mul QR_QUIET 2
+  if or lt dim 21 ne rem sub dim 17 4 0
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  ver = div sub dim 17 4
+  if or lt ver 1 gt ver 40
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
   end
 
-  note Verify all 3 finder patterns
-  if not qr_check_finder dim 0 0
+  ncell = mul dim dim
+  i = ulong 0
+  while lt i ncell bound 32768
+    put qr_mod i uchar 0
+    i = add i 1
+  end
+
+  qr_replay_path tot get qr_st 4 dim
+
+  note Verify all 3 finder patterns + 1-module white separators
+  if not qr_check_finder_sep dim 3 3
     qr_wr 2 qr_e_qr
     exit QR_ERR_QR
   end
-  if not qr_check_finder dim 0 sub dim 7
+  if not qr_check_finder_sep dim 3 sub dim 4
     qr_wr 2 qr_e_qr
     exit QR_ERR_QR
   end
-  if not qr_check_finder dim sub dim 7 0
+  if not qr_check_finder_sep dim sub dim 4 3
     qr_wr 2 qr_e_qr
     exit QR_ERR_QR
   end
@@ -1323,6 +1704,16 @@ fn qr_cmd_verify to int
       exit QR_ERR_QR
     end
     t = add t 1
+  end
+
+  note Verify alignment patterns (v >= 2) and Golay(18,6) version bits (v >= 7)
+  if not qr_check_aligns ver dim
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
+  end
+  if not qr_check_version dim ver
+    qr_wr 2 qr_e_qr
+    exit QR_ERR_QR
   end
 
   note Verify dark module and BCH(15,5) ECC-L format bits (both copies must match)

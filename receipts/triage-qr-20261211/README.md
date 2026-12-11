@@ -12,8 +12,21 @@ This folder holds the self-contained, offline-verifiable artifacts for the two r
 
 | Recipe | Recipe Size | `ORESSD01` Seed | `.wasm` Size | QR SVG (Ver 8, 49x49) | 5-Way Seeded `COMPUTE_OUT_HASH` (Mac / Grace / x64 / RV64 / Wasm) | 4-Way Live-I/O `COMPUTE_OUT_HASH` (Mac / Grace / x64 / Wasm `resir_run_mem(8)`) |
 |---|---:|---:|---:|---:|---:|---:|
-| `ecg_anomaly_ssm` | 184 B | 2,141 B | 566 B | 8,711 B | `13965638252629275136` | `803650099181101709` (`ecg_arrhythmia_fixture.bin`, 0 diffs / 512 B) |
-| `hazard_plume_pde` | 186 B | 2,143 B | 652 B | 8,844 B | `119892975826172914` | `5516844628211092877` (`wildfire_hotspot_fixture.bin`, 0 diffs / 512 B) |
+| `ecg_anomaly_ssm` | 184 B | 2,141 B | 566 B | 8,719 B (mask 3) | `13965638252629275136` | `803650099181101709` (`ecg_arrhythmia_fixture.bin`, 0 diffs / 512 B) |
+| `hazard_plume_pde` | 186 B | 2,143 B | 652 B | 8,851 B (mask 7) | `119892975826172914` | `5516844628211092877` (`wildfire_hotspot_fixture.bin`, 0 diffs / 512 B) |
+
+## Verified Artifact SHA-256 Hashes
+
+| Artifact | Bytes | SHA-256 |
+|---|---:|---|
+| `ecg.wasm` | 566 B | `1e1c7e1c780fb42acfb1e863ed47aaa3e2311eb1cae0aedfad32614b716829de` |
+| `plume.wasm` | 652 B | `04f14b73ddd307c83198932186f1986721673d500719a2ffa356bfed173a2ef3` |
+| `ecg.seed` | 2,141 B | `2606d22c99807d460cd55c7de2f9cb83df3026295b53fe90f7cfd8f659bb6bc1` |
+| `plume.seed` | 2,143 B | `ff2e8f2d776febd1c705f757f509ee788c0ad493148b91c0ed2f4eb890633134` |
+| `ecg-qr.svg` | 8,719 B | `2c7b9c54814280b3868cfc57a3113827882872d62319669937436c9c97fdb8e5` |
+| `plume-qr.svg` | 8,851 B | `d64ae9388f947ca6901a54d7ff3613ac42b415ccb7f90f30610fb6a5c1731350` |
+| `ecg_arrhythmia_fixture.bin` | 512 B | `b43a41c7fbdf9bc1633e0f4a462f612e38ec53d4d59e8829d43bcb77703429ca` |
+| `wildfire_hotspot_fixture.bin` | 512 B | `920daf0adfa67386418db83a6446f51f2fb8c14d6954fa5660d755df831b7341` |
 
 ## Independent Oracle & Fail-Closed Negative Controls
 
