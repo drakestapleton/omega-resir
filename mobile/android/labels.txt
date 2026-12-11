@@ -1,0 +1,164 @@
+001 Omega Pocket
+002 Offline
+003 Principia
+004 GEN 4
+005 155M parameters
+006 16-bit
+007 8-bit
+008 No model
+010 Prompt
+011 Clear
+012 fn main
+013 fn add
+014 Hello
+015 Output tokens
+016 4
+017 8
+018 16
+019 32
+020 Run locally
+021 Stop
+022 Stopping
+023 Completion
+024 Run a prompt to see the next tokens.
+025 Output stays on this device.
+026 Add to prompt
+027 Full view
+029 Field tools
+031 Checking model
+032 Reading prompt
+033 Generating
+034 Done
+035 Stopped
+036 Shorten the prompt or request fewer tokens.
+037 Model check failed. Reinstall this build.
+038 Tokenizer check failed. Reinstall this build.
+039 Install the APK with a bundled model.
+040 Could not run. Close and reopen the app.
+041 No further tokens.
+042 tokens
+045 Back
+046 Edit prompt
+047 Done
+048 123
+049 ABC
+050 Space
+051 Enter
+052 qwertyuiop
+053 asdfghjkl
+054 zxcvbnm
+055 QWERTYUIOP
+056 ASDFGHJKL
+057 ZXCVBNM
+058 1234567890
+059 +-=*/()_:
+060 .,<>!?"
+061 Start typing...
+062 / 128
+067 Code
+068 Tools
+069 Device
+071 Battery runtime
+072 Share supplies
+073 Walking time
+074 Energy
+075 Load
+076 Wh
+077 W
+078 Ideal runtime
+079 hr
+080 min
+081 Supply
+082 People
+083 Days
+084 L
+085 Per person per day
+086 Distance
+087 Speed
+088 km
+089 km/h
+090 Travel time
+091 Reset
+093 Conversion losses reduce actual runtime.
+095 Assumes a constant speed without breaks.
+097 Delete
+100 On this phone
+101 Principia Gen 4
+104 155,476,992 parameters
+105 Weight format
+106 16-bit / 306 MiB
+107 8-bit / 158 MiB
+108 Context
+109 64 tokens including output
+110 Runtime
+111 Omega / ARM64 CPU
+114 Last run
+119 No completed run yet.
+121 Compare one sample or all three.
+123 Output differs
+124 Run check
+138 Cancel
+146 Keep this app open during the run.
+147 Tap a value to change it.
+150 Ready
+155 tok/s
+169 0
+170 1
+171 2
+172 3
+173 4
+174 5
+175 6
+176 7
+177 8
+178 9
+179 .
+182 Apply
+184 Next
+185 Prev
+191 Battery
+192 Split
+193 Travel
+200 CODE COMPLETION
+226 Output matched all ten bytes.
+242 The combined text exceeds 128 characters.
+246 []{}#%@&|
+247 ^~;$'\`
+263 Compute
+264 First
+266 Prompt
+267 Output
+285 >_
+286 On-device check
+300 #+
+301 Keeps your prompt. Replaces the output.
+302 includes prompt processing
+303 See the completion on the Code tab.
+304 Under 1 minute
+305 Under 1 mL
+306 Rounded down to the nearest millilitre.
+307 Enter a number greater than zero.
+308 Whole numbers from 1 to 9999
+309 Up to four digits and two decimal places.
+310 Phone is hot. Let it cool before retrying.
+311 Low memory. Close other apps and retry.
+312 RAM checked
+313 File mapped
+315 Check all 3
+317 Sample 1 of 3
+318 Sample 2 of 3
+319 Sample 3 of 3
+320 All three samples matched.
+321 Sample / fn main
+322 Sample / fn add
+323 Sample / Hello
+324 Back to checks
+325 Tools only
+326 This build contains three offline calculators.
+327 The optional code model is not installed.
+328 Open field tools
+330 Estimate runtime from energy and load.
+331 Divide a supply by people and days.
+332 Estimate time from distance and speed.
+333 Tap a line to select everything through it.
+334 Add selection to prompt
