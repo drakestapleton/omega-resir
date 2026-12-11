@@ -25,6 +25,7 @@ const BK_WASM ulong 5
 const BK_SPIRV ulong 6
 const BK_INTEL_XE ulong 7
 const BK_SM121 ulong 8
+const BK_GFX942 ulong 9
 
 global rs_src uchar *
 global rs_src_len ulong 1
@@ -228,6 +229,7 @@ text rs_bk_wasm "wasm"
 text rs_bk_spv "spirv"
 text rs_bk_xe "intel-xe"
 text rs_bk_sm "sm121"
+text rs_bk_g942 "gfx942"
 
 text rs_t_rtx "rtx5090"
 text rs_t_mi "amd-mi300x"
@@ -268,6 +270,9 @@ text rs_m_erv "emit-rv64-elf"
 text rs_m_exe "emit-intel-xe"
 text rs_m_epo "emit-portable-unit"
 text rs_m_esm "emit-sm121"
+text rs_m_eg942 "emit-gfx942"
+text rs_m_eg942sk "emit-gfx942-splitk"
+text rs_m_ag942 "audit-gfx942"
 text rs_m_egb10 "emit-gb10"
 text rs_gb_k0 "o2-qgemm"
 text rs_gb_k1 "o3-qgemm"
@@ -567,6 +572,9 @@ fn rs_tsv_bk s ulong e ulong to ulong
   if rs_tsv_eq s e rs_bk_sm
     ret BK_SM121
   end
+  if rs_tsv_eq s e rs_bk_g942
+    ret BK_GFX942
+  end
   rs_wr_all 2 rs_err_chip_msg
   exit RS_ERR_CHIPS
 end
@@ -839,7 +847,7 @@ fn rs_populate_builtin_chips to void
 
   rs_set_lit_id 11 rs_t_mi
   rs_set_lit_vend 11 rs_v_amd
-  rs_add_builtin 11 BK_SPIRV 1 19 104
+  rs_add_builtin 11 BK_GFX942 1 19 104
   rs_add_builtin2 11 65536 64 32 33801
 
   rs_set_lit_id 12 rs_t_str
@@ -982,6 +990,9 @@ fn rs_wr_bk_name fd int bk ulong to void
   end
   if eq bk BK_SM121
     rs_wr_all fd rs_bk_sm
+  end
+  if eq bk BK_GFX942
+    rs_wr_all fd rs_bk_g942
   end
 end
 
@@ -2620,6 +2631,10 @@ fn rs_dispatch_cid cid ulong a_out1 ulong a_out2 ulong to void
     rs_emit_sm121 cid a_out1 a_out2
     ret
   end
+  if eq bk BK_GFX942
+    rs_emit_gfx942 cid a_out1
+    ret
+  end
   rs_require_contract cid false
   rs_wr_all 1 rs_co_ok
   rs_wr_chip_id 1 cid
@@ -2691,6 +2706,12 @@ fn main to int
   if rs_str_eq 0 um rs_m_vwt
     rs_need_args 3
     rs_verify_omwt_file add b 2
+    ret 0
+  end
+
+  if rs_str_eq 0 um rs_m_ag942
+    rs_need_args 3
+    rs_audit_gfx942_file add b 2
     ret 0
   end
 
@@ -2787,6 +2808,16 @@ fn main to int
   if rs_str_eq 0 um rs_m_esm
     rs_need_args 5
     rs_emit_sm121 rs_find_lit rs_t_sm add b 3 add b 4
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_eg942
+    rs_need_args 4
+    rs_emit_gfx942_mfma rs_find_lit rs_t_mi add b 3
+    ret 0
+  end
+  if rs_str_eq 0 um rs_m_eg942sk
+    rs_need_args 4
+    rs_emit_gfx942_splitk rs_find_lit rs_t_mi add b 3
     ret 0
   end
   rs_wr_all 2 rs_err_use

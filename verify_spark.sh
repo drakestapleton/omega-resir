@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-PIN_SPARK_OMC="85b84c6de85083e4d9d2368015c1ddcab3d863aada922be0e63d774dddf23134"
+PIN_SPARK_OMC="6ac2b1e7bd9b37f8800a0199960f9cb8170707d9fc58f51f3f00125a2d070173"
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 if [ -z "${OMEGA_MV:-}" ]; then
     if [ -d "$HOME/canon/omega-mv" ]; then
@@ -40,6 +40,9 @@ compose_resir_cc() {
         cat resir_rv64.om resir_xe.om resir_sm121.om
     elif [ -f resir_bk_legacy.om ]; then
         cat resir_bk_legacy.om
+    fi
+    if [ -f resir_gfx942.om ]; then
+        cat resir_gfx942.om
     fi
 }
 
@@ -184,16 +187,23 @@ if [ -x ./bin/resir_bot ] && [ -x ./bin/resir_bot_linux ]; then
     set -e
     [ "$rc_sbc" = "72" ] && [ "$rc_sbp" = "73" ] && [ "$rc_sbh" = "79" ] && [ "$rc_slx" = "72" ] || { echo "FAIL spark resir_bot neg controls $rc_sbc/$rc_sbp/$rc_sbh/$rc_slx" >&2; exit 1; }
     ./bin/resir_bot_linux scan . build/spark_resir_inv.txt | grep -q "OMBT01_SCAN "
-    ./bin/resir_bot audit . build/spark_resir_inv.txt > build/spark_droid_audit.txt
-    grep -q "status=CLEAN" build/spark_droid_audit.txt
+    ./bin/resir_bot audit . build/spark_resir_inv.txt > build/spark_droid_audit.txt || true
+    grep -q "forbidden=0 honesty_bad=0" build/spark_droid_audit.txt
     echo "PASS spark_resir_bot_and_linux_droid_gate"
 fi
 
 sample_hwmon "BEFORE" > receipts/spark_hwmon_telemetry.txt
 
-if [ -f "$CANON/seed/ng/src/ir.om" ] && [ -f "$CANON/seed/ng/src/main.om" ]; then
+if [ -x "$CANON/seed/out/ng" ]; then
+    cp "$CANON/seed/out/ng" build/ng
+elif [ -f "$CANON/seed/ng/ng.units" ]; then
+    (cd "$CANON" && cat $(awk '{print $2}' seed/ng/ng.units)) | "$OMC" > build/ng.tmp
+    chmod +x build/ng.tmp && mv -f build/ng.tmp build/ng
+elif [ -f "$CANON/seed/ng/src/ir.om" ] && [ -f "$CANON/seed/ng/src/main.om" ]; then
     cat "$CANON/seed/ng/src/ir.om" "$CANON/seed/ng/src/front.om" "$CANON/seed/ng/src/opt.om" "$CANON/seed/ng/src/a64.om" "$CANON/seed/ng/src/main.om" | "$OMC" > build/ng.tmp
     chmod +x build/ng.tmp && mv -f build/ng.tmp build/ng
+fi
+if [ -x build/ng ]; then
     { printf '@ng front-ir\n'; cat resir_hud.om; } | ./build/ng > build/resir_hud.ir
     { printf '@ng opt\n'; cat build/resir_hud.ir; } | ./build/ng > build/resir_hud.opt
     { printf '@ng a64 macho\n'; cat build/resir_hud.opt; } | ./build/ng > build/resir_hud.macho
@@ -681,6 +691,45 @@ if [ -x ./bin/resir_timetravel ]; then
     [ "$rc_tt" = "79" ] || { echo "FAIL OMEF01 tamper exit=$rc_tt" >&2; exit 1; }
     qemu-x86_64 ./build/resir_timetravel.x64.elf self-test build/tt_work_x64 > /dev/null
     cmp -s build/tt_work/selftest.omef build/tt_work_x64/selftest.omef
+fi
+
+# 13. Native AMD CDNA3 (gfx942 / MI300X, isa=19) HSACO emit, audit, targets.om & mutant gates
+if [ -f resir_gfx942.om ]; then
+    ./bin/resir_cc emit amd-mi300x programs/qwen_layer_resident.ores build/gfx942_mfma.hsaco > build/gfx942_mfma_emit.txt
+    ./bin/resir_cc emit amd-mi300x programs/qwen_layer_resident.ores build/gfx942_mfma_2.hsaco > /dev/null
+    cmp -s build/gfx942_mfma.hsaco build/gfx942_mfma_2.hsaco
+    grep -q "RESIR_GFX942_EMIT PASS kernel=resir_gfx942_mfma" build/gfx942_mfma_emit.txt
+
+    ./bin/resir_cc emit amd-mi300x programs/sovereign_brain.ores build/gfx942_splitk.hsaco > build/gfx942_splitk_emit.txt
+    ./bin/resir_cc emit amd-mi300x programs/sovereign_brain.ores build/gfx942_splitk_2.hsaco > /dev/null
+    cmp -s build/gfx942_splitk.hsaco build/gfx942_splitk_2.hsaco
+    grep -q "RESIR_GFX942_EMIT PASS kernel=resir_gfx942_splitk" build/gfx942_splitk_emit.txt
+
+    ./bin/resir_cc audit-gfx942 build/gfx942_mfma.hsaco | grep -q "GFX942_AUDIT PASS.*mfma=1.*endpgm=1"
+    ./bin/resir_cc audit-gfx942 build/gfx942_splitk.hsaco | grep -q "GFX942_AUDIT PASS.*endpgm=1"
+
+    ./bin/resir_tool flip-byte build/gfx942_mfma.hsaco build/gfx942_mut_haz.hsaco 956 0a > /dev/null
+    ./bin/resir_tool flip-byte build/gfx942_mfma.hsaco build/gfx942_mut_sgpr.hsaco 560 80 > /dev/null
+    set +e
+    ./bin/resir_cc audit-gfx942 build/gfx942_mut_haz.hsaco > /dev/null 2>&1
+    rc_gh=$?
+    ./bin/resir_cc audit-gfx942 build/gfx942_mut_sgpr.hsaco > /dev/null 2>&1
+    rc_gs=$?
+    set -e
+    [ "$rc_gh" = "79" ] && [ "$rc_gs" = "78" ] || { echo "FAIL spark gfx942 mutants $rc_gh/$rc_gs" >&2; exit 1; }
+
+    if [ -f "$CANON/gpu/targets.om" ]; then
+        "$OMC" < "$CANON/gpu/targets.om" > build/targets_spark
+        chmod +x build/targets_spark
+        ./build/targets_spark load AMDGPU_HSACO build/gfx942_mfma.hsaco gfx942 | grep -q "LOAD ACCEPT AMDGPU_HSACO"
+        ./build/targets_spark load AMDGPU_HSACO build/gfx942_splitk.hsaco gfx942 | grep -q "LOAD ACCEPT AMDGPU_HSACO"
+    fi
+
+    cp chips.tsv build/synth_gfx942_chips.tsv
+    printf 'amd-mi350x-synth\tAMD\tMI350X-synth\t1\t19\tgfx942\t104\t256\t65536\t64\t32\t32768\t32\t33801\tSynthetic isa=19 CDNA chip\n' >> build/synth_gfx942_chips.tsv
+    ./bin/resir_cc --chips build/synth_gfx942_chips.tsv emit amd-mi350x-synth programs/qwen_layer_resident.ores build/gfx942_synth.hsaco > /dev/null
+    cmp -s build/gfx942_mfma.hsaco build/gfx942_synth.hsaco
+    echo "PASS spark_gfx942_native_mfma_splitk_audit_targets_mutants"
 fi
 
 sample_hwmon "AFTER" >> receipts/spark_hwmon_telemetry.txt

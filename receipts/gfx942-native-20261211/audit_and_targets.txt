@@ -1,0 +1,4 @@
+GFX942_AUDIT PASS insns=64 mfma=1 max_sgpr=44 sgpr_limit=58 endpgm=1
+GFX942_AUDIT PASS insns=77 mfma=0 max_sgpr=44 sgpr_limit=58 endpgm=1
+LOAD ACCEPT AMDGPU_HSACO target=amdgcn-amd-amdhsa--gfx942 mach=0x4c abi=3 kernels=1 note=AMDGPU/NT_AMDGPU_METADATA bytes=2992
+LOAD ACCEPT AMDGPU_HSACO target=amdgcn-amd-amdhsa--gfx942 mach=0x4c abi=3 kernels=1 note=AMDGPU/NT_AMDGPU_METADATA bytes=2912

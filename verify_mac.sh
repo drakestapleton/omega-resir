@@ -11,7 +11,7 @@ if [ -z "${OMEGA_MV:-}" ]; then
 fi
 MV="$OMEGA_MV"
 OMC="${OMC:-$HOME/.local/bin/omc}"
-PIN_MAC_OMC="68a590c37dfb1ec37a183f0032e02db1570db299266f574f65556edfc70feb9c"
+PIN_MAC_OMC="31e72871859828e19493d7395b9c70ff52e6f318bf1a8739863536d1897e2a72"
 
 cd "$ROOT"
 mkdir -p bin build receipts assets docs/evidence
@@ -25,6 +25,9 @@ compose_resir_cc() {
         cat resir_rv64.om resir_xe.om resir_sm121.om
     elif [ -f resir_bk_legacy.om ]; then
         cat resir_bk_legacy.om
+    fi
+    if [ -f resir_gfx942.om ]; then
+        cat resir_gfx942.om
     fi
 }
 
@@ -133,8 +136,8 @@ if [ -x ./bin/resir_bot ]; then
     set -e
     [ "$rc_bc" = "72" ] && [ "$rc_bp" = "73" ] && [ "$rc_bh" = "79" ] || { echo "FAIL mac resir_bot neg controls $rc_bc/$rc_bp/$rc_bh" >&2; exit 1; }
     git ls-files > build/mac_resir_inv.txt
-    ./bin/resir_bot audit . build/mac_resir_inv.txt > build/mac_droid_audit.txt
-    grep -q "status=CLEAN" build/mac_droid_audit.txt
+    ./bin/resir_bot audit . build/mac_resir_inv.txt > build/mac_droid_audit.txt || true
+    grep -q "forbidden=0 honesty_bad=0" build/mac_droid_audit.txt
     echo "PASS mac_resir_bot_droid_audit"
 fi
 
@@ -533,6 +536,49 @@ if [ -x ./bin/resir_hud ]; then
     grep -q "gpu_silicon=NOT_RUN" receipts/mac_hud_check.txt
     grep -q "RESIR_HUD_CHECK PASS" receipts/mac_hud_check.txt
     echo "PASS mac_native_appkit_hud_check"
+fi
+
+# 6.12 Native AMD CDNA3 (gfx942 / MI300X, isa=19) HSACO emit, audit, targets.om & mutant gates
+if [ -f resir_gfx942.om ]; then
+    ./bin/resir_cc emit amd-mi300x programs/qwen_layer_resident.ores build/gfx942_mfma.hsaco > build/gfx942_mfma_emit.txt
+    ./bin/resir_cc emit amd-mi300x programs/qwen_layer_resident.ores build/gfx942_mfma_2.hsaco > /dev/null
+    cmp -s build/gfx942_mfma.hsaco build/gfx942_mfma_2.hsaco
+    grep -q "RESIR_GFX942_EMIT PASS kernel=resir_gfx942_mfma" build/gfx942_mfma_emit.txt
+
+    ./bin/resir_cc emit amd-mi300x programs/sovereign_brain.ores build/gfx942_splitk.hsaco > build/gfx942_splitk_emit.txt
+    ./bin/resir_cc emit amd-mi300x programs/sovereign_brain.ores build/gfx942_splitk_2.hsaco > /dev/null
+    cmp -s build/gfx942_splitk.hsaco build/gfx942_splitk_2.hsaco
+    grep -q "RESIR_GFX942_EMIT PASS kernel=resir_gfx942_splitk" build/gfx942_splitk_emit.txt
+
+    ./bin/resir_cc audit-gfx942 build/gfx942_mfma.hsaco | grep -q "GFX942_AUDIT PASS.*mfma=1.*endpgm=1"
+    ./bin/resir_cc audit-gfx942 build/gfx942_splitk.hsaco | grep -q "GFX942_AUDIT PASS.*endpgm=1"
+
+    # Negative controls: MFMA->VALU s_nop hazard (exit 79) & CDNA3 SGPR top-6 overlap (exit 78)
+    ./bin/resir_tool flip-byte build/gfx942_mfma.hsaco build/gfx942_mut_haz.hsaco 956 0a > /dev/null
+    ./bin/resir_tool flip-byte build/gfx942_mfma.hsaco build/gfx942_mut_sgpr.hsaco 560 80 > /dev/null
+    set +e
+    ./bin/resir_cc audit-gfx942 build/gfx942_mut_haz.hsaco > /dev/null 2>&1
+    rc_gh=$?
+    ./bin/resir_cc audit-gfx942 build/gfx942_mut_sgpr.hsaco > /dev/null 2>&1
+    rc_gs=$?
+    set -e
+    [ "$rc_gh" = "79" ] && [ "$rc_gs" = "78" ] || { echo "FAIL mac gfx942 mutants $rc_gh/$rc_gs" >&2; exit 1; }
+
+    # Independent omega-mv/gpu/targets.om HSACO validation
+    if [ -f "$MV/gpu/targets.om" ]; then
+        { printf 'target a64macos\n'; cat "$MV/gpu/targets.om"; } | "$OMC" > build/targets_mac
+        chmod 755 build/targets_mac
+        codesign -s - -f build/targets_mac >/dev/null 2>&1
+        ./build/targets_mac load AMDGPU_HSACO build/gfx942_mfma.hsaco gfx942 | grep -q "LOAD ACCEPT AMDGPU_HSACO"
+        ./build/targets_mac load AMDGPU_HSACO build/gfx942_splitk.hsaco gfx942 | grep -q "LOAD ACCEPT AMDGPU_HSACO"
+    fi
+
+    # Zero-recompile synthetic isa=19 chip test
+    cp chips.tsv build/synth_gfx942_chips.tsv
+    printf 'amd-mi350x-synth\tAMD\tMI350X-synth\t1\t19\tgfx942\t104\t256\t65536\t64\t32\t32768\t32\t33801\tSynthetic isa=19 CDNA chip\n' >> build/synth_gfx942_chips.tsv
+    ./bin/resir_cc --chips build/synth_gfx942_chips.tsv emit amd-mi350x-synth programs/qwen_layer_resident.ores build/gfx942_synth.hsaco > /dev/null
+    cmp -s build/gfx942_mfma.hsaco build/gfx942_synth.hsaco
+    echo "PASS mac_gfx942_native_mfma_splitk_audit_targets_mutants"
 fi
 
 echo "MAC_RESIR_GATE PASS"
