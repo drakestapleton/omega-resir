@@ -13,10 +13,12 @@ const PT_ERR_SPV int 82
 
 global pt_buf uchar 8192
 global pt_body uchar 4096
+global pt_body2 uchar 4096
 global pt_st ulong 8
 
 text pt_w_exp1 "resir_run"
 text pt_w_exp2 "memory"
+text pt_w_exp3 "resir_run_mem"
 
 text pt_ok_w1 "RESIR_WASM_EMIT PASS bytes="
 text pt_ok_w2 " op_kind="
@@ -56,7 +58,11 @@ fn pt_b_u8 v ulong to void
   if ge p 4096
     exit PT_ERR_EMIT
   end
-  put pt_body p uchar and v 255
+  if eq get pt_st 3 0
+    put pt_body p uchar and v 255
+  else
+    put pt_body2 p uchar and v 255
+  end
   put pt_st 1 add p 1
 end
 
@@ -127,12 +133,12 @@ note   0:i, 1:s, 2:x/acc/sm, 3:k/p0/c, 4:a/p1, 5:b, 6:h, 7:msk, 8:N, 9:steps
 
 fn pt_w_lget idx ulong to void
   pt_b_u8 0x20
-  pt_b_u8 idx
+  pt_b_u8 add idx get pt_st 2
 end
 
 fn pt_w_lset idx ulong to void
   pt_b_u8 0x21
-  pt_b_u8 idx
+  pt_b_u8 add idx get pt_st 2
 end
 
 fn pt_w_i64 v ulong to void
@@ -513,8 +519,50 @@ fn pt_w_emit_hash opk ulong np2 ulong steps ulong to void
   pt_b_u8 0x0b
 end
 
+fn pt_w_emit_hash_dyn opk ulong np2 ulong to void
+  base_h = xor 0x517cc1b727220a95 mul opk 2654435761
+  base_h = xor base_h mul np2 2246822507
+  pt_w_i64 base_h
+  pt_w_lget 9
+  pt_w_i64 3266489909
+  pt_b_u8 0x7e
+  pt_b_u8 0x85
+  pt_w_lset 6
+  pt_w_i64 0
+  pt_w_lset 0
+  pt_b_u8 0x03
+  pt_b_u8 0x40
+  pt_w_lget 6
+  pt_w_lget 0
+  pt_w_ld_top
+  pt_b_u8 0x85
+  pt_w_i64 1099511628211
+  pt_b_u8 0x7e
+  pt_w_lset 6
+  pt_w_lget 6
+  pt_w_lget 6
+  pt_w_i64 29
+  pt_b_u8 0x88
+  pt_b_u8 0x85
+  pt_w_lset 6
+  pt_w_lget 0
+  pt_w_i64 1
+  pt_b_u8 0x7c
+  pt_w_lset 0
+  pt_w_lget 0
+  pt_w_lget 8
+  pt_b_u8 0x53
+  pt_b_u8 0x0d
+  pt_b_u8 0x00
+  pt_b_u8 0x0b
+  pt_w_lget 6
+  pt_b_u8 0x0b
+end
+
 fn pt_w_build_body to void
   put pt_st 1 0
+  put pt_st 2 0
+  put pt_st 3 0
   note Local decl: 1 group of 10 i64 locals
   pt_b_u8 0x01
   pt_b_u8 0x0a
@@ -579,6 +627,101 @@ fn pt_w_build_body to void
   pt_w_emit_hash opk np2 steps
 end
 
+fn pt_w_build_body_mem to void
+  put pt_st 1 0
+  put pt_st 2 1
+  put pt_st 3 1
+  note Param 0 is i32 steps; declare 10 i64 locals at raw indices 1..10
+  pt_b_u8 0x01
+  pt_b_u8 0x0a
+  pt_b_u8 0x7e
+
+  if lt get rs_ir_ver 0 4
+    v = ulong 0
+    for k ulong 8
+      v = or v shl ulong get rs_sem_sha k mul k 8
+    end
+    pt_w_i64 v
+    pt_b_u8 0x0b
+    ret
+  end
+
+  opk = get o4_cfg 8
+  np2 = get o4_cfg 13
+
+  note Clamp param 0 (i32) into 1..128 and widen to i64 local 9 (raw local 10)
+  pt_b_u8 0x20
+  pt_b_u8 0x00
+  pt_b_u8 0x41
+  pt_b_u8 0x01
+  pt_b_u8 0x48
+  pt_b_u8 0x04
+  pt_b_u8 0x40
+  pt_b_u8 0x41
+  pt_b_u8 0x01
+  pt_b_u8 0x21
+  pt_b_u8 0x00
+  pt_b_u8 0x0b
+
+  pt_b_u8 0x20
+  pt_b_u8 0x00
+  pt_b_u8 0x41
+  pt_b_u8 0x80
+  pt_b_u8 0x01
+  pt_b_u8 0x4a
+  pt_b_u8 0x04
+  pt_b_u8 0x40
+  pt_b_u8 0x41
+  pt_b_u8 0x80
+  pt_b_u8 0x01
+  pt_b_u8 0x21
+  pt_b_u8 0x00
+  pt_b_u8 0x0b
+
+  pt_b_u8 0x20
+  pt_b_u8 0x00
+  pt_b_u8 0xad
+  pt_w_lset 9
+
+  pt_w_i64 np2
+  pt_w_lset 8
+  pt_w_i64 sub np2 1
+  pt_w_lset 7
+
+  note Caller-populated linear memory [0 .. 8*N-1] is preserved (skip pt_w_emit_init)
+  pt_w_i64 0
+  pt_w_lset 1
+  pt_b_u8 0x03
+  pt_b_u8 0x40
+  if eq opk 0
+    pt_w_step_mm
+  end
+  if eq opk 1
+    pt_w_step_gv
+  end
+  if eq opk 2
+    pt_w_step_rd
+  end
+  if eq opk 3
+    pt_w_step_st
+  end
+  if eq opk 4
+    pt_w_step_el
+  end
+  pt_w_lget 1
+  pt_w_i64 1
+  pt_b_u8 0x7c
+  pt_w_lset 1
+  pt_w_lget 1
+  pt_w_lget 9
+  pt_b_u8 0x53
+  pt_b_u8 0x0d
+  pt_b_u8 0x00
+  pt_b_u8 0x0b
+
+  pt_w_emit_hash_dyn opk np2
+end
+
 fn pt_w_uleb_len v ulong to ulong
   n = ulong 1
   x = shr v 7
@@ -592,7 +735,11 @@ end
 fn rs_emit_wasm cid ulong out_arg ulong to void
   rs_require_contract cid false
   pt_w_build_body
-  blen = get pt_st 1
+  blen1 = get pt_st 1
+  pt_w_build_body_mem
+  blen2 = get pt_st 1
+  put pt_st 2 0
+  put pt_st 3 0
   put pt_st 0 0
 
   note Magic + version 1
@@ -602,20 +749,26 @@ fn rs_emit_wasm cid ulong out_arg ulong to void
   pt_u8 0x6d
   pt_u32 1
 
-  note Section 1: Type () -> i64
+  note Section 1: Type 0=() -> i64, Type 1=(i32) -> i64
   pt_u8 1
-  pt_u8 5
-  pt_u8 1
+  pt_u8 10
+  pt_u8 2
   pt_u8 0x60
   pt_u8 0
   pt_u8 1
   pt_u8 0x7e
+  pt_u8 0x60
+  pt_u8 1
+  pt_u8 0x7f
+  pt_u8 1
+  pt_u8 0x7e
 
-  note Section 3: Function (1 func -> type 0)
+  note Section 3: Function (func 0 -> type 0, func 1 -> type 1)
+  pt_u8 3
   pt_u8 3
   pt_u8 2
-  pt_u8 1
   pt_u8 0
+  pt_u8 1
 
   note Section 5: Memory (1 page = 64 KiB)
   pt_u8 5
@@ -624,16 +777,22 @@ fn rs_emit_wasm cid ulong out_arg ulong to void
   pt_u8 0
   pt_u8 1
 
-  note Section 7: Export ("resir_run" func 0, "memory" mem 0)
+  note Section 7: Export ("resir_run" func 0, "resir_run_mem" func 1, "memory" mem 0)
   pt_u8 7
-  pt_u8 22
-  pt_u8 2
+  pt_u8 38
+  pt_u8 3
   pt_u8 9
   for i ulong 9
     pt_u8 ulong get pt_w_exp1 i
   end
   pt_u8 0
   pt_u8 0
+  pt_u8 13
+  for i ulong 13
+    pt_u8 ulong get pt_w_exp3 i
+  end
+  pt_u8 0
+  pt_u8 1
   pt_u8 6
   for i ulong 6
     pt_u8 ulong get pt_w_exp2 i
@@ -641,14 +800,18 @@ fn rs_emit_wasm cid ulong out_arg ulong to void
   pt_u8 2
   pt_u8 0
 
-  note Section 10: Code (1 body)
-  sec_len = add 1 add pt_w_uleb_len blen blen
+  note Section 10: Code (2 bodies)
+  sec_len = add 1 add add pt_w_uleb_len blen1 blen1 add pt_w_uleb_len blen2 blen2
   pt_u8 10
   pt_uleb_buf sec_len
-  pt_u8 1
-  pt_uleb_buf blen
-  for i ulong blen bound 4096
+  pt_u8 2
+  pt_uleb_buf blen1
+  for i ulong blen1 bound 4096
     pt_u8 ulong get pt_body i
+  end
+  pt_uleb_buf blen2
+  for i ulong blen2 bound 4096
+    pt_u8 ulong get pt_body2 i
   end
 
   tot = get pt_st 0
@@ -976,6 +1139,20 @@ fn pt_rd32 off ulong to ulong
   ret or or b0 shl b1 8 or shl b2 16 shl b3 24
 end
 
+fn pt_buf_eq off ulong n ulong kw view uchar * to bool
+  if ne n len kw
+    ret false
+  end
+  i = ulong 0
+  while lt i n bound 64
+    if ne get pt_buf add off i get kw i
+      ret false
+    end
+    i = add i 1
+  end
+  ret true
+end
+
 fn rs_audit_wasm_file arg_idx ulong to void
   tot = pt_load_file arg_idx
   if lt tot 16
@@ -989,6 +1166,8 @@ fn rs_audit_wasm_file arg_idx ulong to void
   pos = ulong 8
   nsec = ulong 0
   saw_code = false
+  saw_exp1 = false
+  saw_exp3 = false
   while lt pos tot bound 64
     sid = ulong get pt_buf pos
     pos = add pos 1
@@ -1012,6 +1191,49 @@ fn rs_audit_wasm_file arg_idx ulong to void
       rs_wr_all 2 pt_aw_fail
       exit PT_ERR_WASM
     end
+    if eq sid 7
+      ep = pos
+      eend = add pos slen
+      if ge ep eend
+        rs_wr_all 2 pt_aw_fail
+        exit PT_ERR_WASM
+      end
+      ecnt = ulong get pt_buf ep
+      ep = add ep 1
+      ei = ulong 0
+      while lt ei ecnt bound 32
+        if ge ep eend
+          rs_wr_all 2 pt_aw_fail
+          exit PT_ERR_WASM
+        end
+        nlen = ulong get pt_buf ep
+        ep = add ep 1
+        if gt add ep add nlen 2 eend
+          rs_wr_all 2 pt_aw_fail
+          exit PT_ERR_WASM
+        end
+        ekind = ulong get pt_buf add ep nlen
+        if and eq ekind 0 pt_buf_eq ep nlen pt_w_exp1
+          saw_exp1 = true
+        end
+        if and eq ekind 0 pt_buf_eq ep nlen pt_w_exp3
+          saw_exp3 = true
+        end
+        ep = add ep add nlen 1
+        while lt ep eend bound 8
+          eb = ulong get pt_buf ep
+          ep = add ep 1
+          if eq and eb 128 0
+            break
+          end
+        end
+        ei = add ei 1
+      end
+      if ne ep eend
+        rs_wr_all 2 pt_aw_fail
+        exit PT_ERR_WASM
+      end
+    end
     if eq sid 10
       saw_code = true
       if ne ulong get pt_buf sub add pos slen 1 0x0b
@@ -1022,7 +1244,7 @@ fn rs_audit_wasm_file arg_idx ulong to void
     pos = add pos slen
     nsec = add nsec 1
   end
-  if or ne pos tot not saw_code
+  if or or ne pos tot not saw_code or not saw_exp1 not saw_exp3
     rs_wr_all 2 pt_aw_fail
     exit PT_ERR_WASM
   end

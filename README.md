@@ -1,11 +1,33 @@
-# Omega Resir — One Plain Recipe, Direct Silicon (`ORES01` + `ORES02` + `ORES03` + `ORES04` Universal)
+# Omega Resir: Offline QR Field Triage & Direct-Silicon Compute (`ORES01`..`ORES04`)
 
 ![Omega Resir Architecture Overview](assets/omega-resir-hero-twitter.jpg)
 
-> **Public Lighthouse & Sovereign Purity Notice:** Nothing is for sale here. There is no login, no waitlist, no SDK installer, no HTTP server, no HTML/CSS/JavaScript/Node.js, no WebAssembly JS runner, no SQLite/Redis, no background phone-home, no telemetry, and zero C/LLVM/CUDA dependency. Every tool in this repo (all 21 `.om` modules) is 100% pure seeded Omega (`OM-2`). See [AGENTS.md](AGENTS.md) and [SOVEREIGNTY.md](SOVEREIGNTY.md).
+**What this unlocks in the field:** When the power grid, cellular network, or fiber uplink goes down in a disaster zone, blacked-out clinic, or air-gapped facility, teams cannot download 20-gigabyte software installers or trust mismatched computers that give different numbers for the same patient or wildfire grid. `omega-resir` puts deterministic monitoring and hazard forecasting onto a **184-byte plain recipe** (a printable **Version 8 QR code** or a **`< 4 KB` signed `ORESSD01` seed**), checks every surviving computer's memory limits before running, and produces **bit-for-bit identical 64-bit results** across Apple Silicon, ARM64, x86-64, RISC-V, and offline WebAssembly browsers.
 
-**The everyday problem this solves:**  
-Normally, running the same math across laptops, servers, RISC-V chips, and GPUs means juggling C++/LLVM toolchains, Python wrappers, browser shims, and vendor GPU SDKs — and hoping a hot loop doesn't silently spill into slow system memory at runtime.
+**Three concrete walls solved:**
+1. **The 20 GB Air-Gap & Satellite Wall:** Ship a complete triage compute recipe over a printed paper QR code (`resir_qr.om`, `184 B` / `186 B`) or a single `< 4 KB` `ORESSD01` packet with zero cloud dependency.
+2. **The Cross-Chip Drift Wall:** Prove exact 5-way bit-exact parity (`apple-m == grace-x925 == x64-linux == rv64-elf == wasm-universal`) and 4-way live sensor-buffer parity (`resir_run_mem`) so moving from a nurse's laptop to an old desk PC never changes the reading.
+3. **The Mid-Emergency Crash/Swap Wall:** Refuse memory-spilling loops (`exit 71`) and hardware-exceeding kernels (`exit 72`) *before* execution starts using an editable 24-chip dictionary ([chips.tsv](chips.tsv)).
+
+> **Open-Core & Honest Scope Notice:** Apache-2.0 with LLVM-exception, free forever for humanitarian, disaster-relief, rural clinic, and open-source use (zero login, zero waitlist, zero trackers, zero C/LLVM/CUDA dependency; all 22 `.om` modules are 100% pure seeded Omega `OM-2`). Commercial fleet integration and custom-chip bring-up are supported directly via `drake@aienos.com`. Reference triage recipes in [programs/triage/](programs/triage/) are open-source compute demonstrations, not FDA-cleared medical devices and not announced partnerships with any agency or satellite carrier. See [receipts/triage-qr-20261211/README.md](receipts/triage-qr-20261211/README.md), [AGENTS.md](AGENTS.md), and [SOVEREIGNTY.md](SOVEREIGNTY.md).
+
+### Offline QR Field Triage Quick Start (30 Seconds)
+
+```sh
+# 1. Plan & emit all 9 targets + WebAssembly live-I/O binary + <4 KB seed + scannable QR SVG
+./bin/resir_cc plan programs/triage/ecg_anomaly_ssm.ores
+./bin/resir_cc emit wasm-universal programs/triage/ecg_anomaly_ssm.ores build/ecg.wasm
+./bin/resir_cc audit-wasm build/ecg.wasm
+./bin/resir_qr encode programs/triage/ecg_anomaly_ssm.ores build/ecg-qr.svg --label "ECG Anomaly Triage QR"
+./bin/resir_qr verify build/ecg-qr.svg
+
+# 2. Verify all sealed triage receipts & negative controls offline
+(cd receipts/triage-qr-20261211 && shasum -a 256 -c SHA256SUMS.txt)
+./bin/resir_cc check-contract programs/triage/bad_triage_dram_spill.ores apple-m   # exits 71 (fail-closed)
+```
+
+**Technical Architecture Summary:**  
+Normally, running the same math across laptops, servers, RISC-V chips, and GPUs means juggling C++/LLVM toolchains, Python wrappers, browser shims, and vendor GPU SDKs, and hoping a hot loop does not silently spill into slow system memory at runtime.
 
 **How `omega-resir` works (in plain English):**  
 Write a short math recipe once ([programs/sovereign_brain.ores](programs/sovereign_brain.ores) for `ORES01` reversible holographic waves, [programs/qwen_layer_resident.ores](programs/qwen_layer_resident.ores) for `ORES02` W4 quantized transformer layers, or [programs/omega_ores3_ternary.ores](programs/omega_ores3_ternary.ores) / [programs/ores3_pareto_edge.ores](programs/ores3_pareto_edge.ores) for `ORES03` autoregressive quantized inference with SI2 physics budgets and OM-3 Aegis static proofs), keep one plain-text 24-chip spreadsheet ([chips.tsv](chips.tsv)), and run our pure seeded-`OM-2` compiler (`resir_cc.om` + modular backends) to derive/check physical memory, latency, power, and accuracy laws before emitting:
@@ -31,7 +53,7 @@ Write a short math recipe once ([programs/sovereign_brain.ores](programs/soverei
 
 ---
 
-## 2. Pure Seeded `OM-2` Files in This Repo (21 Modules)
+## 2. Pure Seeded `OM-2` Files in This Repo (22 Modules)
 
 | File | Role | Target / Host |
 |---|---|---|
@@ -44,6 +66,7 @@ Write a short math recipe once ([programs/sovereign_brain.ores](programs/soverei
 | [resir_xe.om](resir_xe.om) | Lowered Intel Xe2/Xe3 128-bit EU resident-loop GPU backend (`loop_lsc_loads=0`, `gpu_silicon=NOT_RUN`) | Composed with `resir_cc.om` |
 | [resir_sm121.om](resir_sm121.om) | Lowered Blackwell SM121 SASS + `HXP1` Monk proof backend (`hazards=0`, `gpu_silicon=NOT_RUN`) | Composed with `resir_cc.om` |
 | [resir_tool.om](resir_tool.om) | Pure-`OM-2` binary mutators & `< 4 KB` `ORESSD01` seed packer/verifier/extractor (with optional `OMWT` binding, tamper `exit 74`) | `omc` (`a64macos`, Linux `aarch64`, `x86linux`) |
+| [resir_qr.om](resir_qr.om) | Pure-`OM-2` ISO/IEC 18004 QR Code SVG generator & verifier (Versions 1..40, ECC-L, GF(256) RS, single-path zero-script SVG, `zbarimg` verified, tamper `exit 74`) | `omc` (`a64macos`, Linux `aarch64`, `x86linux`) |
 | [resir_capsule.om](resir_capsule.om) | Pure-`OM-2` `OMCAPS01` v2 universal capsule (88B header, full 256-bit `hdr_toc_sha256`, v1 read-compat, `OMWT`/`META` tags, tamper `exit 75`) | `omc` (`a64macos`, Linux `aarch64`, `x86linux`) |
 | [resir_omtn.om](resir_omtn.om) | Pure-`OM-2` `OMTN01` encrypted transport (`SHA-256-CTR` + `HMAC-SHA256`, anti-replay, `OMJB01`/`OMRC01` mesh frames, tamper/replay `exit 77`) | `omc` (`a64macos`, Linux `aarch64`, `x86linux`) |
 | [resir_run_linux.om](resir_run_linux.om) | Linux-only self-executing capsule runner (prebuilt + compile-on-arrival), raw `tcp-loopback`, and two-process Zero-Trust Silicon Mesh `mesh-loopback` | `omc` (Linux `aarch64` & `x86linux`) |

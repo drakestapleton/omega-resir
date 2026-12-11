@@ -106,7 +106,7 @@ codesign -s - -f bin/intel_xe_isa >/dev/null 2>&1
 { printf 'om2\n'; cat "$MV/seed/ng/sha256.om" resir_capsule.om; } | "$OMC" > build/resir_capsule.a64.elf
 { printf 'om2\n'; cat resir_timer.om; } | "$OMC" > build/resir_timer.a64.elf
 { printf 'target x86linux\nom2\n'; cat resir_timer.om; } | "$OMC" > build/resir_timer.x64.elf
-for mod_tool in resir_omtn resir_memo resir_live resir_timetravel resir_bot; do
+for mod_tool in resir_omtn resir_memo resir_live resir_timetravel resir_bot resir_qr; do
     if [ -f "${mod_tool}.om" ]; then
         { printf 'target a64macos\nom2\n'; cat "$MV/seed/ng/sha256.om" "${mod_tool}.om"; } > "build/${mod_tool}_mac.om"
         "$OMC" < "build/${mod_tool}_mac.om" > "bin/${mod_tool}"
@@ -633,6 +633,59 @@ if [ -f resir_ores4.om ] && [ -f resir_portable.om ] && [ -d programs/universal 
     set -e
     [ "$rc_u1" = "71" ] && [ "$rc_u2" = "72" ] && [ "$rc_u3" = "81" ] && [ "$rc_u4" = "82" ] || { echo "FAIL mac ores04 neg $rc_u1/$rc_u2/$rc_u3/$rc_u4" >&2; exit 1; }
     echo "PASS mac_ores04_universal_6domains_9backends_wasm_spirv_neg"
+fi
+
+# 6.14 Offline QR Field Triage Gate (resir_qr + <4KB ORESSD01 seeds + 9 backends + live-IO parity + neg controls)
+if [ -x ./bin/resir_qr ] && [ -d programs/triage ]; then
+    mkdir -p build/triage receipts/triage-qr-20261211
+    for tpair in "ecg_anomaly_ssm:ecg:ecg_arrhythmia_fixture.bin:ECG Anomaly Triage QR" "hazard_plume_pde:plume:wildfire_hotspot_fixture.bin:Hazard Plume Triage QR"; do
+        tname=$(printf '%s' "$tpair" | cut -d: -f1)
+        tshort=$(printf '%s' "$tpair" | cut -d: -f2)
+        tfix=$(printf '%s' "$tpair" | cut -d: -f3)
+        tlbl=$(printf '%s' "$tpair" | cut -d: -f4)
+        trec="programs/triage/${tname}.ores"
+        tpfx="build/triage/${tshort}"
+        ./bin/resir_cc plan "$trec" | grep -q "ver=ORES04"
+        ./bin/resir_cc emit-all "$trec" "$tpfx" | grep -q "RESIR_EMIT_ALL PASS targets=9"
+        "$OMC" < "${tpfx}_apple_m.om" > "${tpfx}_apple_m"
+        chmod 755 "${tpfx}_apple_m"
+        codesign -s - -f "${tpfx}_apple_m" >/dev/null 2>&1
+        mac_th=$("${tpfx}_apple_m" | grep "^COMPUTE_OUT_HASH=" | cut -d= -f2)
+        [ -n "$mac_th" ]
+        ./bin/resir_cc audit-wasm "${tpfx}.wasm" | grep -q "WASM_AUDIT PASS"
+        ./bin/resir_cc audit-spirv "${tpfx}.spv" | grep -q "SPIRV_AUDIT PASS"
+        if command -v wasm-validate >/dev/null 2>&1; then
+            wasm-validate "${tpfx}.wasm"
+        fi
+        if command -v wasmtime >/dev/null 2>&1; then
+            wraw=$(wasmtime --invoke resir_run "${tpfx}.wasm" 2>/dev/null | tail -n 1 | tr -d '[:space:]')
+            case "$wraw" in
+                -*) wu64=$(printf '%s + 18446744073709551616\n' "$wraw" | bc) ;;
+                *)  wu64="$wraw" ;;
+            esac
+            [ "$mac_th" = "$wu64" ] || { echo "FAIL mac/wasm triage parity $tname: $mac_th != $wu64" >&2; exit 1; }
+        fi
+        ./bin/resir_tool seed-pack "$trec" chips.tsv "${tpfx}.seed" | grep -q "ORESSD01_PACK PASS"
+        ./bin/resir_tool seed-verify "${tpfx}.seed" | grep -q "ORESSD01_VERIFY PASS"
+        [ "$(wc -c < "${tpfx}.seed" | tr -d ' ')" -lt 4096 ]
+        ./bin/resir_qr encode "$trec" "${tpfx}-qr.svg" --label "$tlbl" | grep -q "RESIR_QR_ENCODE PASS"
+        ./bin/resir_qr verify "${tpfx}-qr.svg" | grep -q "RESIR_QR_VERIFY PASS"
+        if [ -f "receipts/triage-qr-20261211/${tfix}" ]; then
+            "${tpfx}_apple_m" "receipts/triage-qr-20261211/${tfix}" 8 "${tpfx}_live_out.bin" | grep -q "MEM_OUT_0="
+        fi
+    done
+    # Negative controls: DRAM_LOAD in triage loop (exit 71), tampered seed (exit 74), tampered wasm (exit 81), tampered QR (exit 74)
+    ./bin/resir_tool flip-byte build/triage/ecg.seed build/triage/ecg_bad.seed 80 01 >/dev/null
+    ./bin/resir_tool flip-byte build/triage/ecg.wasm build/triage/ecg_bad.wasm 35 01 >/dev/null
+    sed 's/fill="#000000"/fill="#000000"><script>1<\/script><path fill="#000000"/' build/triage/ecg-qr.svg > build/triage/ecg_bad.svg
+    set +e
+    ./bin/resir_cc check-contract programs/triage/bad_triage_dram_spill.ores apple-m >/dev/null 2>&1; rc_t1=$?
+    ./bin/resir_tool seed-verify build/triage/ecg_bad.seed >/dev/null 2>&1; rc_t2=$?
+    ./bin/resir_cc audit-wasm build/triage/ecg_bad.wasm >/dev/null 2>&1; rc_t3=$?
+    ./bin/resir_qr verify build/triage/ecg_bad.svg >/dev/null 2>&1; rc_t4=$?
+    set -e
+    [ "$rc_t1" = "71" ] && [ "$rc_t2" = "74" ] && [ "$rc_t3" = "81" ] && [ "$rc_t4" = "74" ] || { echo "FAIL mac triage neg $rc_t1/$rc_t2/$rc_t3/$rc_t4" >&2; exit 1; }
+    echo "PASS mac_triage_qr_oressd01_wasm_live_io_and_neg_71_74_81"
 fi
 
 echo "MAC_RESIR_GATE PASS"

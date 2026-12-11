@@ -155,6 +155,13 @@ if [ -f resir_timetravel.om ]; then
     file build/resir_timetravel.a64macos | grep -q "Mach-O 64-bit arm64"
     file build/resir_timetravel.x64.elf | grep -q "ELF 64-bit.*x86-64"
 fi
+if [ -f resir_qr.om ]; then
+    { printf 'om2\n'; cat "$CANON/seed/ng/sha256.om" resir_qr.om; } > build/resir_qr_spark.om
+    "$OMC" < build/resir_qr_spark.om > bin/resir_qr.tmp
+    chmod +x bin/resir_qr.tmp && mv -f bin/resir_qr.tmp bin/resir_qr
+    { printf 'target a64macos\nom2\n'; cat "$CANON/seed/ng/sha256.om" resir_qr.om; } | "$OMC" > build/resir_qr.a64macos
+    { printf 'target x86linux\nom2\n'; cat "$CANON/seed/ng/sha256.om" resir_qr.om; } | "$OMC" > build/resir_qr.x64.elf
+fi
 if [ -f resir_bot.om ]; then
     { printf 'om2\n'; cat "$CANON/seed/ng/sha256.om" resir_bot.om; } | "$OMC" > bin/resir_bot.tmp
     chmod +x bin/resir_bot.tmp && mv -f bin/resir_bot.tmp bin/resir_bot
@@ -777,6 +784,54 @@ if [ -f resir_ores4.om ] && [ -f resir_portable.om ] && [ -d programs/universal 
     set -e
     [ "$rc_u1" = "71" ] && [ "$rc_u2" = "72" ] && [ "$rc_u3" = "81" ] && [ "$rc_u4" = "82" ] || { echo "FAIL spark ores04 neg $rc_u1/$rc_u2/$rc_u3/$rc_u4" >&2; exit 1; }
     echo "PASS spark_ores04_universal_6domains_9backends_3way_spirv_neg"
+fi
+
+# 15. Offline QR Field Triage Gate (Grace + x86-64 + RV64GC + WASM + live-IO parity + QR + neg controls)
+if [ -x ./bin/resir_qr ] && [ -d programs/triage ]; then
+    mkdir -p build/triage
+    for tpair in "ecg_anomaly_ssm:ecg:ecg_arrhythmia_fixture.bin:ECG Anomaly Triage QR" "hazard_plume_pde:plume:wildfire_hotspot_fixture.bin:Hazard Plume Triage QR"; do
+        tname=$(printf '%s' "$tpair" | cut -d: -f1)
+        tshort=$(printf '%s' "$tpair" | cut -d: -f2)
+        tfix=$(printf '%s' "$tpair" | cut -d: -f3)
+        tlbl=$(printf '%s' "$tpair" | cut -d: -f4)
+        trec="programs/triage/${tname}.ores"
+        tpfx="build/triage/${tshort}"
+        ./bin/resir_cc plan "$trec" | grep -q "ver=ORES04"
+        ./bin/resir_cc emit-all "$trec" "$tpfx" | grep -q "RESIR_EMIT_ALL PASS targets=9"
+        "$OMC" < "${tpfx}_arm64.om" > "${tpfx}_arm64"
+        chmod +x "${tpfx}_arm64"
+        gh=$("${tpfx}_arm64" | grep "^COMPUTE_OUT_HASH=" | cut -d= -f2)
+        "$OMC" < "${tpfx}_x64.om" > "${tpfx}_x64"
+        chmod +x "${tpfx}_x64"
+        xh=$(qemu-x86_64 "${tpfx}_x64" | grep "^COMPUTE_OUT_HASH=" | cut -d= -f2)
+        chmod +x "${tpfx}_rv64.elf"
+        rh=$(qemu-riscv64 "${tpfx}_rv64.elf" | grep "^COMPUTE_OUT_HASH=" | cut -d= -f2)
+        [ -n "$gh" ] && [ "$gh" = "$xh" ] && [ "$gh" = "$rh" ] || { echo "FAIL spark triage 3-way parity $tname: $gh/$xh/$rh" >&2; exit 1; }
+        if [ -f "receipts/triage-qr-20261211/${tfix}" ]; then
+            glh=$("${tpfx}_arm64" "receipts/triage-qr-20261211/${tfix}" 8 "${tpfx}_grace_out.bin" | grep "^COMPUTE_OUT_HASH=" | cut -d= -f2)
+            xlh=$(qemu-x86_64 "${tpfx}_x64" "receipts/triage-qr-20261211/${tfix}" 8 "${tpfx}_x64_out.bin" | grep "^COMPUTE_OUT_HASH=" | cut -d= -f2)
+            [ -n "$glh" ] && [ "$glh" = "$xlh" ] || { echo "FAIL spark triage live-IO hash $tname: $glh != $xlh" >&2; exit 1; }
+            cmp -s "${tpfx}_grace_out.bin" "${tpfx}_x64_out.bin" || { echo "FAIL spark triage live-IO buf $tname" >&2; exit 1; }
+        fi
+        ./bin/resir_cc audit-wasm "${tpfx}.wasm" | grep -q "WASM_AUDIT PASS"
+        ./bin/resir_cc audit-spirv "${tpfx}.spv" | grep -q "SPIRV_AUDIT PASS"
+        ./bin/resir_tool seed-pack "$trec" chips.tsv "${tpfx}.seed" | grep -q "ORESSD01_PACK PASS"
+        ./bin/resir_tool seed-verify "${tpfx}.seed" | grep -q "ORESSD01_VERIFY PASS"
+        [ "$(wc -c < "${tpfx}.seed" | tr -d ' ')" -lt 4096 ]
+        ./bin/resir_qr encode "$trec" "${tpfx}-qr.svg" --label "$tlbl" | grep -q "RESIR_QR_ENCODE PASS"
+        ./bin/resir_qr verify "${tpfx}-qr.svg" | grep -q "RESIR_QR_VERIFY PASS"
+    done
+    ./bin/resir_tool flip-byte build/triage/ecg.seed build/triage/ecg_bad.seed 80 01 >/dev/null
+    ./bin/resir_tool flip-byte build/triage/ecg.wasm build/triage/ecg_bad.wasm 35 01 >/dev/null
+    sed 's/fill="#000000"/fill="#000000"><script>1<\/script><path fill="#000000"/' build/triage/ecg-qr.svg > build/triage/ecg_bad.svg
+    set +e
+    ./bin/resir_cc check-contract programs/triage/bad_triage_dram_spill.ores grace-x925 >/dev/null 2>&1; rc_t1=$?
+    ./bin/resir_tool seed-verify build/triage/ecg_bad.seed >/dev/null 2>&1; rc_t2=$?
+    ./bin/resir_cc audit-wasm build/triage/ecg_bad.wasm >/dev/null 2>&1; rc_t3=$?
+    ./bin/resir_qr verify build/triage/ecg_bad.svg >/dev/null 2>&1; rc_t4=$?
+    set -e
+    [ "$rc_t1" = "71" ] && [ "$rc_t2" = "74" ] && [ "$rc_t3" = "81" ] && [ "$rc_t4" = "74" ] || { echo "FAIL spark triage neg $rc_t1/$rc_t2/$rc_t3/$rc_t4" >&2; exit 1; }
+    echo "PASS spark_triage_qr_oressd01_3way_live_io_and_neg_71_74_81"
 fi
 
 sample_hwmon "AFTER" >> receipts/spark_hwmon_telemetry.txt
