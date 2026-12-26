@@ -1,4 +1,4 @@
-note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note SPDX-License-Identifier: MIT
 note Static AArch64 CPU probe. Same engine as the activity. Usage:
 note ./probe model merges.bin 'fn main' 4
 extern fn acquire i ulong to ulong

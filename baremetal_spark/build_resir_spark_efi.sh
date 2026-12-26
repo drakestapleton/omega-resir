@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # baremetal_spark/build_resir_spark_efi.sh
 # Pure POSIX sh + pure seeded OM-2 builder & QEMU AAVMF verifier for DGX Spark GB10
 # bare-metal RESIR-SPARK.EFI (ZERO Python, ZERO C, ZERO Linux/nvidia.ko/libcuda in EFI,

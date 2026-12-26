@@ -1,4 +1,4 @@
-note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note SPDX-License-Identifier: MIT
 note The main looper is the only writer of controls, draft, and navigation.
 fn initialize s edit ulong 4096 p edit uint 1024000 to void
   if not loadText

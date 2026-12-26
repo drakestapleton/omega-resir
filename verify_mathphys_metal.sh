@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # verify_mathphys_metal.sh — End-to-End Direct-to-the-Metal Pure-Omega Math & Physics Gate (Spark)
 # Runs Phases 1-4:
 #   Phase 1: Verify 256 Full-APU OLLMSP02 W4 crystals + pure-OM-2 rc=61 tamper negative control

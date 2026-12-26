@@ -1,4 +1,4 @@
-note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note SPDX-License-Identifier: MIT
 note Field tools use integer arithmetic only. Quantities have at most four
 note whole digits and two decimal digits. People and days are whole counts.
 fn valueBase tool ulong to ulong

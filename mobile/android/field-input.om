@@ -1,4 +1,4 @@
-note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note SPDX-License-Identifier: MIT
 
 fn digitQ c ulong to bool
   ret and ge c 48 le c 57

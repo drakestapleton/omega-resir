@@ -1,4 +1,4 @@
-note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note SPDX-License-Identifier: MIT
 note Host-side PNG output for the launcher icon and offline layout tests.
 note Each scanline is one stored deflate block.
 global pngData uchar 3000000

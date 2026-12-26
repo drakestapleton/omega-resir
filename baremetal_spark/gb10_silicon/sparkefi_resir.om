@@ -1,4 +1,4 @@
-note SPDX-License-Identifier: Apache-2.0
+note SPDX-License-Identifier: MIT
 note seed/build/sparkefi.om: Pure seeded-Omega Bare-Metal SPARK.EFI Builder & PE32+ Verifier.
 note Replaces aienux/spark/build_spark_efi.sh AND both of its inline Python 3 scripts.
 note Zero shell, zero Python.

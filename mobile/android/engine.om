@@ -1,4 +1,4 @@
-note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note SPDX-License-Identifier: MIT
 note Shared state layout for the Android worker and Linux verification image.
 note One writer per slot. The looper only reads a published prefix of REPLY.
 const CANCEL ulong 32

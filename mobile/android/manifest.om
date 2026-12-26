@@ -1,5 +1,5 @@
 om2
-note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note SPDX-License-Identifier: MIT
 note Write one Android binary manifest for the offline NativeActivity.
 note The first strings are Android attribute names, ordered by resource ID.
 global doc uchar 8192

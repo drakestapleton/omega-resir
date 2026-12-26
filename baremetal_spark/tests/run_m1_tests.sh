@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # baremetal_spark/tests/run_m1_tests.sh
 # Compiles and runs M1 pure seeded OM-2 unit tests on Spark (pinned omc + clean omega-mv archive).
 set -eu

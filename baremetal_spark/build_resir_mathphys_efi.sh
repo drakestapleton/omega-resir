@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # baremetal_spark/build_resir_mathphys_efi.sh
 # Pure POSIX sh + pure seeded OM-2 builder & 4/4 20-core QEMU AAVMF verifier for
 # bare-metal DGX Spark GB10 RESIR-MATHPHYS.EFI (ZERO Linux, ZERO nvidia.ko, ZERO libcuda,

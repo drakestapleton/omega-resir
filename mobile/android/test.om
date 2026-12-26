@@ -1,4 +1,4 @@
-note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note SPDX-License-Identifier: MIT
 note Public regression cases. No Android installation or private model needed.
 fn memoryChecks to bool
   if ne memoryValue goodMemory 123457

@@ -1,4 +1,4 @@
-note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note SPDX-License-Identifier: MIT
 text mainRef " to int\nre"
 text addRef16 " a ulong to "
 text addRef8 " to ulong\nre"
