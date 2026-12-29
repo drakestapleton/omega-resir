@@ -4,11 +4,11 @@ note Write one Android binary manifest for the offline NativeActivity.
 note The first strings are Android attribute names, ordered by resource ID.
 global doc uchar 8192
 global cur ulong 4
-text pool "theme|label|hasCode|exported|screenOrientation|configChanges|minSdkVersion|versionCode|versionName|targetSdkVersion|allowBackup|extractNativeLibs|usesCleartextTraffic|android|http://schemas.android.com/apk/res/android|package|manifest|uses-sdk|application|activity|intent-filter|action|category|io.interplane.omega.pocket|Omega Pocket|android.app.NativeActivity|android.intent.action.MAIN|android.intent.category.LAUNCHER|0.3.0|name|icon|"
+text pool "theme|label|hasCode|exported|screenOrientation|configChanges|minSdkVersion|versionCode|versionName|targetSdkVersion|allowBackup|extractNativeLibs|usesCleartextTraffic|android|http://schemas.android.com/apk/res/android|package|manifest|uses-sdk|application|activity|intent-filter|action|category|com.aienos.omega.pocket|Omega Pocket|android.app.NativeActivity|android.intent.action.MAIN|android.intent.category.LAUNCHER|0.3.0|name|icon|"
 const none ulong 4294967295
 const uri ulong 14
 const nstr ulong 31
-text packageName "io.interplane.omega.pocket"
+text packageName "com.aienos.omega.pocket"
 text iconType "drawable"
 text iconName "pocket"
 text iconPath "res/drawable-xxxhdpi/pocket.png"

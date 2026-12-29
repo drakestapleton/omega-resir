@@ -99,9 +99,9 @@ key for updates. Do not remove other installations or application data.
 adb -d shell getprop ro.product.model
 adb -d shell getprop ro.product.cpu.abi
 adb -d shell getconf PAGE_SIZE
-adb -d shell pm path io.interplane.omega.pocket
+adb -d shell pm path com.aienos.omega.pocket
 adb -d install Omega-Pocket.apk
-adb -d shell am start -W -n io.interplane.omega.pocket/android.app.NativeActivity
+adb -d shell am start -W -n com.aienos.omega.pocket/android.app.NativeActivity
 ```
 
 For an offline test, switch on airplane mode, turn off Wi-Fi and tap
